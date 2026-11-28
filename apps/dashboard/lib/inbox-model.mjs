@@ -131,11 +131,19 @@ export function buildFleetChips(agents = [], now = Date.now(), limit = 10) {
         !blocked &&
         ((state === "active" && lastTs > 0 && now - lastTs > SILENT_MS) ||
           (state === "idle" && Boolean(a.now?.job)));
-      const status = blocked ? "blocked" : silent ? "silent" : state === "active" ? "active" : "quiet";
+      const status = blocked
+        ? "blocked"
+        : silent
+          ? "silent"
+          : state === "active"
+            ? "active"
+            : state === "idle"
+              ? "idle"
+              : "quiet";
       const job =
         (a.now?.job && String(a.now.job).replace(/^job:/, "")) ||
         (a.now?.doing && String(a.now.doing).slice(0, 48)) ||
-        "No current task";
+        "";
       return {
         id: String(a.id),
         name: shortName(a.who?.name || a.id),
@@ -147,7 +155,7 @@ export function buildFleetChips(agents = [], now = Date.now(), limit = 10) {
         active: state === "active",
       };
     });
-  const rank = { blocked: 0, active: 1, silent: 2, quiet: 3 };
+  const rank = { blocked: 0, active: 1, silent: 2, idle: 3, quiet: 4 };
   list.sort((a, b) => rank[a.status] - rank[b.status] || (b.lastTs || 0) - (a.lastTs || 0) || a.name.localeCompare(b.name));
   const visible = list.filter((c) => c.status !== "quiet").slice(0, limit);
   return {

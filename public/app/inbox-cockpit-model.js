@@ -88,7 +88,7 @@ export function extractFleetChips(agents = [], now = Date.now(), limit = 10) {
       const currentJob =
         (a.now?.job && String(a.now.job).replace(/^job:/, '')) ||
         (a.now?.doing && String(a.now.doing).slice(0, 48)) ||
-        'No current task';
+        '';
       const silentHeartbeat =
         !blocked &&
         ((p.state === 'active' && lastTs > 0 && now - lastTs > SILENT_MS) ||
@@ -99,7 +99,9 @@ export function extractFleetChips(agents = [], now = Date.now(), limit = 10) {
           ? 'silent'
           : p.state === 'active'
             ? 'active'
-            : 'quiet';
+            : p.state === 'idle'
+              ? 'idle'
+              : 'quiet';
       return {
         id: String(a.id),
         name: cleanAgent(a.who?.name || a.id),
@@ -118,7 +120,7 @@ export function extractFleetChips(agents = [], now = Date.now(), limit = 10) {
       };
     });
 
-  const rank = { blocked: 0, active: 1, silent: 2, quiet: 3 };
+  const rank = { blocked: 0, active: 1, silent: 2, idle: 3, quiet: 4 };
   list.sort(
     (a, b) =>
       rank[a.status] - rank[b.status] || (b.lastTs || 0) - (a.lastTs || 0) || a.name.localeCompare(b.name),
@@ -193,6 +195,7 @@ export function computeCockpitStats({
   agentHandoffs = [],
   agents = [],
   now = Date.now(),
+  loading = {},
 } = {}) {
   const allQueue = [...humanHandoffs, ...agentHandoffs];
   const overdueCount = allQueue.filter((i) => ticketStatus(i, now) === 'overdue').length;
@@ -204,6 +207,7 @@ export function computeCockpitStats({
       id: 'decisions',
       label: 'Decisions waiting',
       value: decisions.length,
+      loading: Boolean(loading.decisions),
       tone: decisions.length > 0 ? 'decision' : 'neutral',
       target: 'cockpit-decisions',
       sub: decisions.some((d) => (d.payload || {}).reversible !== true)
@@ -214,6 +218,7 @@ export function computeCockpitStats({
       id: 'handoffs',
       label: 'Handoffs to accept',
       value: handoffsToAccept,
+      loading: Boolean(loading.handoffs),
       tone: handoffsToAccept > 0 ? 'brand' : 'neutral',
       target: humanHandoffs.length + humanTasks.length > 0 ? 'cockpit-handoffs' : 'cockpit-agent-handoffs',
       sub: `${humanHandoffs.length + humanTasks.length} for you · ${agentHandoffs.length} agent`,
@@ -222,6 +227,7 @@ export function computeCockpitStats({
       id: 'reviews',
       label: 'Reviews to acknowledge',
       value: reviews.length,
+      loading: Boolean(loading.reviews),
       tone: reviews.length > 0 ? 'warning' : 'neutral',
       target: 'cockpit-reviews',
       sub: reviews.length > 0 ? 'bulk acknowledge ready' : 'all clear',
@@ -230,6 +236,7 @@ export function computeCockpitStats({
       id: 'overdue',
       label: 'Overdue',
       value: overdueCount,
+      loading: Boolean(loading.overdue),
       tone: overdueCount > 0 ? 'danger' : 'neutral',
       action: 'filter-overdue',
       sub: overdueCount > 0 ? 'past deadline' : 'on schedule',
@@ -238,6 +245,7 @@ export function computeCockpitStats({
       id: 'blocked',
       label: 'Blocked agents',
       value: blockedCount,
+      loading: Boolean(loading.blocked),
       tone: blockedCount > 0 ? 'danger' : 'neutral',
       href: '#/agents',
       sub: `of ${(agents || []).length} total`,
