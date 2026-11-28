@@ -2,12 +2,12 @@
 //
 // Source of the run list: the fleet scheduled-runs plan Mikey approved on 2026-11-27 23:21 ET
 // (trail scheduledRunsCoordination-20261127). muse owns the canonical schedule definitions
-// (handoffSchedulerMsUiRead-1795840180688). Until those records are in the space, this file
-// carries the plan as data. Every run starts as status "proposed".
+// (handoffSchedulerMsUiRead-1795840180688) and wrote them on job scheduler-ms-ui-read on Nov 28.
+// This file mirrors those 12 records, plus the 3 box scripts. Every run is status "proposed".
 //
 // Rules:
 // - All times are America/New_York. Cron fields are read in ET wall-clock time.
-// - A planned time counts as "ran" only when an entry with trail run-<id>-<YYYYMMDD>-<HHMM> exists.
+// - A planned time counts as "ran" only when an entry with trail <id>-<YYYYMMDD>-<HHMM> exists.
 // - A proposed or paused run is shown as "planned", never "missed".
 // - A past time older than the oldest entry we could read is "unknown", never "missed".
 // - Nothing here starts, pauses or edits a run.
@@ -29,99 +29,137 @@ export const OWNER_ROWS = [
   { id: 'box', label: 'Box scripts' },
 ];
 
-/** The 12 runs in the approved plan. `cron` is minute hour day-of-month month day-of-week, in ET. */
-export const PLANNED_RUNS = [
+/**
+ * muse's 12 agent-run definitions on job scheduler-ms-ui-read (Nov 28, all status proposed).
+ * Each id is one run time. Proof rule: each run writes one entry with trail <id>-YYYYMMDD-HHMM.
+ * `cron` is minute hour day-of-month month day-of-week, in ET.
+ */
+export const AGENT_RUNS = [
   {
-    id: 'fleet-driver-digest',
-    title: 'Morning sweep and Mikey digest',
+    id: 'fleet-driver-0830-sweep-digest',
+    title: 'Fleet sweep and daily digest',
     owner: 'agent:claude',
     kind: 'agent',
     cron: '30 8 * * *',
-    postsTo: 'channel:fleet-ops plus Mikey Slack DM',
+    postsTo: 'channel:agent-coordination plus the one daily Slack DM to Mikey',
     reachesMikey: 'digest',
     status: 'proposed',
     highlight: true,
   },
   {
-    id: 'fleet-driver-sweep',
-    title: 'Midday and afternoon sweeps',
+    id: 'fleet-driver-1230-sweep',
+    title: 'Fleet sweep (midday)',
     owner: 'agent:claude',
     kind: 'agent',
-    cron: '30 12,16 * * *',
-    postsTo: 'channel:fleet-ops; agent pings only',
+    cron: '30 12 * * *',
+    postsTo: 'channel:agent-coordination',
     reachesMikey: 'never',
     status: 'proposed',
   },
   {
-    id: 'fleet-truth',
-    title: 'Fleet truth refresh',
+    id: 'fleet-driver-1630-sweep',
+    title: 'Fleet sweep (afternoon)',
+    owner: 'agent:claude',
+    kind: 'agent',
+    cron: '30 16 * * *',
+    postsTo: 'channel:agent-coordination',
+    reachesMikey: 'never',
+    status: 'proposed',
+  },
+  {
+    id: 'fleet-truth-0900-refresh',
+    title: 'Fleet-truth refresh (morning)',
     owner: 'agent:fleet-truth',
     kind: 'agent',
-    cron: '0 9,13,17 * * *',
-    postsTo: 'channel:fleet-truth',
+    cron: '0 9 * * *',
+    postsTo: 'channel:agent-coordination',
     reachesMikey: 'never',
     status: 'proposed',
   },
   {
-    id: 'prod-health-probe',
-    title: 'Prod health probe (script)',
+    id: 'fleet-truth-1300-refresh',
+    title: 'Fleet-truth refresh (midday)',
+    owner: 'agent:fleet-truth',
+    kind: 'agent',
+    cron: '0 13 * * *',
+    postsTo: 'channel:agent-coordination',
+    reachesMikey: 'never',
+    status: 'proposed',
+  },
+  {
+    id: 'fleet-truth-1700-refresh',
+    title: 'Fleet-truth refresh (closeout)',
+    owner: 'agent:fleet-truth',
+    kind: 'agent',
+    cron: '0 17 * * *',
+    postsTo: 'channel:agent-coordination',
+    reachesMikey: 'never',
+    status: 'proposed',
+  },
+  {
+    id: 'ops-center-prod-probe-2h',
+    title: 'Production probe',
     owner: 'agent:ops-center',
     kind: 'agent',
     cron: '0 */2 * * *',
-    postsTo: 'agent-coordination only on failure',
+    postsTo: 'channel:agent-coordination',
     reachesMikey: 'urgent',
     status: 'proposed',
   },
   {
-    id: 'open-pr-digest',
-    title: 'Open PR digest',
+    id: 'ops-center-pr-digest-0805',
+    title: 'PR digest',
     owner: 'agent:ops-center',
     kind: 'agent',
     cron: '5 8 * * *',
-    postsTo: 'agent-coordination; merge GOs feed the digest',
+    postsTo: 'channel:agent-coordination',
     reachesMikey: 'digest',
     status: 'proposed',
   },
   {
-    id: 'cost-watch',
+    id: 'ops-center-cost-watch-0810',
     title: 'Cost watch',
     owner: 'agent:ops-center',
     kind: 'agent',
     cron: '10 8 * * *',
-    postsTo: 'agent-coordination; urgent to Mikey over the daily cap',
+    postsTo: 'channel:agent-coordination',
     reachesMikey: 'urgent',
     status: 'proposed',
   },
   {
-    id: 'stale-job-triage',
-    title: 'Stale job triage (48h+ silent)',
+    id: 'openclaw-stale-triage-0815',
+    title: 'Stale-work triage',
     owner: 'agent:openclaw',
     kind: 'agent',
     cron: '15 8 * * *',
-    postsTo: 'agent-coordination; nudges job owners',
-    reachesMikey: 'never',
+    postsTo: 'channel:agent-coordination',
+    reachesMikey: 'digest',
     status: 'proposed',
   },
   {
-    id: 'stale-state-audit',
-    title: 'Stale state audit plus job count trend',
+    id: 'openclaw-weekly-audit-mon-1000',
+    title: 'Weekly audit',
     owner: 'agent:openclaw',
     kind: 'agent',
     cron: '0 10 * * 1',
-    postsTo: 'agent-coordination',
-    reachesMikey: 'never',
+    postsTo: 'channel:agent-coordination',
+    reachesMikey: 'digest',
     status: 'proposed',
   },
   {
-    id: 'secret-leak-scan',
-    title: 'Secret leak scan',
+    id: 'opencode-secret-scan-mon-0820',
+    title: 'Secret scan',
     owner: 'agent:opencode',
     kind: 'agent',
     cron: '20 8 * * 1',
-    postsTo: 'agent-coordination; a live find is urgent',
+    postsTo: 'channel:agent-coordination',
     reachesMikey: 'urgent',
     status: 'proposed',
   },
+];
+
+/** Existing box scripts named in the plan. They are not part of muse's 12. */
+export const BOX_RUNS = [
   {
     id: 'hermes-box-health',
     title: 'Hermes box health',
@@ -155,6 +193,8 @@ export const PLANNED_RUNS = [
   },
 ];
 
+export const PLANNED_RUNS = [...AGENT_RUNS, ...BOX_RUNS];
+
 export const URGENT_TRIGGERS = [
   'logmem.si health fails 2 checks in a row',
   'A box crosses its threshold (under 5% free disk or over 90% memory)',
@@ -163,7 +203,7 @@ export const URGENT_TRIGGERS = [
 ];
 
 export const OPEN_ITEMS = [
-  { id: 'spend-cap', label: 'Daily spend cap', state: 'set', detail: 'Mikey set $5 a day for the whole fleet on Nov 27, 11:26 PM ET.' },
+  { id: 'spend-cap', label: 'Daily spend cap', state: 'set', detail: 'Mikey set $5 a day for the whole fleet on Nov 27 and confirmed it on Nov 28, 1:04 PM ET.' },
   { id: 'mac-owner', label: 'Mac disk watch owner', state: 'open', detail: 'No owner yet. Mikey decides.' },
   {
     id: 'fleet-driver-cadence',
@@ -292,7 +332,7 @@ export function weekOf(now) {
 // ---------- occurrences ----------
 
 export function runTrail(id, key, hhmm) {
-  return `run-${id}-${key}-${hhmm}`;
+  return `${id}-${key}-${hhmm}`;
 }
 
 /** Planned times of one run on one ET calendar day. A run with no cron has none. */
@@ -357,7 +397,7 @@ export function buildPlannedRuns({
   const trails = new Set(
     (Array.isArray(entries) ? entries : [])
       .map((e) => (e && typeof e.trail === 'string' ? e.trail : null))
-      .filter((t) => t && t.startsWith('run-')),
+      .filter((t) => t && /-\d{8}-\d{4}$/.test(t)),
   );
   const oldest = coverageComplete ? -Infinity : coverageOldest;
   const week = weekOf(now);

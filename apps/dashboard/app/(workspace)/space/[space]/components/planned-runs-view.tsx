@@ -95,8 +95,9 @@ export function PlannedRunsView({ data }: { data: PlannedRunsData }) {
   const [scale, setScale] = React.useState<'day' | 'week'>('day');
   const [dayIndex, setDayIndex] = React.useState(todayIndex);
   const [selected, setSelected] = React.useState<{ runId: string; block: PlannedRunBlock | null }>(() => {
-    const digest = data.days[todayIndex]?.blocks.find((b) => b.runId === 'fleet-driver-digest') ?? null;
-    return { runId: 'fleet-driver-digest', block: digest };
+    const digestId = data.runs.find((r) => r.highlight)?.id ?? '';
+    const digest = digestId ? data.days[todayIndex]?.blocks.find((b) => b.runId === digestId) ?? null : null;
+    return { runId: digestId, block: digest };
   });
 
   const day = data.days[dayIndex];
@@ -366,7 +367,7 @@ export function PlannedRunsView({ data }: { data: PlannedRunsData }) {
           )}
 
           <p className="text-[11px] text-[var(--text-subtle)]">
-            A time counts as ran only when an entry with trail <code className="font-mono">run-ID-YYYYMMDD-HHMM</code> exists.
+            A time counts as ran only when an entry with trail <code className="font-mono">ID-YYYYMMDD-HHMM</code> exists.
             Proposed and paused runs show as planned, never missed.
             {data.coverage.complete
               ? ' The whole log was read.'

@@ -98,7 +98,7 @@ export interface ScheduleData {
 const MAX_LOG_PAGES = 6;
 
 /**
- * Reads recent entries back to the start of this ET week, so run-ID-YYYYMMDD-HHMM trails can be
+ * Reads recent entries back to the start of this ET week, so ID-YYYYMMDD-HHMM trails can be
  * matched. Stops after MAX_LOG_PAGES pages. Anything older than what was read is shown as unknown.
  */
 async function readRunEntries(redis: unknown, namespace: string, now: number) {
