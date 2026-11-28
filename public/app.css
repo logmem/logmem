@@ -1728,10 +1728,10 @@ html[data-map-mode="table"] .lmx-work-map-top{display:none}
 .lm-head-right .lmx-needs.lmx-needs--explained[data-n="0"] b,.lm-head-right .lmx-needs.lmx-needs--explained[data-n="unknown"] b{background:var(--surface-sunken);color:var(--text-subtle)}
 .lmx-needs-label{white-space:nowrap;font:600 12px/1 var(--font-sans);color:var(--decision)}
 .lmx-needs[data-n="0"] .lmx-needs-label,.lmx-needs[data-n="unknown"] .lmx-needs-label{color:var(--text-muted)}
-.lmx-cockpit{display:grid;gap:16px;min-width:0}
-.lmx-cockpit-head{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px 16px}
-.lmx-cockpit-titleblock{display:flex;flex-wrap:wrap;align-items:baseline;gap:10px 14px;min-width:0}
-.lmx-cockpit-titleblock h1{margin:0;font:700 26px/1.2 var(--font-display,var(--font-sans));color:var(--text)}
+.lmx-cockpit{display:grid;gap:12px;min-width:0}
+.lmx-cockpit-head{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 12px}
+.lmx-cockpit-titleblock{display:flex;flex-wrap:wrap;align-items:baseline;gap:8px 12px;min-width:0}
+.lmx-cockpit-titleblock h1{margin:0;font:700 18px/1.2 var(--font-display,var(--font-sans));color:var(--text)}
 .lmx-kbd-hint{display:inline-flex;flex-wrap:wrap;align-items:center;gap:4px;font:500 12px/1.4 var(--font-mono);color:var(--text-subtle)}
 .lmx-kbd-hint kbd{display:inline-flex;align-items:center;justify-content:center;min-width:18px;padding:1px 5px;border:1px solid var(--border);border-radius:var(--radius-sm,4px);background:var(--surface);color:var(--text-muted);font:500 11px/1.3 var(--font-mono)}
 .lmx-cockpit-controls{display:flex;flex-wrap:wrap;align-items:center;gap:8px;min-width:0}
@@ -1752,12 +1752,14 @@ html[data-map-mode="table"] .lmx-work-map-top{display:none}
 .lmx-cockpit-tab[aria-current="true"]{color:var(--brand);border-bottom-color:var(--brand);font-weight:600}
 .lmx-cockpit-tab:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
 .lmx-tab-badge{display:inline-flex;align-items:center;justify-content:center;min-width:22px;height:20px;padding:0 6px;border:1px solid var(--border);border-radius:999px;background:var(--surface);color:var(--text);font:600 11px/1 var(--font-mono);font-variant-numeric:tabular-nums}
-.lmx-tab-badge[data-zero="true"]{color:var(--text-subtle);background:var(--surface-sunken)}
+.lmx-tab-badge[data-zero="true"],.lmx-tab-badge[data-loading="true"]{color:var(--text-subtle);background:var(--surface-sunken)}
 
 /* Section 1: At a glance + Fleet right now */
 .lmx-cockpit-glance{display:grid;gap:12px}
 .lmx-cockpit-stats{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px}
 .lmx-cockpit-stat{display:grid;gap:4px;padding:12px 14px;border:1px solid var(--border);border-radius:var(--radius-md,8px);background:var(--surface);text-align:left;color:var(--text);text-decoration:none;cursor:pointer;font:inherit;transition:border-color var(--duration-fast,.15s) ease,background var(--duration-fast,.15s) ease}
+.lmx-cockpit-stat[data-loading="true"]{cursor:progress}
+.lmx-stat-skel{display:block;width:44px;height:24px;border-radius:var(--radius-sm,4px);margin:2px 0}
 .lmx-cockpit-stat[data-tone="decision"] strong{color:var(--decision)}
 .lmx-cockpit-stat[data-tone="brand"] strong{color:var(--brand)}
 .lmx-cockpit-stat[data-tone="warning"] strong{color:var(--warning)}
@@ -1774,11 +1776,11 @@ html[data-map-mode="table"] .lmx-work-map-top{display:none}
 .lmx-fleet-chip:hover{border-color:var(--border-strong);background:var(--surface)}
 .lmx-fleet-chip:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
 .lmx-fleet-chip[data-status="blocked"]{border-color:var(--danger);background:var(--danger-subtle)}
-.lmx-fleet-chip[data-status="silent"]{border-color:var(--warning);background:var(--warning-subtle)}
+.lmx-fleet-chip[data-status="idle"],.lmx-fleet-chip[data-status="silent"]{border-color:var(--warning);background:var(--warning-subtle)}
 .lmx-fleet-dot{width:8px;height:8px;border-radius:50%;flex:none;background:var(--text-subtle)}
 .lmx-fleet-dot[data-status="active"]{background:var(--success)}
 .lmx-fleet-dot[data-status="blocked"]{background:var(--danger)}
-.lmx-fleet-dot[data-status="silent"]{background:var(--warning)}
+.lmx-fleet-dot[data-status="idle"],.lmx-fleet-dot[data-status="silent"]{background:var(--warning)}
 .lmx-fleet-name{font-weight:600;color:var(--text)}
 .lmx-fleet-job{color:var(--text-muted);overflow-wrap:anywhere}
 .lmx-fleet-time{font:500 11px/1.2 var(--font-mono);color:var(--text-subtle)}
@@ -1809,6 +1811,9 @@ html[data-map-mode="table"] .lmx-work-map-top{display:none}
 .lmx-di-sub{font:500 12px/1.3 var(--font-sans);color:var(--text-muted)}
 .lmx-di-card{border:1px solid var(--border);border-radius:12px;background:var(--surface);box-shadow:var(--shadow-1);overflow:hidden}
 .lmx-di-row{padding:16px 18px;transition:background var(--duration-fast,.15s) ease}
+.lmx-di-row[data-irreversible="true"]{box-shadow:inset 3px 0 0 var(--danger)}
+.lmx-di-riskmeta{display:grid;gap:3px;padding:7px 10px;border:1px solid color-mix(in srgb,var(--danger) 28%,transparent);border-radius:8px;background:var(--danger-subtle);font-size:12px;line-height:1.4;color:var(--text)}
+.lmx-di-riskline strong{font-weight:600;color:var(--danger)}
 .lmx-di-row+.lmx-di-row{border-top:1px solid var(--border)}
 .lmx-di-row[data-folded="true"]{padding:12px 18px}
 .lmx-di-shell{display:grid;grid-template-columns:36px minmax(0,1fr);gap:12px;align-items:start}
@@ -1878,7 +1883,9 @@ html[data-map-mode="table"] .lmx-work-map-top{display:none}
 .lmx-cockpit-badge[data-tone="decision"]{background:var(--decision-subtle);color:var(--decision)}
 .lmx-cockpit-badge[data-tone="brand"]{background:var(--brand-subtle);color:var(--brand)}
 .lmx-cockpit-badge[data-tone="neutral"]{background:var(--surface-sunken);color:var(--text-muted)}
-.lmx-cockpit-chip{display:inline-flex;align-items:center;padding:2px 8px;border:1px solid var(--border);border-radius:999px;background:var(--surface-sunken);color:var(--text-muted);font:500 11px/1.3 var(--font-mono);white-space:normal;overflow-wrap:anywhere;max-width:100%}
+.lmx-cockpit-chip{display:inline-flex;align-items:center;flex-shrink:0;padding:2px 8px;border:1px solid var(--border);border-radius:999px;background:var(--surface-sunken);color:var(--text-muted);font:500 11px/1.3 var(--font-mono);white-space:normal;overflow-wrap:anywhere;max-width:100%}
+.lmx-steps-toggle{justify-self:start;padding:2px 0;border:0;background:none;color:var(--link);font:500 12px/1.3 var(--font-sans);cursor:pointer;text-decoration:underline}
+.lmx-steps-toggle:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
 .lmx-cockpit-foot{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
 .lmx-cockpit-note{flex:1 1 220px;min-width:0;min-height:36px}
 .lmx-cockpit-acts{display:flex;flex-wrap:wrap;align-items:center;gap:6px}

@@ -20,6 +20,8 @@ export interface DecisionTrayItem {
   ageLabel: string;
   whereLabel?: string;
   action?: string;
+  touches?: string;
+  blockedAgent?: string;
   irreversible: boolean;
   deferred?: boolean;
 }
@@ -139,9 +141,10 @@ export function DecisionApprovalTray({
             <article
               key={item.trail}
               data-cockpit-item="true"
+              data-irreversible={item.irreversible ? 'true' : 'false'}
               className={`p-4 transition-colors motion-reduce:transition-none data-[kb-active=true]:bg-[var(--brand-subtle)] data-[kb-active=true]:outline data-[kb-active=true]:outline-2 data-[kb-active=true]:outline-[var(--focus)] ${
-                isFolded ? 'py-3' : ''
-              }`}
+                item.irreversible ? 'border-l-[3px] border-l-[var(--danger)]' : ''
+              } ${isFolded ? 'py-3' : ''}`}
             >
               <div className="grid grid-cols-[36px_minmax(0,1fr)] items-start gap-3">
                 <span
@@ -215,6 +218,22 @@ export function DecisionApprovalTray({
 
                   {!isFolded && (
                     <div className="space-y-2.5 pt-0.5">
+                      {item.irreversible && (item.touches || item.blockedAgent) && (
+                        <div className="space-y-0.5 rounded-[8px] border border-[var(--danger)]/30 bg-[var(--danger-subtle)] px-2.5 py-2 text-xs text-[var(--text)]">
+                          {item.touches && (
+                            <p>
+                              <strong className="font-semibold text-[var(--danger)]">What this touches:</strong>{' '}
+                              {item.touches}
+                            </p>
+                          )}
+                          {item.blockedAgent && (
+                            <p>
+                              <strong className="font-semibold text-[var(--danger)]">Blocked agent:</strong>{' '}
+                              {item.blockedAgent} (waiting for approval)
+                            </p>
+                          )}
+                        </div>
+                      )}
                       {actionText && (
                         <div className="overflow-hidden rounded-[10px] border border-[var(--border)] bg-[var(--surface-sunken)]">
                           <div className="flex items-center gap-2 px-2.5 py-1.5">

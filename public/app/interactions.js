@@ -95,7 +95,7 @@ export async function queuePage(arg){
  let selectedReviews=new Set(),pendingAckJobs=new Set(),localArchive=[],undoToast=null;
  let archiveQuery='',archiveAgent='',archiveWindow='all';
  let expandedTexts=new Set(),kbIndex=-1,activeTab='decisions',slashAt=0;
- let noteOpenTrails=new Map(),actionExpandedTrails=new Set(),unfoldedDecisions=new Set();
+ let noteOpenTrails=new Map(),actionExpandedTrails=new Set(),unfoldedDecisions=new Set(),expandedTaskSteps=new Set();
  const MAIL_PAGE=10,UNDO_MS=4500;
  const active=()=>space===state.space&&version===generation&&location.hash===route;
  const reducedMotion=()=>typeof matchMedia==='function'&&matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -273,6 +273,7 @@ export async function queuePage(arg){
   const archiveAll=extractArchiveEntries(rawLogEntries,localArchive);
   const filteredArchive=filterArchive(archiveAll,{query:archiveQuery,agent:archiveAgent,windowDays:archiveWindow},now);
 
+  const queueLoading=!data&&busy;
   const stats=computeCockpitStats({
    decisions:sortedDecisions,
    humanHandoffs:humanQueueAll,
@@ -281,6 +282,13 @@ export async function queuePage(arg){
    agentHandoffs:agentQueueAll,
    agents,
    now,
+   loading:{
+    decisions:decLoading,
+    handoffs:queueLoading||homeLoading,
+    reviews:homeLoading,
+    overdue:queueLoading,
+    blocked:homeLoading,
+   },
   });
 
   const agentOptions=buildAgentComboboxOptions(loaded,agents,archiveAll);
@@ -314,6 +322,8 @@ export async function queuePage(arg){
   const renderHumanTask=item=>{
    const b=item.task||{},w=b.walkthrough||{},steps=Array.isArray(w.steps)?w.steps:[],done=Array.isArray(b.steps_done)?b.steps_done:[];
    const dueTone=w.due&&Date.parse(w.due)<now?'danger':w.due?'warning':'';
+   const stepsExpanded=expandedTaskSteps.has(b.trail);
+   const visibleSteps=steps.length>3&&!stepsExpanded?steps.slice(0,3):steps;
    return html`<li class="lmx-cockpit-card lmx-cockpit-item" data-kind="task">
     <div class="lmx-cockpit-rowhead">
      <span class="lmx-cockpit-badge" data-tone="brand">Task</span>
@@ -323,7 +333,7 @@ export async function queuePage(arg){
     <div class="lmx-inbox-meta">
      <span>${joinDot([b.by?'from '+agentName(b.by):'',item.plan,item.job,steps.length?`${done.length} of ${steps.length} steps`:''])}</span>
     </div>
-    ${steps.length?html`<ol class="lmx-steps lmx-cockpit-steps">${steps.map((st,k)=>html`<li><input type="checkbox" .checked=${done.indexOf(k)>=0} @change=${e=>doStep(e,b.trail,k,b.rev||0)} aria-label=${`Step ${k+1} done`}><div style="min-width:0"><span class="lmx-step-title">${st.title}</span>${st.detail?renderExpandable(`task:${b.trail}:${k}`,st.detail,120):nothing}</div></li>`)}</ol>`:nothing}
+    ${steps.length?html`<ol class="lmx-steps lmx-cockpit-steps">${visibleSteps.map((st,k)=>html`<li><input type="checkbox" .checked=${done.indexOf(k)>=0} @change=${e=>doStep(e,b.trail,k,b.rev||0)} aria-label=${`Step ${k+1} done`}><div style="min-width:0"><span class="lmx-step-title">${st.title}</span>${st.detail?renderExpandable(`task:${b.trail}:${k}`,st.detail,120):nothing}</div></li>`)}</ol>${steps.length>3?html`<button type="button" class="lmx-steps-toggle" aria-expanded=${String(stepsExpanded)} @click=${()=>{if(stepsExpanded)expandedTaskSteps.delete(b.trail);else expandedTaskSteps.add(b.trail);draw();}}>${stepsExpanded?'Show fewer steps':`Show all ${steps.length} steps (${done.length} of ${steps.length})`}</button>`:nothing}`:nothing}
     <div class="lmx-cockpit-foot">
      <input class="lm-input lmx-cockpit-note" data-note-for=${'task:'+b.trail} maxlength="300" placeholder="Note, or why you can’t do it" aria-label="Note for task">
      <div class="lmx-cockpit-acts">
@@ -352,6 +362,8 @@ export async function queuePage(arg){
    const actionStr=String(p.action||'').trim();
    const actionFirstLine=actionStr.split(/\r?\n/)[0]||'';
    const actionLong=actionStr.includes('\n')||actionStr.length>88;
+   const touches=String(p.touches||p.target||p.resource||p.scope||(a.where?String(a.where).replace(/^job:/,''):'')).trim();
+   const blockedAgent=String(p.blocked_agent||p.blocks||(irr&&a.by?agentName(a.by):'')).trim();
 
    const openComposer=(mode)=>{
     noteOpenTrails.set(a.trail,mode);
@@ -397,6 +409,10 @@ export async function queuePage(arg){
 
       <div class="lmx-di-body" data-open=${String(!folded)}>
        <div class="lmx-di-body-inner">
+        ${irr&&(touches||blockedAgent)?html`<div class="lmx-di-riskmeta">
+         ${touches?html`<div class="lmx-di-riskline"><strong>What this touches:</strong> ${touches}</div>`:nothing}
+         ${blockedAgent?html`<div class="lmx-di-riskline"><strong>Blocked agent:</strong> ${blockedAgent} (waiting for approval)</div>`:nothing}
+        </div>`:nothing}
         ${actionStr?html`<div class="lmx-di-actionbox" data-expanded=${String(actionExpanded)}>
          <div class="lmx-di-actionbar">
           <span class="lmx-di-actionlabel">Action</span>
@@ -484,10 +500,10 @@ export async function queuePage(arg){
   const selectedReviewList=reviews.filter(r=>selectedReviews.has(r.job));
 
   const tabs=[
-   {id:'decisions',label:'Decisions',count:sortedDecisions.length,target:'cockpit-decisions'},
-   {id:'handoffs',label:'Handoffs',count:totalHandoffs,target:humanTotal>0?'cockpit-handoffs':'cockpit-agent-handoffs'},
-   {id:'reviews',label:'Reviews',count:reviews.length,target:'cockpit-reviews'},
-   {id:'archive',label:'Archive',count:archiveAll.length,target:'cockpit-archive'},
+   {id:'decisions',label:'Decisions',count:sortedDecisions.length,loading:decLoading,target:'cockpit-decisions'},
+   {id:'handoffs',label:'Handoffs',count:totalHandoffs,loading:queueLoading||homeLoading,target:humanTotal>0?'cockpit-handoffs':'cockpit-agent-handoffs'},
+   {id:'reviews',label:'Reviews',count:reviews.length,loading:homeLoading,target:'cockpit-reviews'},
+   {id:'archive',label:'Archive',count:archiveAll.length,loading:logLoading,target:'cockpit-archive'},
   ];
 
   const onStatClick=(st)=>{
@@ -540,14 +556,19 @@ export async function queuePage(arg){
      if(t.target==='cockpit-agent-handoffs')agentOpen=true;
      draw();
      scrollToId(t.target);
-    }}><span>${t.label}</span><span class="lmx-tab-badge" data-zero=${t.count===0?'true':nothing}>${t.count}</span></button>`)}
+    }}><span>${t.label}</span>${t.loading?html`<span class="lmx-tab-badge" data-loading="true" aria-label="Loading">…</span>`:html`<span class="lmx-tab-badge" data-zero=${t.count===0?'true':nothing}>${t.count}</span>`}</button>`)}
    </nav>
 
    <section class="lmx-cockpit-glance" aria-label="At a glance">
     <div class="lmx-cockpit-stats">
-     ${stats.map(st=>st.href
-      ?html`<a class="lmx-stat-tile lmx-cockpit-stat" href=${st.href} data-tone=${st.tone} ?data-zero=${st.value===0}><span class="lmx-stat-label">${st.label}</span><strong>${st.value}</strong><span class="lmx-stat-sub">${st.sub}</span></a>`
-      :html`<button type="button" class="lmx-stat-tile lmx-cockpit-stat" data-tone=${st.tone} ?data-zero=${st.value===0} ?data-active=${st.action==='filter-overdue'&&bucket==='overdue'} @click=${()=>onStatClick(st)}><span class="lmx-stat-label">${st.label}</span><strong>${st.value}</strong><span class="lmx-stat-sub">${st.sub}</span></button>`)}
+     ${stats.map(st=>{
+      const inner=st.loading
+       ?html`<span class="lmx-stat-label">${st.label}</span><span class="lm-skeleton lmx-stat-skel" aria-hidden="true"></span><span class="lmx-stat-sub">Loading…</span>`
+       :html`<span class="lmx-stat-label">${st.label}</span><strong>${st.value}</strong><span class="lmx-stat-sub">${st.sub}</span>`;
+      return st.href
+       ?html`<a class="lmx-stat-tile lmx-cockpit-stat" href=${st.href} data-tone=${st.loading?'neutral':st.tone} ?data-loading=${st.loading} aria-busy=${st.loading?'true':nothing} ?data-zero=${!st.loading&&st.value===0}>${inner}</a>`
+       :html`<button type="button" class="lmx-stat-tile lmx-cockpit-stat" data-tone=${st.loading?'neutral':st.tone} ?data-loading=${st.loading} aria-busy=${st.loading?'true':nothing} ?data-zero=${!st.loading&&st.value===0} ?data-active=${st.action==='filter-overdue'&&bucket==='overdue'} @click=${()=>onStatClick(st)}>${inner}</button>`;
+     })}
     </div>
 
     <div class="lmx-fleet-bar" aria-label="Fleet right now">
@@ -558,10 +579,10 @@ export async function queuePage(arg){
      </div>
      ${homeLoading?html`<div class="lmx-cockpit-skel" aria-busy="true"><span class="lm-skeleton"></span><span class="lm-skeleton"></span><span class="lm-skeleton"></span></div>`
       :homeError?html`<p class="lmx-cockpit-err" role="alert">${homeError} <button type="button" class="lm-btn lm-btn--ghost" @click=${loadCockpitSideData}>Retry</button></p>`
-      :fleet.chips.length?html`<ul class="lmx-fleet-chips">${fleet.chips.map(c=>html`<li><a class="lmx-fleet-chip" href=${'#/agent/'+encodeURIComponent(c.id)} data-status=${c.status} title=${`${c.name} (${c.statusLabel}) — ${c.currentJob} · ${c.lastWrite}`}>
+      :fleet.chips.length?html`<ul class="lmx-fleet-chips">${fleet.chips.map(c=>html`<li><a class="lmx-fleet-chip" href=${'#/agent/'+encodeURIComponent(c.id)} data-status=${c.status} title=${`${c.name} (${c.statusLabel})${c.currentJob?` — ${c.currentJob}`:''} · ${c.lastWrite}`}>
        <span class="lmx-fleet-dot" data-status=${c.status} aria-hidden="true"></span>
        <span class="lmx-fleet-name">${c.name}</span>
-       <span class="lmx-fleet-job">${c.currentJob}</span>
+       ${c.currentJob?html`<span class="lmx-fleet-job">${c.currentJob}</span>`:nothing}
        <span class="lmx-fleet-time">${c.lastWrite}</span>
       </a></li>`)}</ul>`
       :html`<p class="lmx-allclear">No agents connected yet.</p>`}
