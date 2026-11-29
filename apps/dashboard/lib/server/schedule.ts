@@ -2,7 +2,7 @@ import 'server-only';
 import { buildView } from '../../../../src/http/view.mjs';
 import { requireSpace } from './auth';
 import { buildSchedule } from '../schedule-model.mjs';
-import { buildPlannedRuns, weekOf, etToUtc } from '../planned-runs-model.mjs';
+import { buildPlannedRuns, weekOf, etToUtc, runsFromDefinitions, DEFINITIONS_JOB } from '../planned-runs-model.mjs';
 
 export interface ScheduleShift {
   id: string;
@@ -124,6 +124,16 @@ async function readRunEntries(redis: unknown, namespace: string, now: number) {
   return { entries, oldest, complete };
 }
 
+/** Reads muse's schedule definitions from the job. Falls back to the code copy if the job can't be read. */
+async function readDefinitions(redis: unknown, namespace: string, now: number) {
+  try {
+    const view: any = await buildView(redis as any, namespace, 'job', { id: DEFINITIONS_JOB }, now);
+    return runsFromDefinitions(Array.isArray(view?.log) ? view.log : []);
+  } catch {
+    return runsFromDefinitions([]);
+  }
+}
+
 export async function getScheduleData(space: string): Promise<ScheduleData> {
   const viewer = await requireSpace(space, 'read');
   const now = Date.now();
@@ -135,8 +145,18 @@ export async function getScheduleData(space: string): Promise<ScheduleData> {
     const { shifts, upcoming } = buildSchedule(agentsView?.agents, jobsView?.jobs);
     let planned: PlannedRunsData | null = null;
     try {
-      const { entries, oldest, complete } = await readRunEntries(viewer.redis, viewer.namespace, now);
-      planned = buildPlannedRuns({ now, entries, coverageOldest: oldest, coverageComplete: complete }) as PlannedRunsData;
+      const [{ entries, oldest, complete }, defs] = await Promise.all([
+        readRunEntries(viewer.redis, viewer.namespace, now),
+        readDefinitions(viewer.redis, viewer.namespace, now),
+      ]);
+      planned = buildPlannedRuns({
+        now,
+        entries,
+        coverageOldest: oldest,
+        coverageComplete: complete,
+        runs: defs.runs,
+        source: defs.source,
+      }) as PlannedRunsData;
     } catch {
       planned = null;
     }
