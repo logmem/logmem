@@ -15,6 +15,8 @@ import {
   nextRunAfter,
   occurrenceStatus,
   occurrencesOn,
+  parseDefinition,
+  runsFromDefinitions,
   parseCron,
   runTrail,
   weekOf,
@@ -196,4 +198,75 @@ test('the Planned runs view is read only and wired into the Schedule page', () =
   assert.match(view, /Read only/);
   const page = readFileSync(join(ROOT, 'apps/dashboard/app/(workspace)/space/[space]/schedule/page.tsx'), 'utf8');
   assert.match(page, /PlannedRunsView/);
+});
+
+const DEF = (id, title, owner, cron, reach, status = 'proposed') =>
+  `SCHEDULE DEFINITION (status: ${status}) — id: ${id} | title: ${title} | owner: ${owner} | kind: agent run | when: cron '${cron}' America/New_York | posts to: agent-coordination | reaches Mikey: ${reach} | replaces: the separate proposals | proof rule: this run writes one entry with trail ${id}-YYYYMMDD-HHMM.`;
+
+test("parseDefinition reads muse's definition format and rejects anything else", () => {
+  const d = parseDefinition(DEF('fleet-driver-0830-sweep-digest', 'Fleet sweep + daily digest', 'fleet-driver (claude)', '30 8 * * *', 'digest — this run sends the one daily Slack DM'));
+  assert.deepEqual(d, {
+    id: 'fleet-driver-0830-sweep-digest',
+    title: 'Fleet sweep + daily digest',
+    owner: 'agent:claude',
+    kind: 'agent',
+    cron: '30 8 * * *',
+    postsTo: 'channel:agent-coordination',
+    reachesMikey: 'digest',
+    status: 'proposed',
+  });
+  assert.equal(parseDefinition(DEF('ops-center-cost-watch-0810', 'Cost watch', 'ops-center', '10 8 * * *', 'urgent — over the cap', 'active')).status, 'active');
+  assert.equal(parseDefinition('All 12 schedule definitions are now written on this job'), null);
+  assert.equal(parseDefinition(DEF('x-1', 'X', 'ops-center', '0 25 * * *', 'never')), null); // bad cron
+  assert.equal(parseDefinition(DEF('x-1', 'X', 'ops-center', '0 9 * * *', 'never', 'deleted')), null); // bad status
+  assert.equal(parseDefinition(DEF('x-1', 'X', 'ops-center', '0 9 * * *', 'never').replace('agent run', 'box script')), null);
+  assert.equal(parseDefinition(null), null);
+});
+
+test('runsFromDefinitions trusts only muse, keeps the newest per id, and keeps box scripts', () => {
+  const entries = [
+    { by: 'agent:muse', ts: 10, summary: DEF('fleet-truth-0900-refresh', 'Morning', 'fleet-truth', '0 9 * * *', 'never') },
+    { by: 'agent:muse', ts: 20, summary: DEF('fleet-truth-0900-refresh', 'Morning v2', 'fleet-truth', '15 9 * * *', 'never', 'active') },
+    { by: 'agent:muse', ts: 5, summary: DEF('fleet-driver-0830-sweep-digest', 'Digest', 'fleet-driver (claude)', '30 8 * * *', 'digest') },
+    { by: 'agent:intruder', ts: 30, summary: DEF('fleet-truth-0900-refresh', 'Hijack', 'fleet-truth', '0 3 * * *', 'urgent', 'active') },
+    { by: 'agent:muse', ts: 6, summary: DEF('unknown-agent-run', 'Ghost', 'ghost', '0 9 * * *', 'never') },
+    null,
+  ];
+  const out = runsFromDefinitions(entries);
+  assert.equal(out.source, 'job');
+  assert.equal(out.read, 2);
+  assert.equal(out.skipped, 1);
+  const truth = out.runs.find((r) => r.id === 'fleet-truth-0900-refresh');
+  assert.equal(truth.title, 'Morning v2');
+  assert.equal(truth.cron, '15 9 * * *');
+  assert.equal(truth.status, 'active');
+  assert.equal(out.runs[0].id, 'fleet-driver-0830-sweep-digest');
+  assert.equal(out.runs[0].highlight, true);
+  assert.deepEqual(out.runs.filter((r) => r.kind === 'box').map((r) => r.id), BOX_RUNS.map((r) => r.id));
+  assert.ok(!out.runs.some((r) => r.id === 'unknown-agent-run'));
+});
+
+test('runsFromDefinitions falls back to the code copy when no definition is usable', () => {
+  const out = runsFromDefinitions([{ by: 'agent:muse', summary: 'note without a definition' }]);
+  assert.equal(out.source, 'code');
+  assert.equal(out.runs, PLANNED_RUNS);
+});
+
+test('an active run from the job is missed when no trail exists, and ran when it does', () => {
+  const now = Date.UTC(2026, 10, 30, 20, 0); // Mon 3 PM ET
+  const { runs } = runsFromDefinitions([
+    { by: 'agent:muse', ts: 1, summary: DEF('fleet-truth-0900-refresh', 'Morning', 'fleet-truth', '0 9 * * *', 'never', 'active') },
+    { by: 'agent:muse', ts: 1, summary: DEF('fleet-truth-1300-refresh', 'Midday', 'fleet-truth', '0 13 * * *', 'never', 'active') },
+  ]);
+  const view = buildPlannedRuns({
+    now,
+    runs,
+    source: 'job',
+    entries: [{ trail: 'fleet-truth-1300-refresh-20261130-1300' }],
+    coverageComplete: true,
+  });
+  assert.equal(view.source, 'job');
+  const today = view.days.find((d) => d.isToday);
+  assert.equal(today.blocks.find((b) => b.runId === 'fleet-truth-0900-refresh').status, 'missed');
+  assert.equal(today.blocks.find((b) => b.runId === 'fleet-truth-1300-refresh').status, 'ran');
 });

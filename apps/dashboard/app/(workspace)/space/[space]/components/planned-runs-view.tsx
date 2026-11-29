@@ -374,7 +374,9 @@ export function PlannedRunsView({ data }: { data: PlannedRunsData }) {
               : data.coverage.oldest
                 ? ` Times older than the oldest entry read are shown as unknown.`
                 : ' No log entries could be read, so past times show as unknown.'}{' '}
-            Run list: the plan Mikey approved Nov 27 (<CopyId id={`trail:${data.planTrail}`} />).
+            {data.source === 'job'
+              ? <>Run list: muse&apos;s definitions on <CopyId id="job:scheduler-ms-ui-read" />, for the plan Mikey approved Nov 27.</>
+              : <>Run list: a copy in code of the plan Mikey approved Nov 27 (<CopyId id={`trail:${data.planTrail}`} />). No definitions by muse were found on the job.</>}
           </p>
         </div>
 

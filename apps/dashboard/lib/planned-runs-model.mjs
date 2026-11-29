@@ -195,6 +195,100 @@ export const BOX_RUNS = [
 
 export const PLANNED_RUNS = [...AGENT_RUNS, ...BOX_RUNS];
 
+// ---------- definitions from the job ----------
+
+/** Job that holds muse's schedule definitions, and the only author trusted to write them. */
+export const DEFINITIONS_JOB = 'scheduler-ms-ui-read';
+export const DEFINITIONS_AUTHOR = 'agent:muse';
+const DEFINITION_PREFIX = 'SCHEDULE DEFINITION';
+const VALID_STATUS = new Set(['proposed', 'active', 'paused']);
+const VALID_REACH = new Set(['digest', 'urgent', 'never']);
+
+function ownerRef(raw) {
+  const name = String(raw || '').trim().toLowerCase();
+  if (!name) return null;
+  if (name.startsWith('fleet-driver')) return 'agent:claude';
+  return `agent:${name.replace(/\s.*$/, '')}`;
+}
+
+/**
+ * Reads one muse definition entry. Returns null for anything that is not a well-formed definition.
+ * Shape: "SCHEDULE DEFINITION (status: proposed) — id: X | title: Y | owner: Z | kind: agent run |
+ * when: cron 'M H D M W' America/New_York | posts to: P | reaches Mikey: R ..."
+ */
+export function parseDefinition(summary) {
+  const text = typeof summary === 'string' ? summary : '';
+  if (!text.startsWith(DEFINITION_PREFIX)) return null;
+  const status = /\(status:\s*([a-z]+)\)/i.exec(text)?.[1]?.toLowerCase();
+  if (!status || !VALID_STATUS.has(status)) return null;
+  const body = text.slice(text.indexOf('id:'));
+  const fields = {};
+  for (const part of body.split(' | ')) {
+    const i = part.indexOf(':');
+    if (i > 0) fields[part.slice(0, i).trim().toLowerCase()] = part.slice(i + 1).trim();
+  }
+  const id = fields.id;
+  if (!id || !/^[a-z0-9][a-z0-9-]*$/.test(id)) return null;
+  if (!/^agent run$/i.test(fields.kind || '')) return null;
+  const cron = /cron\s+'([^']+)'/.exec(fields.when || '')?.[1] ?? null;
+  if (!cron) return null;
+  try {
+    parseCron(cron);
+  } catch {
+    return null;
+  }
+  const owner = ownerRef(fields.owner);
+  if (!owner) return null;
+  const reach = String(fields['reaches mikey'] || '').split(/[\s—-]/)[0].toLowerCase();
+  return {
+    id,
+    title: fields.title || id,
+    owner,
+    kind: 'agent',
+    cron,
+    postsTo: fields['posts to'] ? `channel:${fields['posts to'].replace(/^channel:/, '')}` : 'not set',
+    reachesMikey: VALID_REACH.has(reach) ? reach : 'never',
+    status,
+  };
+}
+
+/**
+ * Builds the run list from muse's definition entries on the job. Only entries written by
+ * DEFINITIONS_AUTHOR count. The newest entry for an id wins. Runs whose owner has no row are
+ * skipped. Box scripts always come from BOX_RUNS. With no usable definition, the code copy is used.
+ * @param {Array<{ by?: string, summary?: string, ts?: number } | null>} entries
+ */
+export function runsFromDefinitions(entries) {
+  const rows = new Set(OWNER_ROWS.map((r) => r.id));
+  const sorted = (Array.isArray(entries) ? entries : [])
+    .filter((e) => e && e.by === DEFINITIONS_AUTHOR)
+    .sort((a, b) => Number(b.ts || 0) - Number(a.ts || 0));
+  const byId = new Map();
+  let skipped = 0;
+  for (const e of sorted) {
+    const def = parseDefinition(e.summary);
+    if (!def) continue;
+    if (byId.has(def.id)) continue;
+    if (!rows.has(def.owner)) {
+      skipped += 1;
+      continue;
+    }
+    byId.set(def.id, def);
+  }
+  if (byId.size === 0) return { runs: PLANNED_RUNS, source: 'code', read: 0, skipped };
+  const codeOrder = AGENT_RUNS.map((r) => r.id);
+  const agentRuns = [...byId.values()]
+    .sort((a, b) => {
+      const ia = codeOrder.indexOf(a.id), ib = codeOrder.indexOf(b.id);
+      return (ia < 0 ? 999 : ia) - (ib < 0 ? 999 : ib) || a.id.localeCompare(b.id);
+    })
+    .map((def) => {
+      const code = AGENT_RUNS.find((r) => r.id === def.id);
+      return code?.highlight ? { ...def, highlight: true } : def;
+    });
+  return { runs: [...agentRuns, ...BOX_RUNS], source: 'job', read: byId.size, skipped };
+}
+
 export const URGENT_TRIGGERS = [
   'logmem.si health fails 2 checks in a row',
   'A box crosses its threshold (under 5% free disk or over 90% memory)',
@@ -392,7 +486,7 @@ export function buildPlannedRuns({
   coverageOldest = null,
   coverageComplete = false,
   runs = PLANNED_RUNS,
-  source = 'plan',
+  source = 'code',
 } = {}) {
   const trails = new Set(
     (Array.isArray(entries) ? entries : [])
