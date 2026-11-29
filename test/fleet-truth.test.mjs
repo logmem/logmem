@@ -6,7 +6,7 @@ import {
   scrubSecrets,
   emptyBoard,
 } from "../src/fleet-truth/schema.mjs";
-import { slotFor, trailId, etDate } from "../src/fleet-truth/slot.mjs";
+import { slotFor, trailId, etDate, runIdFor } from "../src/fleet-truth/slot.mjs";
 
 test("makeFact requires claim status observed_at source and accepts verified_by", () => {
   const f = makeFact({
@@ -67,7 +67,12 @@ test("slotFor returns morning midday closeout at ET hours and null otherwise", (
 });
 
 test("trailId and etDate format ET calendar date", () => {
-  assert.equal(trailId("2026-11-04", "midday"), "fleetTruth-20261104-midday");
+  assert.equal(trailId("2026-11-04", "midday"), "fleet-truth-1300-refresh-20261104-1300");
+  assert.equal(trailId("2026-11-04", "morning"), "fleet-truth-0900-refresh-20261104-0900");
+  assert.equal(trailId("2026-11-04", "closeout"), "fleet-truth-1700-refresh-20261104-1700");
+  assert.equal(trailId("2026-11-04", "manual"), "fleetTruth-20261104-manual");
+  assert.throws(() => runIdFor("manual"), /unknown fleet-truth slot/);
+  assert.equal(runIdFor("morning"), "fleet-truth-0900-refresh");
   assert.equal(etDate(Date.parse("2026-11-04T14:00:00.000Z")), "2026-11-04");
 });
 
@@ -311,7 +316,7 @@ test("publishBoard writes Now checkup and coordination pointer", async () => {
     runner: "agent:fleet-truth",
   });
   const r1 = await publishBoard(store, { ...built, trail: built.now.trail, nowMs: T, seedWho: true });
-  assert.equal(r1.trail, "fleetTruth-20261104-midday");
+  assert.equal(r1.trail, "fleet-truth-1300-refresh-20261104-1300");
   const now = await store.getNow("channel", "fleet-truth");
   assert.equal(now.trail, r1.trail);
   assert.ok(now.summary);
