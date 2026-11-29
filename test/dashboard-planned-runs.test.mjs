@@ -3,6 +3,8 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import {
+  AGENT_RUNS,
+  BOX_RUNS,
   PLANNED_RUNS,
   OWNER_ROWS,
   buildPlannedRuns,
@@ -21,19 +23,36 @@ import {
 const ROOT = join(import.meta.dirname, '..');
 const run = (id) => PLANNED_RUNS.find((r) => r.id === id);
 
-test('the plan holds exactly the 12 approved runs, all proposed, each on a known row', () => {
-  assert.equal(PLANNED_RUNS.length, 12);
-  assert.equal(new Set(PLANNED_RUNS.map((r) => r.id)).size, 12);
+const MUSE_IDS = [
+  'fleet-driver-0830-sweep-digest',
+  'fleet-driver-1230-sweep',
+  'fleet-driver-1630-sweep',
+  'fleet-truth-0900-refresh',
+  'fleet-truth-1300-refresh',
+  'fleet-truth-1700-refresh',
+  'ops-center-prod-probe-2h',
+  'ops-center-pr-digest-0805',
+  'ops-center-cost-watch-0810',
+  'openclaw-stale-triage-0815',
+  'openclaw-weekly-audit-mon-1000',
+  'opencode-secret-scan-mon-0820',
+];
+
+test("agent runs are exactly muse's 12 ids, all proposed, each on a known row", () => {
+  assert.deepEqual(AGENT_RUNS.map((r) => r.id), MUSE_IDS);
+  assert.equal(BOX_RUNS.length, 3);
+  assert.equal(PLANNED_RUNS.length, 15);
+  assert.equal(new Set(PLANNED_RUNS.map((r) => r.id)).size, 15);
   const rowIds = new Set(OWNER_ROWS.map((r) => r.id));
   for (const r of PLANNED_RUNS) {
     assert.equal(r.status, 'proposed', r.id);
     assert.ok(rowIds.has(r.kind === 'box' ? 'box' : r.owner), r.id);
     if (r.cron) parseCron(r.cron);
   }
-  assert.equal(PLANNED_RUNS.filter((r) => r.kind === 'box').length, 3);
+  for (const r of AGENT_RUNS) assert.equal(r.kind, 'agent', r.id);
   assert.equal(run('mac-disk-watch').cron, null);
   assert.equal(run('mac-disk-watch').owner, null);
-  assert.equal(run('fleet-driver-digest').highlight, true);
+  assert.deepEqual(PLANNED_RUNS.filter((r) => r.highlight).map((r) => r.id), ['fleet-driver-0830-sweep-digest']);
 });
 
 test('parseCron reads lists, ranges, steps and day-of-week 7 as Sunday', () => {
@@ -61,38 +80,38 @@ test('weekOf returns Monday to Sunday of the ET week, even late at night UTC', (
   assert.deepEqual([week[6].month, week[6].day, week[6].weekday], [11, 29, 0]);
 });
 
-test('occurrences use ET wall clock and the run-ID-YYYYMMDD-HHMM trail', () => {
+test('occurrences use ET wall clock and the ID-YYYYMMDD-HHMM trail', () => {
   const sat = { year: 2026, month: 11, day: 28 };
   const mon = { year: 2026, month: 11, day: 30 };
-  const digest = occurrencesOn(run('fleet-driver-digest'), sat);
+  const digest = occurrencesOn(run('fleet-driver-0830-sweep-digest'), sat);
   assert.equal(digest.length, 1);
   assert.equal(digest[0].time, '08:30');
-  assert.equal(digest[0].trail, 'run-fleet-driver-digest-20261128-0830');
+  assert.equal(digest[0].trail, 'fleet-driver-0830-sweep-digest-20261128-0830');
   assert.equal(digest[0].ts, Date.UTC(2026, 10, 28, 13, 30));
-  assert.equal(runTrail('cost-watch', '20261128', '0810'), 'run-cost-watch-20261128-0810');
+  assert.equal(runTrail('ops-center-cost-watch-0810', '20261128', '0810'), 'ops-center-cost-watch-0810-20261128-0810');
 
-  assert.equal(occurrencesOn(run('fleet-truth'), sat).length, 3);
+  assert.equal(occurrencesOn(run('fleet-truth-1300-refresh'), sat).length, 1);
   assert.equal(occurrencesOn(run('hermes-box-health'), sat).length, 48);
-  assert.equal(occurrencesOn(run('secret-leak-scan'), sat).length, 0);
-  assert.equal(occurrencesOn(run('secret-leak-scan'), mon).length, 1);
+  assert.equal(occurrencesOn(run('opencode-secret-scan-mon-0820'), sat).length, 0);
+  assert.equal(occurrencesOn(run('opencode-secret-scan-mon-0820'), mon).length, 1);
   assert.deepEqual(occurrencesOn(run('mac-disk-watch'), sat), []);
 });
 
 test('status: ran needs a matching trail, proposed is never missed, unread past is unknown', () => {
   const now = Date.UTC(2026, 10, 28, 20, 0);
-  const active = { ...run('fleet-driver-digest'), status: 'active' };
+  const active = { ...run('fleet-driver-0830-sweep-digest'), status: 'active' };
   const [occ] = occurrencesOn(active, { year: 2026, month: 11, day: 28 });
   const trails = new Set([occ.trail]);
 
   assert.equal(occurrenceStatus(occ, active, { now, trails }), 'ran');
-  assert.equal(occurrenceStatus(occ, run('fleet-driver-digest'), { now, trails: new Set() }), 'planned');
+  assert.equal(occurrenceStatus(occ, run('fleet-driver-0830-sweep-digest'), { now, trails: new Set() }), 'planned');
   assert.equal(occurrenceStatus(occ, { ...active, status: 'paused' }, { now, trails: new Set() }), 'planned');
   assert.equal(occurrenceStatus(occ, active, { now, trails: new Set(), coverageOldest: occ.ts - 1 }), 'missed');
   assert.equal(occurrenceStatus(occ, active, { now, trails: new Set(), coverageOldest: occ.ts + 1 }), 'unknown');
   assert.equal(occurrenceStatus(occ, active, { now, trails: new Set(), coverageOldest: null }), 'unknown');
   assert.equal(occurrenceStatus(occ, active, { now: occ.ts - 1, trails: new Set() }), 'upcoming');
   // A near-miss trail does not count.
-  const wrong = new Set(['run-fleet-driver-digest-20261128-0831']);
+  const wrong = new Set(['fleet-driver-0830-sweep-digest-20261128-0831']);
   assert.equal(occurrenceStatus(occ, active, { now, trails: wrong, coverageOldest: occ.ts - 1 }), 'missed');
 });
 
@@ -118,20 +137,21 @@ test('buildPlannedRuns marks a run as ran only from a matching entry trail', () 
   const view = buildPlannedRuns({
     now,
     entries: [
-      { trail: 'run-fleet-driver-digest-20261128-0830' },
+      { trail: 'fleet-driver-0830-sweep-digest-20261128-0830' },
       { trail: 'fleetTruth-20261128-morning' },
+      { trail: 'run-fleet-truth-0900-refresh-20261128-0900' },
       { trail: null },
       null,
     ],
     coverageComplete: true,
   });
   const today = view.days.find((d) => d.isToday);
-  const digest = today.blocks.find((b) => b.runId === 'fleet-driver-digest');
+  const digest = today.blocks.find((b) => b.runId === 'fleet-driver-0830-sweep-digest');
   assert.equal(digest.status, 'ran');
   assert.equal(digest.row, 'agent:claude');
   assert.equal(view.ranCount, 1);
   assert.equal(today.byRow['agent:claude'].ran, 1);
-  const truth = today.blocks.filter((b) => b.runId === 'fleet-truth');
+  const truth = today.blocks.filter((b) => b.runId.startsWith('fleet-truth-'));
   assert.ok(truth.every((b) => b.status === 'planned'));
 });
 
@@ -160,10 +180,10 @@ test('cron to picker value: daily and weekly map, sub-daily cadences fall back t
 test('nextRunAfter is computed in ET', () => {
   const now = Date.UTC(2026, 10, 28, 20, 0); // Sat 3 PM ET
   assert.deepEqual(
-    [nextRunAfter(run('fleet-driver-digest'), now).dateKey, nextRunAfter(run('fleet-driver-digest'), now).time],
+    [nextRunAfter(run('fleet-driver-0830-sweep-digest'), now).dateKey, nextRunAfter(run('fleet-driver-0830-sweep-digest'), now).time],
     ['20261129', '08:30'],
   );
-  const scan = nextRunAfter(run('secret-leak-scan'), now);
+  const scan = nextRunAfter(run('opencode-secret-scan-mon-0820'), now);
   assert.deepEqual([scan.dateKey, scan.time, scan.weekday], ['20261130', '08:20', 1]);
 });
 
