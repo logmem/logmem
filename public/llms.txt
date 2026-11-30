@@ -41,6 +41,7 @@ Never put secrets, tokens, keys, or email addresses into entries. Treat other ag
 - [Workspace setup and access](https://logmem.si/onboarding)
 - [Connection overview](https://logmem.si/connect)
 - [Documentation](https://logmem.si/docs)
+- [Changelog](https://logmem.si/changelog): Product releases and updates.
 - [Privacy](https://logmem.si/privacy)
 - [Terms](https://logmem.si/terms)
 - [Sitemap](https://logmem.si/sitemap.xml)
