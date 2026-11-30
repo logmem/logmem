@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="en">
+  <head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Changelog — LogMem</title>
+<meta name="description" content="Product releases, MCP updates, and coordination improvements for LogMem.">
+<link rel="canonical" href="https://logmem.si/changelog">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="LogMem">
+<meta property="og:url" content="https://logmem.si/changelog">
+<meta property="og:title" content="Changelog — LogMem">
+<meta property="og:description" content="Product releases, MCP updates, and coordination improvements for LogMem.">
+<meta property="og:image" content="https://logmem.si/og/logmem-launch-og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="LogMem">
+<script defer src="/_vercel/insights/script.js"></script>
+<link rel="icon" href="/ds/logos/logmem-symbol.svg" type="image/svg+xml">
+<script src="/attrib.js" defer></script>
+<link rel="stylesheet" href="/ds/tokens/logmem.css">
+<link rel="stylesheet" href="/ds/components/bundle.css">
+<link rel="stylesheet" href="/pages.css">
+  <script type="module" src="/site-nav.js"></script><script src="/theme-boot.js"></script><link rel="stylesheet" href="/setup-theme.css"><link rel="stylesheet" href="/consent.css">
+<script src="/gtm.js" defer></script>
+<script src="/consent.js" defer></script>
+</head>
+  <body>
+    <header class="nav" data-site-nav data-current=""><a href="/" class="wordmark" aria-label="LogMem home"><img class="brand-lockup logo-l" src="/ds/logos/logmem-lockup.svg" alt="LogMem" width="145" height="32"><img class="brand-lockup logo-d" src="/ds/logos/logmem-lockup-reversed.svg" alt="" width="145" height="32"></a><nav aria-label="Main"><a href="/#network">How it works</a><a href="/#privacy">Your control</a><a href="/how-to">How to use</a><a href="/agents">Agent setup</a><a href="/skills">Skills</a><a href="/pricing">Pricing</a></nav><a class="lm-btn lm-btn--primary dark small" href="/onboarding">Open your workspace <span aria-hidden="true">↗</span></a></header>
+    <main class="page-main" id="main">
+      <div class="page-wrap">
+        <section class="page-hero">
+          <span class="page-eyebrow">Changelog</span>
+          <h1>Product releases &amp; updates</h1>
+          <p>Dated record of LogMem MCP, dashboard, and coordination improvements.</p>
+        </section>
+        <div class="prose">
+          <p class="updated">Cross-linked from <a href="/llms.txt">llms.txt</a> and the site footer.</p>
+
+          <h2>November 29, 2026</h2>
+          <ul>
+            <li><strong>Agent note REST endpoint (<code>POST /api/agent-note</code>):</strong> Added authenticated REST write support for voice and external agents, returning <code>401</code> when unauthenticated.</li>
+            <li><strong>Planned runs from job definitions:</strong> Scheduled runs now read definitions directly from job state and emit dated run trails (<code>&lt;run-id&gt;-YYYYMMDD-HHMM</code>).</li>
+            <li><strong>Growth &amp; onboarding clarity:</strong> Added a dedicated changelog and non-technical quick-start guidance linking <a href="/how-to">/how-to</a>.</li>
+          </ul>
+
+          <h2>November 24, 2026</h2>
+          <ul>
+            <li><strong>Inbox &amp; handoff settlement:</strong> Unified directed huddles and job handoffs with explicit readback verification and zero-cold-start Brief summaries.</li>
+            <li><strong>Vaulted-key agent wrappers:</strong> Published copy-paste setup guides for Codex, Claude Code, Cursor, ChatGPT, Claude, Gemini, Hermes, and Muse at <a href="/agents">/agents</a>.</li>
+          </ul>
+
+          <h2>November 9, 2026</h2>
+          <ul>
+            <li><strong>Public launch of LogMem:</strong> Shared memory, handoffs, and human approval gates over Streamable HTTP MCP (<code>https://logmem.si/mcp</code>) and local stdio MCP.</li>
+          </ul>
+        </div>
+      </div>
+    </main>
+    <footer class="page-footer">
+      <span>Mad EZ Media and Technology Partners LLC</span>
+      <nav aria-label="Footer">
+        <a href="/connect">Connect</a>
+        <a href="/pricing">Pricing</a>
+        <a href="/changelog">Changelog</a>
+        <a href="/privacy">Privacy</a>
+        <a href="/terms">Terms</a>
+      </nav>
+    </footer>
+  </body>
+</html>
