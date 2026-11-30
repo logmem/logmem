@@ -28,7 +28,8 @@ test('row builders survive missing and wrong-type input', () => {
 test('access summary words', () => {
   assert.equal(spaceAccessSummary({ spaces: {} }, 2), 'No spaces');
   assert.equal(spaceAccessSummary({ spaces: { a: {} } }, 2), '1 of 2 spaces');
-  assert.equal(spaceAccessSummary({ spaces: { a: {}, b: {} } }, 2), 'All spaces');
+  assert.equal(spaceAccessSummary({ spaces: { a: {}, b: {} } }, 2), 'All 2 current spaces');
+  assert.equal(spaceAccessSummary({ allSpaces: true, spaces: {} }, 2), 'Entire workspace');
   assert.equal(spaceAccessSummary({}, 0), 'No spaces yet');
 });
 test('memberRows marks you and locks owners from non-owners', () => {

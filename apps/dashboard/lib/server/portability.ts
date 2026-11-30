@@ -4,6 +4,8 @@ import {
   listWorkspaceAudit,
   planSpaces,
   membership,
+  seesAllSpaces,
+  visibleSpaces,
 } from '../../../../src/http/workspaces.mjs';
 import { customerRedis } from '../../../../src/http/jail.mjs';
 import { listWorkspaceAgentKeys } from '../../../../src/http/workspace-agent-keys.mjs';
@@ -30,6 +32,10 @@ export interface SpaceMemberItem {
   role: string;
   spaceRole: 'editor' | 'viewer' | null;
   canApprove: boolean;
+  /** Every space, including spaces made later. */
+  allSpaces?: boolean;
+  /** Grants on the spaces the viewer can see. Grants on other spaces are left out. */
+  spaces?: Record<string, { role: 'editor' | 'viewer'; canApprove: boolean }>;
 }
 
 export interface PendingInviteItem {
@@ -38,6 +44,13 @@ export interface PendingInviteItem {
   expiresAt: number;
   spaceRole: 'editor' | 'viewer' | null;
   canApprove: boolean;
+  allSpaces?: boolean;
+  spaceCount?: number;
+}
+
+export interface WorkspaceSpaceOption {
+  id: string;
+  name: string;
 }
 
 export interface PortabilityAuditRow {
@@ -78,6 +91,10 @@ export interface SpaceSettingsData {
   };
   members: SpaceMemberItem[];
   invitations: PendingInviteItem[];
+  /** Active spaces the viewer can grant, for the invite scope picker and the access editor. */
+  workspaceSpaces: WorkspaceSpaceOption[];
+  /** True when the viewer may grant whole-workspace access. */
+  viewerSeesAllSpaces: boolean;
   auditHistory: PortabilityAuditRow[];
   claims: SpaceClaimSummary[];
   importReceipt: Record<string, unknown> | null;
@@ -107,6 +124,8 @@ export async function getSpaceSettingsData(space: string): Promise<SpaceSettings
       quota: { activeSpaces: 1, maxSpaces: 1, hasQuota: false },
       members: [],
       invitations: [],
+      workspaceSpaces: [],
+      viewerSeesAllSpaces: false,
       auditHistory: [],
       claims: [],
       importReceipt: null,
@@ -122,21 +141,31 @@ export async function getSpaceSettingsData(space: string): Promise<SpaceSettings
   const canManage = Boolean(viewer.permissions.canManageMembers);
   let members: SpaceMemberItem[] = [];
   let invitations: PendingInviteItem[] = [];
+  let workspaceSpaces: WorkspaceSpaceOption[] = [];
+  let viewerSeesAllSpaces = false;
   let auditHistory: PortabilityAuditRow[] = [];
   let claims: SpaceClaimSummary[] = [];
   let activeKeyCount = 0;
 
   if (canManage) {
+    workspaceSpaces = (visibleSpaces(w, viewer.userId) as any[])
+      .filter((s) => s.status === 'active')
+      .map((s) => ({ id: s.id, name: s.name }));
+    viewerSeesAllSpaces = seesAllSpaces(membership(w, viewer.userId));
+    const canSee = new Set(workspaceSpaces.map((s) => s.id));
     members = Object.entries(w.members || {})
       .filter(([, m]: [string, any]) => m.status === 'active')
       .map(([userId, m]: [string, any]) => {
         const grant = m.spaces?.[space] || null;
+        const all = seesAllSpaces(m);
         return {
           userId,
           label: m.label || null,
           role: m.role,
-          spaceRole: grant?.role || (['owner', 'admin'].includes(m.role) ? 'editor' : null),
+          spaceRole: grant?.role || (all && m.role !== 'viewer' ? 'editor' : all ? 'viewer' : null),
           canApprove: Boolean(grant?.canApprove),
+          allSpaces: all,
+          spaces: Object.fromEntries(Object.entries(m.spaces || {}).filter(([sid]) => canSee.has(sid))) as SpaceMemberItem['spaces'],
         };
       });
     invitations = Object.values(w.invitations || {})
@@ -147,6 +176,8 @@ export async function getSpaceSettingsData(space: string): Promise<SpaceSettings
         expiresAt: i.expiresAt,
         spaceRole: i.spaces?.[space]?.role || null,
         canApprove: Boolean(i.spaces?.[space]?.canApprove),
+        allSpaces: i.allSpaces === true,
+        spaceCount: Object.keys(i.spaces || {}).length,
       }));
     auditHistory = (await listWorkspaceAudit(redis, viewer.workspaceId, {
       kinds: ['space-exported', 'space-imported', 'space-claim-created', 'space-claim-accepted'],
@@ -218,6 +249,8 @@ export async function getSpaceSettingsData(space: string): Promise<SpaceSettings
     },
     members,
     invitations,
+    workspaceSpaces,
+    viewerSeesAllSpaces,
     auditHistory,
     claims,
     importReceipt,
