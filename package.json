@@ -61,7 +61,7 @@
   },
   "dependencies": {
     "@modelcontextprotocol/sdk": "1.32.2",
-    "ai": "7.0.177",
+    "ai": "7.0.183",
     "redis": "^6.3.0",
     "zod": "^4.6.7"
   },
