@@ -98,7 +98,7 @@
     if (icon) icon.replaceWith(agentLogo(a.dataset.agent));
   });
   function refresh() {
-    ["#hero-prompt", "#setup-prompt", "#footer-prompt"].forEach(
+    ["#hero-prompt", "#setup-prompt"].forEach(
       (s) => ($(s).textContent = prompt()),
     );
     $("#full-prompt").textContent = prompt();
