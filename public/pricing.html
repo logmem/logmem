@@ -139,6 +139,28 @@
           </div>
         </section>
 
+        <section class="page-section" aria-labelledby="meter-preview-h">
+          <h2 id="meter-preview-h">Plan allowance meter</h2>
+          <p>See how writes, reads, and storage map to your monthly meter.</p>
+          <div style="display:grid;gap:14px;padding:20px;border:1px solid var(--border);border-radius:var(--radius-lg);background:var(--surface);margin-top:16px">
+            <div style="display:flex;justify-content:space-between;align-items:baseline;gap:12px;flex-wrap:wrap">
+              <strong style="font-size:15px">Workspace allowance · Pro</strong>
+              <span style="font-family:var(--font-mono);font-size:12px;color:var(--text-muted)">74.0 / 100 GB · 26.0 GB free</span>
+            </div>
+            <div style="display:flex;height:12px;border-radius:999px;overflow:hidden;background:var(--surface-sunken);border:1px solid var(--border);gap:2px">
+              <span style="width:38%;background:var(--viz-1,#0E6863)" title="Event logs: 38 GB"></span>
+              <span style="width:22%;background:var(--viz-2,#2453D6)" title="Browser evidence: 22 GB"></span>
+              <span style="width:14%;background:var(--viz-3,#A86B12)" title="Redis backups: 14 GB"></span>
+            </div>
+            <div style="display:flex;flex-wrap:wrap;gap:16px;font-size:12px;color:var(--text-muted)">
+              <span><b style="color:var(--viz-1,#0E6863)">●</b> Event logs: 38 GB</span>
+              <span><b style="color:var(--viz-2,#2453D6)">●</b> Browser evidence: 22 GB</span>
+              <span><b style="color:var(--viz-3,#A86B12)">●</b> Redis backups: 14 GB</span>
+              <span><b style="color:var(--border-strong)">●</b> Free: 26 GB</span>
+            </div>
+          </div>
+        </section>
+
         <section class="page-section faq">
           <h2>Questions</h2>
           <details>
