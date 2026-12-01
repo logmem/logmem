@@ -2573,3 +2573,37 @@ dialog {
   color: var(--text-muted);
   text-align: center;
 }
+
+/* Mobile 375px audit fixes: hero clipping + >=44px tap targets */
+@media (max-width: 580px) {
+  .hero {
+    max-width: 100%;
+    overflow-x: clip;
+  }
+  .hero h1 {
+    letter-spacing: -1.4px;
+    max-width: 100%;
+    overflow-wrap: anywhere;
+  }
+  .hero-lede,
+  .hero-actions,
+  .hero .lm-panel {
+    max-width: 100%;
+    min-width: 0;
+  }
+  .nav a,
+  .nav button,
+  footer a,
+  footer button,
+  .hero-actions a,
+  .hero-actions button,
+  .btn,
+  .cta {
+    min-height: 44px;
+    display: inline-flex;
+    align-items: center;
+  }
+  footer a {
+    padding-block: 10px;
+  }
+}
