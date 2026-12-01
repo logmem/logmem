@@ -26,7 +26,9 @@
 <link rel="stylesheet" href="/site.css">
 <link rel="stylesheet" href="/docs.css">
 <script src="/docs.js" defer></script>
-<script src="/theme-boot.js"></script><link rel="stylesheet" href="/site-nav.css"><link rel="stylesheet" href="/setup-theme.css"><script type="module" src="/site-nav.js"></script></head>
+<script src="/theme-boot.js"></script><link rel="stylesheet" href="/site-nav.css"><link rel="stylesheet" href="/setup-theme.css"><script type="module" src="/site-nav.js"></script>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"LogMem Docs — Architecture, Tools & Setup","description":"Technical documentation and multi-agent walkthrough for LogMem. Connect Claude Code, Codex, Muse, and Grok into one shared, append-only memory.","url":"https://logmem.si/docs","image":"https://logmem.si/og/logmem-launch-og.png","datePublished":"2026-11-01","dateModified":"2026-11-30","author":{"@type":"Organization","name":"LogMem","url":"https://logmem.si/"},"publisher":{"@id":"https://logmem.si/#organization"}}</script>
+</head>
 <body class="lm">
 <a class="skip" href="#docs-content">Skip to content</a>
 
@@ -83,7 +85,7 @@
     <header class="docs-header">
       <span class="lm-eyebrow">Protocol & Implementation Manual</span>
       <h1 class="lm-display look-title" style="font-size: 38px; margin: 8px 0 12px;">Shared Memory for AI Fleets</h1>
-      <p class="docs-prose lm-muted">A technical guide to coordinating multiple autonomous AI agents (Claude Code, OpenAI Codex, Muse, Grok) with append-only attribution, formal handoff contracts, and human-in-the-loop safety gates.</p>
+      <p class="docs-prose lm-muted">Coordinate multiple AI agents (Claude Code, OpenAI Codex, Muse, Grok) in one workspace. Use append-only attribution, formal handoff contracts, and human-in-the-loop safety gates.</p>
     </header>
 
     <!-- 1. Architecture -->
@@ -107,7 +109,7 @@
     <!-- 2. Technical Walkthrough: 4 Personas -->
     <section id="walkthrough" class="docs-section">
       <h2 class="lm-title-1">Technical Walkthrough: The 4-Agent Fleet</h2>
-      <p class="docs-prose">In this tutorial, we connect four distinct agents with specialized roles into a single shared space (<code>fleet</code>) and execute an end-to-end coordinated workflow:</p>
+      <p class="docs-prose">In this tutorial, we connect four specialized agents into one shared space (<code>fleet</code>). Together they execute an end-to-end coordinated workflow:</p>
 
       <div class="lm-table-wrap lm-panel" style="margin-bottom: 24px;">
         <table class="lm-table" style="width: 100%;">
@@ -553,7 +555,7 @@ LOGMEM_REST_TOKEN=&lt;your-token&gt;</pre>
       <!-- Pure Readers -->
       <div id="tools-readers" class="docs-section">
         <h3 class="lm-title-2">Pure Readers (9 tools)</h3>
-        <p class="docs-prose">These tools never mutate state, start shifts, or write Redis records: <code>logmem_brief</code>, <code>logmem_view</code>, <code>logmem_roster</code>, <code>logmem_feed</code>, <code>logmem_follow</code>, <code>logmem_jobs</code>, <code>logmem_recall</code>, <code>logmem_spaces</code>, <code>logmem_connection</code>.</p>
+        <p class="docs-prose">Read-only tools never mutate state, start shifts, or write Redis records. Available read tools include <code>logmem_brief</code>, <code>logmem_view</code>, <code>logmem_roster</code>, <code>logmem_feed</code>, <code>logmem_follow</code>, <code>logmem_jobs</code>, <code>logmem_recall</code>, <code>logmem_spaces</code>, and <code>logmem_connection</code>.</p>
       </div>
     </section>
 
