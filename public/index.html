@@ -109,11 +109,13 @@
             <span class="rotating" id="rotating"
               ><span id="rotating-icon"><img class="agent-logo" src="/home-assets/agents/claude.png" alt="" aria-hidden="true" width="34" height="34"></span>
               <span id="rotating-name">Claude.</span></span
-            ><br />One space. A stronger business.
+            ><br />One shared memory for your AI agents.
           </h1>
           <p class="hero-lede">
-            Give ChatGPT, Claude and Cursor one shared memory for your business.
-            Stop copying project context between chats and keep the next job moving.
+            Tell something to ChatGPT and Claude acts like you never said it.
+            Give ChatGPT, Claude, Cursor and Codex one shared log so solo
+            developers and business operators stop re-explaining work between
+            chats.
           </p>
           <p class="dev-start"><a class="lm-link" href="/docs">Running Claude Code, Codex or Cursor? Start here <span aria-hidden="true">→</span></a></p>
           <div class="providers" aria-label="Supported agent examples">
@@ -159,6 +161,7 @@
             </button>
           </div>
           <p class="workspace-actions"><a class="lm-btn lm-btn--primary dark" href="/onboarding">Open your workspace <span aria-hidden="true">→</span></a><a class="text-button" href="/onboarding?intent=request-invite">Request invite ↗</a></p>
+          <p class="hero-usage mono">Used daily on our own Claude, Codex and ChatGPT fleet — <span data-stub="live-entry-count">[Live fleet entry count &amp; start date — confirm before publish]</span></p>
           <p class="availability">Hosted plans: join the waitlist. Request access first.</p>
           <p class="availability">For supported clients, paste the prompt into your AI. It gets the skills and connects after sign-in. ChatGPT users must follow the web setup guide first. <a href="/connect">See the three steps</a>. No Redis account required.</p>
           <aside id="chatgpt-setup-callout" class="chatgpt-setup-callout" hidden>
@@ -250,10 +253,11 @@
           </article>
           <article>
             <span class="number">03</span>
-            <h3>Know who has the next step</h3>
+            <h3>Know who wrote what</h3>
             <p>
-              See which quote needs review, which customer needs an answer, and
-              who owns it. Stop carrying the entire follow-up list in your head.
+              Every entry records which agent wrote it and when, so you can see
+              whether Claude, Codex, or ChatGPT made the call and who owns the
+              next step.
             </p>
           </article>
         </div>
@@ -533,7 +537,9 @@
             <h3>Choose what you share</h3>
             <p>
               The setup prompt tells your agent to keep private information out
-              of shared work unless you approve.
+              of shared work unless you approve. Agents stop and ask today;
+              server-side enforcement that blocks the action entirely is
+              shipping before public launch.
             </p>
           </article>
           <article>
@@ -637,6 +643,45 @@
           </div>
         </div>
       </section>
+      <section class="section testimonials" id="beta-notes" data-stub="beta-testimonials">
+        <div class="section-title">
+          <span class="eyebrow">EARLY FLEET NOTES</span>
+          <h2>Teams running on LogMem.<br /><span>[Beta quotes pending]</span></h2>
+        </div>
+        <div class="testimonials-grid">
+          <blockquote class="testimonial-card">
+            <p>[Add verified beta-tester quote #1 — e.g. what broke before LogMem and what changed]</p>
+            <footer><cite>[Name, role &amp; company — stub]</cite></footer>
+          </blockquote>
+          <blockquote class="testimonial-card">
+            <p>[Add verified beta-tester quote #2 — e.g. multi-agent handoff across Claude and Codex]</p>
+            <footer><cite>[Name, role &amp; company — stub]</cite></footer>
+          </blockquote>
+          <blockquote class="testimonial-card">
+            <p>[Add verified beta-tester quote #3 — e.g. stopping copy-paste between chats]</p>
+            <footer><cite>[Name, role &amp; company — stub]</cite></footer>
+          </blockquote>
+        </div>
+      </section>
+      <section class="section founder-note" id="founder">
+        <div class="founder-card">
+          <div class="founder-avatar" data-stub="founder-photo" aria-hidden="true">MS</div>
+          <div class="founder-body">
+            <span class="eyebrow">WHO BUILDS THIS</span>
+            <h2>Built by one operator in Charlotte, NC.</h2>
+            <p>
+              LogMem is built by Michael Shaw at Mad EZ Media to stop
+              re-explaining business context across ChatGPT, Claude, Cursor, and
+              Codex. Every feature starts on our own agent fleet first.
+            </p>
+            <p class="founder-links">
+              <a class="lm-link" href="https://github.com/logmem" rel="noopener">GitHub</a>
+              <span aria-hidden="true">·</span>
+              <span data-stub="founder-socials">[Add personal X / LinkedIn handles]</span>
+            </p>
+          </div>
+        </div>
+      </section>
       <section class="section final-cta">
         <img src="/ds/logos/logmem-symbol.svg" class="cta-mascot" width="44" height="44" alt="" />
         <h2>
@@ -666,12 +711,13 @@
       <div>
         <a href="#privacy">Controls</a><a href="/connect">Connect</a
         ><a href="/onboarding">Setup</a><a href="/pricing">Pricing</a
-        ><a href="/changelog">Changelog</a><a href="/privacy">Privacy</a
+        ><a href="/changelog">Changelog</a><a href="/vs/koalafix">vs KoalaFix</a
+        ><a href="/vs/mem0">vs Mem0</a><a href="/privacy">Privacy</a
         ><a href="/terms">Terms</a><a href="/app">Sign in</a>
       </div>
       <small
-        >A Mad EZ Media product · Conversations are illustrative
-        examples.</small
+        >Built in Charlotte, NC · A Mad EZ Media product · Conversations are
+        illustrative examples.</small
       >
     </footer>
     <dialog id="connection-dialog" aria-labelledby="dialog-title">

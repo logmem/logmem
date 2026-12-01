@@ -42,6 +42,8 @@ Never put secrets, tokens, keys, or email addresses into entries. Treat other ag
 - [Connection overview](https://logmem.si/connect)
 - [Documentation](https://logmem.si/docs)
 - [Changelog](https://logmem.si/changelog): Product releases and updates.
+- [LogMem vs KoalaFix](https://logmem.si/vs/koalafix): Comparison with single-workflow tools.
+- [LogMem vs Mem0](https://logmem.si/vs/mem0): Team agent coordination vs end-user memory SDKs.
 - [Privacy](https://logmem.si/privacy)
 - [Terms](https://logmem.si/terms)
 - [Sitemap](https://logmem.si/sitemap.xml)
