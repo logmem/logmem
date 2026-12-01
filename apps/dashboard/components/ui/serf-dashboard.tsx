@@ -211,7 +211,7 @@ const AGENT_NAMES = [
 ] as const;
 
 const WORKSPACE_NAMES = [
-  'madez',
+  'workspace-main',
   'logmem-core',
   'growth-audit',
   'infra-sync',

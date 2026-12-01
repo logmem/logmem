@@ -12,10 +12,10 @@ export interface MemoryMeterProps {
 }
 
 const SEGMENT_COLORS = [
-  "var(--viz-1, #0E6863)",
-  "var(--viz-2, #2453D6)",
-  "var(--viz-3, #A86B12)",
-  "var(--viz-4, #8248B8)",
+  "var(--viz-1)",
+  "var(--viz-2)",
+  "var(--viz-3)",
+  "var(--viz-4)",
 ];
 
 export function MemoryMeter({

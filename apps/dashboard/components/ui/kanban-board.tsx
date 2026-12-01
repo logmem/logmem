@@ -148,8 +148,8 @@ export const KanbanBoard = React.forwardRef<HTMLDivElement, KanbanBoardProps>(
 
     const fade = "24px";
     const maskStops = [
-      `transparent 0%, #000 ${atStart ? "0%" : fade}`,
-      `#000 ${atEnd ? "100%" : `calc(100% - ${fade})`}, transparent 100%`,
+      `transparent 0%, black ${atStart ? "0%" : fade}`,
+      `black ${atEnd ? "100%" : `calc(100% - ${fade})`}, transparent 100%`,
     ].join(", ");
     const mask =
       atStart && atEnd ? undefined : `linear-gradient(to right, ${maskStops})`;

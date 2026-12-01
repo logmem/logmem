@@ -6,10 +6,10 @@ type Item = { id: number; kind: Kind; tokens: number };
 type Props = { windows?: number[]; startWindow?: number };
 
 const colors: Record<Kind, string> = {
-  system: "var(--viz-2, #2453D6)",
-  history: "var(--viz-3, #A86B12)",
-  chunk: "var(--viz-1, #0E6863)",
-  user: "var(--viz-4, #8248B8)",
+  system: "var(--viz-2)",
+  history: "var(--viz-3)",
+  chunk: "var(--viz-1)",
+  user: "var(--viz-4)",
 };
 const names: Record<Kind, string> = {
   system: "System",
@@ -49,7 +49,7 @@ const css = `
 }
 .cw-block {
   flex: none; height: 100%; display: flex; flex-direction: column; justify-content: center;
-  padding: 0 10px; overflow: hidden; white-space: nowrap; color: #ffffff;
+  padding: 0 10px; overflow: hidden; white-space: nowrap; color: var(--on-brand);
   border-right: 2px solid var(--surface); transform-origin: left;
   transition: width .45s cubic-bezier(.2,.7,.2,1), opacity .3s ease;
   animation: cw-in .45s cubic-bezier(.2,.7,.2,1) both;
@@ -61,7 +61,7 @@ const css = `
   background: repeating-linear-gradient(135deg, color-mix(in srgb, var(--danger) 35%, transparent) 0 6px, color-mix(in srgb, var(--danger) 10%, transparent) 6px 12px);
   border-left: 2px solid var(--danger); pointer-events: none; transition: left .45s cubic-bezier(.2,.7,.2,1);
 }
-.cw-cut span { padding: 3px 8px; border-radius: 99px; background: var(--danger); color: var(--on-brand, #fff); font-family: var(--font-mono); font-size: 10px; font-weight: 600; letter-spacing: .08em; }
+.cw-cut span { padding: 3px 8px; border-radius: 99px; background: var(--danger); color: var(--on-brand); font-family: var(--font-mono); font-size: 10px; font-weight: 600; letter-spacing: .08em; }
 .cw-limit { position: absolute; top: -26px; bottom: -8px; width: 0; border-left: 2px solid var(--text); transition: left .45s cubic-bezier(.2,.7,.2,1); pointer-events: none; }
 .cw-limit span { position: absolute; top: 0; right: 8px; font-family: var(--font-mono); font-size: 11px; font-weight: 600; white-space: nowrap; color: var(--text); }
 

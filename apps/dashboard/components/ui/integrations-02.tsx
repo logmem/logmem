@@ -15,7 +15,7 @@ export interface IntegrationItem {
 const DEFAULT_INTEGRATIONS: IntegrationItem[] = [
   {
     title: "Claude Code",
-    description: "Anthropic CLI & MCP client connected to space:madez.",
+    description: "Anthropic CLI & MCP client connected to your workspace.",
     url: "https://claude.ai/",
     status: "connected",
   },
