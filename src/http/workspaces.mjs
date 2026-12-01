@@ -116,9 +116,14 @@ export function planSpaces(w, depsLimits) {
   }
 }
 export function canManage(w,u) {return ['owner','admin'].includes(membership(w,u).role);}
+// Whole-workspace access: every space, including spaces made later. Owners always have it.
+// Other members have it only with allSpaces true. An admin record with no allSpaces field
+// predates per-space scoping and keeps its old all-spaces access until someone edits it.
+export function seesAllSpaces(m) {return m?.role==='owner'||m?.allSpaces===true||(m?.role==='admin'&&m?.allSpaces===undefined);}
+export function seesSpace(m,sid) {return seesAllSpaces(m)||Boolean(m?.spaces?.[sid]);}
 export function visibleSpaces(w,u) {
  const m=membership(w,u);
- return Object.values(w.spaces).filter(s=>['active','archived'].includes(s.status) && (['owner','admin'].includes(m.role) || m.spaces?.[s.id]));
+ return Object.values(w.spaces).filter(s=>['active','archived'].includes(s.status) && seesSpace(m,s.id));
 }
 export function summary(w) {const {id,tenantId,name,status,createdAt,version,businessType,plan='free'}=w; return {id,tenantId,name,status,createdAt,version,businessType,plan};}
 export async function commitWorkspace({before,after,userId,requestId,operation,fingerprint,result,legacyUser},deps) {
@@ -220,7 +225,7 @@ export async function renameSpace({userId,workspaceId,spaceId,name,requestId},de
   if(!['owner','admin'].includes(m.role)) failWorkspace('forbidden',403);
   const prior=await replay(deps.redis,key,fingerprint); if(prior)return prior;
   const s=w.spaces?.[spaceId];
-  if(!s) failWorkspace('not_found',404);
+  if(!s||!seesSpace(m,spaceId)) failWorkspace('not_found',404);
   const now=(deps.now||Date.now)();
   const next=structuredClone(w); next.spaces[spaceId].name=name; next.version++;
   next.audit.push({kind:'space-renamed',spaceId,name,by:`human:${userId}`,at:now});
@@ -236,7 +241,7 @@ export async function archiveSpace({userId,workspaceId,spaceId,requestId},deps) 
   if(!['owner','admin'].includes(m.role)) failWorkspace('forbidden',403);
   const prior=await replay(deps.redis,key,fingerprint); if(prior)return prior;
   const s=w.spaces?.[spaceId];
-  if(!s) failWorkspace('not_found',404);
+  if(!s||!seesSpace(m,spaceId)) failWorkspace('not_found',404);
   if(s.status==='archived') return {space:s};
   const now=(deps.now||Date.now)();
   const next=structuredClone(w); next.spaces[spaceId].status='archived'; next.version++;
@@ -253,7 +258,7 @@ export async function unarchiveSpace({userId,workspaceId,spaceId,requestId},deps
   if(!['owner','admin'].includes(m.role)) failWorkspace('forbidden',403);
   const prior=await replay(deps.redis,key,fingerprint); if(prior)return prior;
   const s=w.spaces?.[spaceId];
-  if(!s) failWorkspace('not_found',404);
+  if(!s||!seesSpace(m,spaceId)) failWorkspace('not_found',404);
   if(s.status==='active') return {space:s};
   const maxSpaces = planSpaces(w, deps.limits);
   if(Object.values(w.spaces).filter(sp=>sp.status==='active').length>=maxSpaces) failWorkspace('space_limit',429);
@@ -296,13 +301,13 @@ export async function listSpaces({userId,workspaceId},deps) {
 export function accessPolicy(w,userId,spaceId,action) {
  const m=membership(w,userId), manager=['owner','admin'].includes(m.role), isOwner=m.role==='owner';
  const s=w.spaces?.[spaceId];
- if(!s || (!manager&&!m.spaces?.[spaceId])) failWorkspace('not_found',404);
+ if(!s || !seesSpace(m,spaceId)) failWorkspace('not_found',404);
  if(s.status==='archived') {
   if(action!=='read') failWorkspace('space_archived',403);
   return {workspace:summary(w),space:s,membership:m,person:`human:${userId}`,permissions:{read:true,write:false,approve:false,manage:manager,exportSpace:false,importSpace:false,shareSnapshot:false,transferSpace:false},version:w.version};
  }
  if(s.status!=='active') failWorkspace('not_found',404);
- const g=m.spaces?.[spaceId], editor=m.role!=='viewer'&&(manager||g?.role==='editor');
+ const g=m.spaces?.[spaceId], editor=m.role!=='viewer'&&(manager||g?.role==='editor'||(!g&&seesAllSpaces(m)));
  const allowed={
   read:true,
   write:editor,
@@ -349,15 +354,21 @@ export async function listWorkspaceAudit(redis, workspaceId, { kinds, spaceId, l
 export async function authorizeSpace({userId,workspaceId,spaceId,action},deps) {
  checkUser(userId); const {w}=await readWorkspace(deps.redis,workspaceId); return accessPolicy(w,userId,spaceId,action);
 }
-export async function setMembership({actorId,workspaceId,userId,role,spaces={},requestId},deps) {
+export async function setMembership({actorId,workspaceId,userId,role,spaces={},allSpaces,requestId},deps) {
  checkUser(actorId);checkUser(userId);
  if(!['owner','admin','member','viewer','contributor'].includes(role))failWorkspace('invalid_role');
- const fingerprint=digest({workspaceId,userId,role,spaces});
+ if(allSpaces!==undefined&&typeof allSpaces!=='boolean')failWorkspace('invalid_spaces');
+ const fingerprint=digest({workspaceId,userId,role,spaces,allSpaces});
  for(let i=0;i<20;i++) {
   const {w}=await readWorkspace(deps.redis,workspaceId), actor=membership(w,actorId), old=w.members[userId];
   if(!['owner','admin'].includes(actor.role))failWorkspace('forbidden',403);
   if(actor.role!=='owner'&&(role==='owner'||old?.role==='owner'))failWorkspace('forbidden',403);
   if(!spaces||typeof spaces!=='object'||Array.isArray(spaces))failWorkspace('invalid_spaces');
+  // A scoped admin cannot grant whole-workspace access or a space they cannot see.
+  if(allSpaces===true&&!old?.allSpaces&&!seesAllSpaces(actor))failWorkspace('forbidden',403);
+  if(Object.keys(spaces).some(sid=>!seesSpace(actor,sid)))failWorkspace('forbidden',403);
+  // Grants on spaces the actor cannot see are kept, so an edit never revokes them by accident.
+  spaces={...Object.fromEntries(Object.entries(old?.spaces||{}).filter(([sid])=>!seesSpace(actor,sid))),...spaces};
   for(const [sid,g] of Object.entries(spaces)) {
    if(!w.spaces[sid]||w.spaces[sid].status!=='active'||!g||!['editor','viewer'].includes(g.role)||typeof g.canApprove!=='boolean'||(role==='viewer'&&(g.role!=='viewer'||g.canApprove)))failWorkspace('invalid_spaces');
    if(actor.role!=='owner'&&g.canApprove!==Boolean(old?.spaces?.[sid]?.canApprove))failWorkspace('forbidden',403);
@@ -365,7 +376,10 @@ export async function setMembership({actorId,workspaceId,userId,role,spaces={},r
   if(actor.role!=='owner'&&Object.entries(old?.spaces||{}).some(([sid,g])=>g.canApprove&&!spaces[sid]?.canApprove))failWorkspace('forbidden',403);
   if(old?.role==='owner'&&role!=='owner'&&Object.values(w.members).filter(m=>m.status==='active'&&m.role==='owner').length===1)failWorkspace('last_owner',409);
   if(!old&&Object.keys(w.members).length>=100)failWorkspace('member_limit',429);
-  const next=structuredClone(w);next.version++; next.members[userId]={role,spaces,status:'active',...(old?.label?{label:old.label}:{})};
+  // allSpaces left out keeps the old value. That keeps a legacy admin's access unchanged.
+  // A new or promoted admin starts scoped: only a legacy admin record keeps the old default.
+  const all=allSpaces!==undefined?allSpaces:old?.role==='admin'?old.allSpaces:(role==='admin'?false:old?.allSpaces);
+  const next=structuredClone(w);next.version++; next.members[userId]={role,spaces,status:'active',...(all!==undefined?{allSpaces:all}:{}),...(old?.label?{label:old.label}:{})};
   next.audit.push({kind:'membership-changed',userId,role,by:`human:${actorId}`,at:(deps.now||Date.now)()});
   const r=await commitWorkspace({before:w,after:next,userId:actorId,requestId,operation:'membership',fingerprint,result:{ok:true}},deps);if(r)return r;
  }

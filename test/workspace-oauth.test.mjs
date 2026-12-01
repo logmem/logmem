@@ -15,7 +15,7 @@ test('workspace agent keys bind one immutable space and issuer, and revoke immed
 });
 test('removing an issuing manager invalidates their grants',async()=>{
  const redis=createMemoryRedis(),deps={redis},admin='user_manager000001';const {workspace:w,space:s}=await createWorkspace({userId,name:'Business',firstSpaceName:'Ops',requestId:'create-001'},deps);
- await setMembership({actorId:userId,workspaceId:w.id,userId:admin,role:'admin',spaces:{},requestId:'member-001'},deps);
+ await setMembership({actorId:userId,workspaceId:w.id,userId:admin,role:'admin',spaces:{},allSpaces:true,requestId:'member-001'},deps);
  const k=await createWorkspaceAgentKey({userId:admin,workspaceId:w.id,spaceId:s.id,agent:'codex',requestId:'agent-key-001'},deps);
  await removeMembership({actorId:userId,workspaceId:w.id,userId:admin,requestId:'remove-001'},deps);
  assert.equal(await lookupWorkspaceAgentKey(k.key,deps),null);
@@ -57,7 +57,7 @@ test('OAuth exchange and refresh policy refuses grants after issuer removal',asy
  const {workspaceGrantActive}=await import('../src/http/workspace-agent-keys.mjs');
  const redis=createMemoryRedis(),deps={redis},manager='user_manager000001';
  const {workspace:w,space:s}=await createWorkspace({userId,name:'Business',firstSpaceName:'Ops',requestId:'create-001'},deps);
- await setMembership({actorId:userId,workspaceId:w.id,userId:manager,role:'admin',spaces:{},requestId:'member-001'},deps);
+ await setMembership({actorId:userId,workspaceId:w.id,userId:manager,role:'admin',spaces:{},allSpaces:true,requestId:'member-001'},deps);
  const rec={space:s.namespace,backend:{kind:'managed',tenant:w.tenantId,workspaceId:w.id,spaceId:s.id,issuedBy:manager}};
  assert.equal(await workspaceGrantActive(rec,deps),true);
  await removeMembership({actorId:userId,workspaceId:w.id,userId:manager,requestId:'remove-001'},deps);

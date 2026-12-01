@@ -31,5 +31,5 @@ export function membersTable(rows, { onRemove, form }) {
 
 export function invitesTable(rows, { onRevoke }) {
   if (!rows.length) return nothing;
-  return html`<h3 class="lmx-colhead">Pending invitations</h3>${table('Pending invitations', ['Role', 'Actions'], rows.map((r) => html`<tr><th scope="row" data-label="Role">${r.roleText}</th><td data-label="Actions"><button type="button" class="lm-btn lm-btn--ghost" @click=${() => onRevoke(r)}>Revoke invitation</button></td></tr>`))}`;
+  return html`<h3 class="lmx-colhead">Pending invitations</h3>${table('Pending invitations', ['Role', 'Access', 'Actions'], rows.map((r) => html`<tr><th scope="row" data-label="Role">${r.roleText}</th><td data-label="Access">${r.scope || '1 space(s)'}</td><td data-label="Actions"><button type="button" class="lm-btn lm-btn--ghost" @click=${() => onRevoke(r)}>Revoke invitation</button></td></tr>`))}`;
 }
