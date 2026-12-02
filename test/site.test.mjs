@@ -163,7 +163,7 @@ test("homepage: shared-space examples, honest access, safe prompts and self-cont
   assert.match(html, /<title>LogMem:/);
   assert.match(html, /One shared memory for your AI agents\./);
   assert.doesNotMatch(html + js, /Field Notes|fieldnotes|quill|atlas|tally|issue 14/i);
-  assert.match(html, /Managed access is invite only/);
+  assert.match(html, /Live beta is open/);
   assert.doesNotMatch(html, /Hosted access is waitlist only/);
   for (const key of ["sales", "restaurant", "dev"]) assert.ok(html.includes(`data-scenario="${key}"`));
   assert.doesNotMatch(html + js, /Plan a trip|weekend away|data-scenario="launch"/i);
@@ -221,7 +221,7 @@ function visibleText(html) {
     .replace(/&#39;|&apos;/gi, "'");
 }
 
-test("pricing: hosted plans say join the waitlist and customer pages do not name a November 16 beta", async () => {
+test("pricing: hosted plans are open in live beta via Square and customer pages do not name a November 16 beta", async () => {
   const { readFileSync, readdirSync, statSync } = await import("node:fs");
   const { join } = await import("node:path");
   const { fileURLToPath } = await import("node:url");
@@ -229,8 +229,8 @@ test("pricing: hosted plans say join the waitlist and customer pages do not name
   const read = (rel) => readFileSync(join(root, rel), "utf8");
   const dated = /November 16|Nov\.? 16/;
   const pricing = read("public/pricing.html");
-  assert.match(pricing, /Annual billing: about 17% off Dev, Pro, and Team\. Hosted plans: join the waitlist\./);
-  assert.match(pricing, /<summary>When can I buy a hosted plan\?<\/summary>\s*<p>Hosted plans: join the waitlist\.<\/p>/);
+  assert.match(pricing, /Annual billing: about 17% off Dev, Pro, Team, and Scale\. Hosted plans are open in live beta via Square\./);
+  assert.match(pricing, /<summary>When can I buy a hosted plan\?<\/summary>\s*<p>Hosted plans are open in live beta\. Sign in at <a href="\/app">\/app<\/a> to subscribe via Square\.<\/p>/);
   assert.doesNotMatch(pricing, dated);
   assert.doesNotMatch(pricing, /Hosted plans open with the beta/);
   assert.match(pricing, /\$19\/mo/);
@@ -251,7 +251,11 @@ test("pricing: hosted plans say join the waitlist and customer pages do not name
   for (const name of readdirSync(join(root, "public/agents"))) {
     if (name.endsWith(".html")) assert.match(read(`public/agents/${name}`), /Hosted plans: join the waitlist\./, name);
   }
-  for (const rel of ["public/index.html", "public/connect.html", "public/how-to.html", "README.md"]) {
+  for (const rel of ["public/index.html", "public/connect.html"]) {
+    assert.match(read(rel), /Live beta/i, rel);
+    assert.doesNotMatch(read(rel), dated, rel);
+  }
+  for (const rel of ["public/how-to.html", "README.md"]) {
     assert.match(read(rel), /Hosted plans: join the waitlist\./, rel);
     assert.doesNotMatch(read(rel), dated, rel);
   }

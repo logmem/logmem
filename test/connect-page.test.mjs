@@ -31,7 +31,7 @@ test('/connect names one MCP URL, in a copy box, and the order is link first the
   assert.ok(!/logmem\.si\/api\/mcp/.test(html));
   assert.ok(html.indexOf('id="s2"') < html.indexOf('id="s3"'));
   assert.ok(!/One prompt connects/.test(html), 'a prompt alone cannot connect an AI');
-  assert.match(html, /Hosted plans: join the waitlist\./);
+  assert.match(html, /Live beta is open\./);
   assert.doesNotMatch(html, /November 16|Nov\.? 16/);
 });
 
@@ -88,18 +88,18 @@ test('/connect includes an explicit logmem_connection done-check on every client
   assert.match(okSection, /degraded:\s*false/);
 });
 
-test('/connect waitlist and invite wording reflects the live invite-gated backend and self-host path', async () => {
+test('/connect live beta wording reflects open self-serve hosted plans and self-host path', async () => {
   const html = await read('public/connect.html');
-  assert.match(html, /Managed hosted access is invite only unless you already received an invite or a teammate’s workspace invitation link\./);
-  assert.match(html, /self-host on your own Redis.*no invite needed/i);
-  assert.match(html, /Self-host \(no invite needed\)/);
+  assert.match(html, /Live beta is open\./);
+  assert.match(html, /self-host on your own Redis/i);
+  assert.match(html, /Self-host \(open source\)/);
   assert.match(html, /@logmem\/mcp/);
-  assert.match(html, /Hosted \(invite only\)/);
+  assert.match(html, /Hosted \(live beta\)/);
 });
 
-test('the homepage says the same thing about invites and the order', async () => {
+test('the homepage says the same thing about live beta and the order', async () => {
   const html = await read('public/index.html');
-  assert.match(html, /Hosted plans: join the waitlist\./);
+  assert.match(html, /Live beta: open your Free workspace now or upgrade to a hosted plan\./);
   assert.doesNotMatch(html, /November 16|Nov\.? 16/);
   assert.match(html, /paste the prompt into your AI\. It gets the skills and connects/);
 });

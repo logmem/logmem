@@ -1,0 +1,124 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import crypto from "node:crypto";
+import { createMemoryRedis } from "../src/lib/memory-redis.mjs";
+import { createWorkspace, readWorkspace } from "../src/http/workspaces.mjs";
+import {
+  verifySquareWebhookSignature,
+  createSquareCheckoutLink,
+  applySquareWebhookEvent,
+  parsePaymentNote,
+} from "../src/http/square.mjs";
+import { createHandler as createWebhookHandler } from "../api/billing/square/webhook.mjs";
+
+function makeRes() {
+  const out = { statusCode: 200, headers: {}, body: null };
+  return {
+    out,
+    setHeader(k, v) { out.headers[k] = v; },
+    status(c) { out.statusCode = c; return this; },
+    json(b) { out.body = b; return this; },
+  };
+}
+
+test("square: HMAC signature verification fails closed on tamper or missing key", () => {
+  const key = "whsec_test_key_123";
+  const url = "https://logmem.si/api/billing/square/webhook";
+  const body = JSON.stringify({ event_id: "ev_1", type: "subscription.created" });
+  const sig = crypto.createHmac("sha256", key).update(`${url}${body}`, "utf8").digest("base64");
+
+  assert.equal(verifySquareWebhookSignature({ rawBody: body, signatureHeader: sig, notificationUrl: url, signatureKey: key }), true);
+  assert.equal(verifySquareWebhookSignature({ rawBody: body + " ", signatureHeader: sig, notificationUrl: url, signatureKey: key }), false);
+  assert.equal(verifySquareWebhookSignature({ rawBody: body, signatureHeader: sig, notificationUrl: url, signatureKey: "" }), false);
+});
+
+test("square: webhook handler fails closed (503) without key and (401) on bad signature", async () => {
+  const hNoKey = createWebhookHandler({ env: {} });
+  const r1 = makeRes();
+  await hNoKey({ method: "POST", headers: {}, rawBody: "{}" }, r1);
+  assert.equal(r1.out.statusCode, 503);
+
+  const hWithKey = createWebhookHandler({ env: { SQUARE_WEBHOOK_SIGNATURE_KEY: "sec_1" } });
+  const r2 = makeRes();
+  await hWithKey({ method: "POST", headers: { host: "logmem.si", "x-square-hmacsha256-signature": "bad" }, rawBody: "{}" }, r2);
+  assert.equal(r2.out.statusCode, 401);
+});
+
+test("square: checkout link enforces manage role and sends expected Square payload", async () => {
+  const redis = createMemoryRedis();
+  const { workspace } = await createWorkspace(
+    { userId: "user_owner123456", name: "Acme", firstSpaceName: "General", requestId: "req_square_test_1" },
+    { redis },
+  );
+
+  let captured = null;
+  const mockFetch = async (url, init) => {
+    captured = { url, body: JSON.parse(init.body) };
+    return {
+      ok: true,
+      json: async () => ({ payment_link: { id: "pl_1", url: "https://square.link/u/test", order_id: "ord_1" } }),
+    };
+  };
+
+  const env = {
+    SQUARE_ACCESS_TOKEN: "sq_tok_test",
+    SQUARE_LOCATION_ID: "loc_test",
+    SQUARE_PLAN_PRO_ANNUAL: "plan_pro_yr",
+  };
+
+  await assert.rejects(
+    () => createSquareCheckoutLink({ workspaceId: workspace.id, userId: "user_stranger123", plan: "pro", interval: "annual" }, { redis, env, fetch: mockFetch }),
+    (e) => e.status === 403,
+  );
+
+  const out = await createSquareCheckoutLink(
+    { workspaceId: workspace.id, userId: "user_owner123456", email: "o@acme.test", plan: "pro", interval: "annual" },
+    { redis, env, fetch: mockFetch },
+  );
+  assert.equal(out.ok, true);
+  assert.equal(out.url, "https://square.link/u/test");
+  assert.equal(captured.body.checkout_options.subscription_plan_id, "plan_pro_yr");
+  assert.deepEqual(parsePaymentNote(captured.body.payment_note), { workspaceId: workspace.id, plan: "pro", interval: "annual" });
+});
+
+test("square: webhook updates workspace plan, handles past_due/canceled, and deduplicates replays", async () => {
+  const redis = createMemoryRedis();
+  const { workspace } = await createWorkspace(
+    { userId: "user_beta123456", name: "BetaCo", firstSpaceName: "General", requestId: "req_square_test_2" },
+    { redis },
+  );
+
+  const ev1 = {
+    event_id: "ev_sub_1",
+    type: "subscription.created",
+    data: { object: { subscription: { id: "sub_99", customer_id: "cust_99", status: "ACTIVE", note: `logmem:${workspace.id}:dev:monthly` } } },
+  };
+  const r1 = await applySquareWebhookEvent(ev1, { redis });
+  assert.equal(r1.plan, "dev");
+  assert.equal(r1.billingStatus, "active");
+
+  const dup = await applySquareWebhookEvent(ev1, { redis });
+  assert.equal(dup.duplicate, true);
+
+  const evFail = {
+    event_id: "ev_inv_fail",
+    type: "invoice.payment_failed",
+    data: { object: { invoice: { subscription_id: "sub_99", customer_id: "cust_99" } } },
+  };
+  const r2 = await applySquareWebhookEvent(evFail, { redis });
+  assert.equal(r2.billingStatus, "past_due");
+  assert.equal(r2.plan, "dev");
+
+  const evCancel = {
+    event_id: "ev_sub_cancel",
+    type: "subscription.updated",
+    data: { object: { subscription: { id: "sub_99", status: "CANCELED" } } },
+  };
+  const r3 = await applySquareWebhookEvent(evCancel, { redis });
+  assert.equal(r3.billingStatus, "canceled");
+  assert.equal(r3.plan, "free");
+
+  const { w } = await readWorkspace(redis, workspace.id);
+  assert.equal(w.plan, "free");
+  assert.equal(w.externalSubscriptionId, "sub_99");
+});

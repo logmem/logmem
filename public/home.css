@@ -2538,7 +2538,7 @@ dialog {
   .providers {
     max-width: 100% !important;
     width: 100%;
-    padding: 0 16px;
+    padding: 0 24px 0 16px;
     box-sizing: border-box;
     flex-wrap: nowrap !important;
     justify-content: flex-start;
@@ -2670,6 +2670,15 @@ dialog {
   .hero .lm-panel {
     max-width: 100%;
     min-width: 0;
+  }
+  .prompt-shell {
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+  .prompt-text {
+    white-space: normal;
+    min-width: 0;
+    flex: 1 1 200px;
   }
   .nav a,
   .nav button,

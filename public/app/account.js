@@ -169,7 +169,7 @@ function inviteProblem(email) {
  renderBare(html`<section class="lmx-account-start lmx-invite">${logo()}<h1>This invitation does not open for your account.</h1><p role="alert">You are signed in as <strong>${email}</strong>. An invitation works only for the email it was sent to. It also stops working after one use or after 7 days.</p><button class="lm-btn lm-btn--primary" @click=${signOutCustomer}>Sign out and use another email</button><a class="lm-btn" href="/app">Open my workspace</a><p class="lmx-invite-note">Still stuck? Ask the person who invited you to send a new invitation.</p></section>`);
 }
 function inviteAccepted(workspaceName,selected) {
- const prompt=humanPrompt('this AI');
+ const prompt=humanPrompt('Claude');
  renderBare(html`<section class="lmx-account-start lmx-invite">${logo()}<h1>You joined ${workspaceName}.</h1>${inviteSteps(3)}<p>Paste this into your AI. It reads the skills, connects at logmem.si/connect, and verifies logmem_connection.</p><pre class="lmx-invite-prompt" tabindex="0">${prompt}</pre><button class="lm-btn lm-btn--primary" @click=${async e=>{const b=e.currentTarget;try{await navigator.clipboard.writeText(prompt);b.textContent='Copied';}catch{b.textContent='Select the text and copy it';}}}>Copy the prompt</button><a class="lm-btn" href="https://logmem.si/connect">Open the connect page</a><button class="lm-btn lm-btn--ghost" @click=${()=>reloadContext(selected)}>Open the workspace</button></section>`);
 }
 async function showInvitation(token) {
