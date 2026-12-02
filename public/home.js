@@ -97,10 +97,19 @@
     const icon = a.querySelector("i");
     if (icon) icon.replaceWith(agentLogo(a.dataset.agent));
   });
+  function heroSummary() {
+    if (selected.name === "ChatGPT") {
+      return audience === "human"
+        ? "Set up LogMem on ChatGPT web first (logmem.si/plugin) — click Copy for full steps."
+        : "Agent: require ChatGPT web setup first (logmem.si/plugin) — click Copy for full prompt.";
+    }
+    return audience === "human"
+      ? "Connect " + selected.name + " to https://logmem.si/mcp — click Copy for the full setup prompt."
+      : "Agent: read logmem skills and connect https://logmem.si/mcp — click Copy for full prompt.";
+  }
   function refresh() {
-    ["#hero-prompt", "#setup-prompt"].forEach(
-      (s) => ($(s).textContent = prompt()),
-    );
+    $("#hero-prompt").textContent = heroSummary();
+    $("#setup-prompt").textContent = prompt();
     $("#full-prompt").textContent = prompt();
     $("#preview-prompt").textContent = prompt();
     $("#preview-agent").textContent = "Your " + selected.name;
