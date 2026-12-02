@@ -2399,11 +2399,40 @@ export async function writeDecision(store, askTrail, { verdict, note, by, via = 
   return { ok: true, entry: final, asker, where: `${w.ns}:${w.id}`, settled: settles, waiting_on_cleared: cleared, reclaimed: priorRaw != null, ...(job ? { job: { id: w.id, stage: job.stage } } : {}), ...(reconciled ? { reconciled: true } : {}) };
 }
 
-/** Keyword recall over this space's logs. Bounded to listed ids and recent entries. */
+const RECALL_STOPWORDS = new Set([
+  "the", "and", "for", "that", "this", "with", "from", "was", "were", "are",
+  "been", "being", "have", "has", "had", "does", "did", "will", "would", "could",
+  "should", "can", "may", "might", "what", "when", "where", "who", "whom",
+  "which", "why", "how", "about", "into", "over", "after", "before", "between",
+  "she", "her", "hers", "him", "his", "they", "them", "their", "you", "your",
+  "our", "its", "not", "but", "all", "any", "some", "one", "two", "also",
+]);
+
+function stemToken(w) {
+  if (w.length <= 3) return w;
+  if (w.endsWith("ies") && w.length > 4) return w.slice(0, -3) + "y";
+  if (w.endsWith("ing") && w.length > 5) return w.slice(0, -3);
+  if (w.endsWith("ed") && w.length > 4) return w.slice(0, -2);
+  if (w.endsWith("es") && w.length > 4) return w.slice(0, -2);
+  if (w.endsWith("s") && !w.endsWith("ss") && w.length > 3) return w.slice(0, -1);
+  return w;
+}
+
+function tokenizeRecall(text, keepStopwords = false) {
+  const raw = String(text).toLowerCase().split(/[^a-z0-9]+/).filter((w) => w.length > 1);
+  const filtered = keepStopwords ? raw : raw.filter((w) => !RECALL_STOPWORDS.has(w));
+  return filtered.map(stemToken);
+}
+
+/** BM25 + light stemming + bigram keyword recall over this space's logs. Bounded to listed ids and recent entries. */
 export async function keywordRecall(store, query, limit) {
-  const words = String(query).toLowerCase().split(/\W+/).filter((w) => w.length > 2);
-  if (!words.length) return { mode: "keyword", results: [] };
-  const hits = [];
+  let qTokens = tokenizeRecall(query, false);
+  if (!qTokens.length) qTokens = tokenizeRecall(query, true);
+  if (!qTokens.length) return { mode: "keyword", results: [] };
+  const qBigrams = [];
+  for (let i = 0; i < qTokens.length - 1; i++) qBigrams.push(`${qTokens[i]}_${qTokens[i + 1]}`);
+
+  const docs = [];
   const read_warnings = [];
   for (const ns of ["channel", "job", "agent"]) {
     for (const id of (await store.list(ns)).slice(0, 200)) {
@@ -2416,14 +2445,61 @@ export async function keywordRecall(store, query, limit) {
         continue;
       }
       for (const e of log) {
-        const text = `${e.summary || ""} ${JSON.stringify(e.payload ?? "")}`.toLowerCase();
-        const score = words.filter((w) => text.includes(w)).length / words.length;
-        if (score > 0) hits.push({ relevance: score, from: `${ns}:${id}`, ts: e.ts, kind: e.kind, summary: e.summary, trail: e.trail });
+        const tokens = tokenizeRecall(`${e.summary || ""} ${JSON.stringify(e.payload ?? "")}`, true);
+        if (!tokens.length) continue;
+        const tf = new Map();
+        const bigrams = new Set();
+        for (let i = 0; i < tokens.length; i++) {
+          tf.set(tokens[i], (tf.get(tokens[i]) || 0) + 1);
+          if (i < tokens.length - 1) bigrams.add(`${tokens[i]}_${tokens[i + 1]}`);
+        }
+        docs.push({ entry: e, from: `${ns}:${id}`, len: tokens.length, tf, bigrams });
       }
     }
   }
-  hits.sort((a, b) => b.relevance - a.relevance || b.ts - a.ts);
-  const out = { mode: "keyword", results: hits.slice(0, limit) };
+
+  const N = docs.length;
+  if (!N) {
+    const out = { mode: "keyword", results: [] };
+    if (read_warnings.length) out.read_warnings = read_warnings;
+    return out;
+  }
+
+  const avgdl = docs.reduce((a, d) => a + d.len, 0) / N;
+  const df = new Map();
+  for (const qt of new Set(qTokens)) {
+    let c = 0;
+    for (const d of docs) if (d.tf.has(qt)) c++;
+    df.set(qt, c);
+  }
+
+  const k1 = 1.5;
+  const b = 0.75;
+  const hits = [];
+  let maxScore = 0;
+
+  for (const d of docs) {
+    let score = 0;
+    for (const qt of qTokens) {
+      const f = d.tf.get(qt) || 0;
+      if (!f) continue;
+      const nq = df.get(qt) || 0;
+      const idf = Math.log(1 + (N - nq + 0.5) / (nq + 0.5));
+      score += idf * ((f * (k1 + 1)) / (f + k1 * (1 - b + b * (d.len / avgdl))));
+    }
+    if (score > 0) {
+      for (const bg of qBigrams) if (d.bigrams.has(bg)) score += 0.75;
+      if (score > maxScore) maxScore = score;
+      hits.push({ relevance: score, from: d.from, ts: d.entry.ts, kind: d.entry.kind, summary: d.entry.summary, trail: d.entry.trail });
+    }
+  }
+
+  hits.sort((a, b2) => b2.relevance - a.relevance || b2.ts - a.ts);
+  const sliced = hits.slice(0, limit).map((h) => ({
+    ...h,
+    relevance: maxScore > 0 ? Math.round((h.relevance / maxScore) * 1000) / 1000 : h.relevance,
+  }));
+  const out = { mode: "keyword", results: sliced };
   if (read_warnings.length) out.read_warnings = read_warnings;
   return out;
 }
