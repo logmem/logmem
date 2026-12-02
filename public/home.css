@@ -2625,12 +2625,9 @@ dialog {
   width: 64px;
   height: 64px;
   border-radius: 50%;
-  border: 1px dashed var(--border, #ded8cf);
-  display: grid;
-  place-items: center;
-  font-weight: 700;
-  font-size: 18px;
-  color: var(--text-muted);
+  border: 1px solid var(--border, #ded8cf);
+  object-fit: cover;
+  display: block;
 }
 .founder-body h2 {
   margin: 6px 0 10px;
