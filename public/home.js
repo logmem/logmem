@@ -718,12 +718,12 @@
     );
   }
   refresh();
-  $("#rotating-icon").replaceChildren(agentLogo("Claude"));
+  if ($("#rotating-icon")) $("#rotating-icon").replaceChildren(agentLogo("Claude"));
   $$(".agents-card .agent-row").forEach((row, i) => {
     const names = ["ChatGPT", "Claude", "Gemini"];
     row.firstElementChild.replaceWith(agentLogo(names[i]));
   });
-  renderScenario("sales");
+  if ($("#pod-messages")) renderScenario("sales");
   renderCase(0);
   pauseButton();
   document.addEventListener("click", (e) => {
