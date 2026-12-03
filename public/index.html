@@ -134,13 +134,14 @@
               <div class="tabs" id="floo-tabs">
                 <div class="tab" id="floo-tab0" style="left:33px"><b>Agents</b><small>Claude Code, Cursor, Codex</small></div>
                 <div class="tab off" id="floo-tab1" style="left:207px"><b>Shared log</b><small>Handoffs &amp; approvals</small></div>
-                <div class="tab off" style="left:376px"><b>Spaces</b><small>Walled memory</small></div>
-                <div class="tab off" style="left:527px"><b>Brief</b><small>Start every shift</small></div>
+                <div class="tab off" id="floo-tab2" style="left:376px"><b>Spaces</b><small>Walled memory</small></div>
+                <div class="tab off" id="floo-tab3" style="left:527px"><b>Brief</b><small>Start every shift</small></div>
                 <div class="bar" id="floo-bar0" style="left:0;width:191px"><i></i></div>
                 <div class="bar" id="floo-bar1" style="left:191px;width:172px"><i></i></div>
                 <div class="bar" style="left:363px;width:151px"><i></i></div>
                 <div class="bar" style="left:514px;width:183px"><i></i></div>
               </div>
+              <div class="panel-deck" id="floo-panel-deck" aria-label="LogMem workspace screenshots"></div>
               <div class="copy" id="floo-copyA">
                 <h3 class="serif">Agents</h3>
                 <p>Connect Claude Code, Cursor, Codex, Gemini or<br>ChatGPT to one private space. Each agent reads<br>the Brief and picks up where the last stopped.</p>
@@ -724,5 +725,5 @@
       <div id="wizard-content"></div>
     </dialog>
     <div class="toast" role="status" aria-live="polite" id="toast"></div>
-  <script type="module" src="/network-hub.js"></script><script type="module" src="/plans-preview.js"></script><script type="module" src="/pad-avatar.js"></script></body>
+  <script type="module" src="/network-hub.js"></script><script type="module" src="/plans-preview.js"></script><script type="module" src="/pad-avatar.js"></script><script src="/tumble-deck.js" defer></script></body>
 </html>
