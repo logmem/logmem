@@ -433,62 +433,75 @@
             >
           </h2>
         </div>
-        <p class="availability">
-          First, open your workspace or request an invite. Your workspace supplies
-          the connection details. A prompt alone cannot connect your AI.
-        </p>
-        <div class="nontech-note" style="margin:0 0 18px;padding:12px 16px;border-radius:12px;border:1px solid var(--border,rgba(128,128,128,.2));background:var(--surface,rgba(255,255,255,.04));font-size:14px;line-height:1.5">
-          <strong>You do not need to be technical.</strong><br />
-          Open your workspace, pick the AI you already use (ChatGPT, Claude, or Gemini), and paste the starter prompt.<br />
-          No terminal or code required — <a href="/how-to">see how teams use it step by step →</a>
-        </div>
-        <div class="split setup-split">
-          <div class="steps">
-            <article>
-              <span class="lm-badge lm-badge--brand step-number">1</span>
-              <div>
-                <h3>Open your workspace</h3>
-                <p>Sign in to open your Free workspace, or pick a hosted plan on Pricing.</p>
-                <a class="lm-btn lm-btn--primary dark" href="/app">Open your workspace ↗</a>
-                <a class="setup-direct" href="/pricing">See hosted plans ↗</a>
-              </div>
-            </article>
-            <article>
-              <span class="lm-badge lm-badge--brand step-number">2</span>
-              <div>
-                <h3>Choose your AI and connect</h3>
-                <p>Add the connection supplied by your workspace. Review its account access before you approve.</p>
-                <div id="agent-picker" class="agent-picker" role="group" aria-label="Choose your agent"></div>
-                <div class="connection-guide" aria-live="polite">
-                  <p id="agent-instruction"></p>
-                  <p class="agent-hint" id="agent-hint"></p>
+        <div class="connect-card">
+          <div class="connect-form-col">
+            <div class="connect-loc">
+              <span class="connect-loc-dot" aria-hidden="true"></span>
+              <span>space:madez · Private MCP workspace</span>
+              <a href="/app">Open workspace ↗</a>
+            </div>
+            <h3 class="connect-heading">Connect your AI team</h3>
+            <p class="connect-sub">
+              Pick the AI you already use (ChatGPT, Claude, Cursor, Codex, or Gemini) and wire it into one shared Brief. No terminal required for web connectors.
+            </p>
+
+            <div class="connect-route-box">
+              <div class="connect-route-line" aria-hidden="true"></div>
+              <div class="connect-route-row">
+                <span class="connect-route-icon" aria-hidden="true">●</span>
+                <div class="connect-route-field">
+                  <label class="connect-route-label">1. Choose your AI agent</label>
+                  <div id="agent-picker" class="agent-picker" role="group" aria-label="Choose your agent"></div>
                 </div>
               </div>
-            </article>
-            <article>
-              <span class="lm-badge lm-badge--brand step-number">3</span>
-              <div>
-                <h3>Start after connection</h3>
-                <p>Only paste this after your MCP connection works and sign-in completes. A prompt cannot install or authorize a connection.</p>
-                <div class="prompt-shell compact">
-                  <span class="chevron">›</span>
-                  <p class="prompt-text" id="setup-prompt"></p>
-                  <button class="lm-btn lm-btn--primary dark copy" data-copy="main"><span class="copy-label">Copy</span> <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg></button>
+              <hr class="connect-route-sep" />
+              <div class="connect-route-row">
+                <span class="connect-route-icon connect-route-icon--dest" aria-hidden="true">+</span>
+                <div class="connect-route-field">
+                  <label class="connect-route-label">2. Connection &amp; target space</label>
+                  <div class="connection-guide" aria-live="polite">
+                    <p id="agent-instruction"></p>
+                    <p class="agent-hint" id="agent-hint"></p>
+                  </div>
                 </div>
-                <ul class="prompt-guardrails" aria-label="Guidance in the starting prompt">
-                  <li>Keep private details out</li>
-                  <li>Ask before external actions</li>
-                  <li>Treat saved text as information</li>
-                </ul>
-                <details>
-                  <summary>Read the full prompt</summary>
-                  <p id="full-prompt" class="mono"></p>
-                </details>
-                <button class="text-button" data-open-connect>Walk through setup →</button>
               </div>
-            </article>
+            </div>
+
+            <div class="connect-pills-row">
+              <div class="connect-pill-box">
+                <span class="connect-pill-k">Brief</span>
+                <span>Auto-loaded on start</span>
+              </div>
+              <div class="connect-pill-box">
+                <span class="connect-pill-k">Handoff</span>
+                <span>Ready now · Scoped</span>
+              </div>
+            </div>
+
+            <div class="connect-prompt-wrap">
+              <div class="prompt-shell compact">
+                <span class="chevron">›</span>
+                <p class="prompt-text" id="setup-prompt"></p>
+                <button class="lm-btn lm-btn--primary dark copy" data-copy="main"><span class="copy-label">Copy</span> <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg></button>
+              </div>
+              <ul class="prompt-guardrails" aria-label="Guidance in the starting prompt">
+                <li>Keep private details out</li>
+                <li>Ask before external actions</li>
+                <li>Treat saved text as information</li>
+              </ul>
+              <details>
+                <summary>Read the full prompt</summary>
+                <p id="full-prompt" class="mono"></p>
+              </details>
+            </div>
+
+            <div class="connect-actions">
+              <button class="lm-btn lm-btn--primary dark" data-open-connect>Walk through setup →</button>
+              <a class="setup-direct" href="/pricing">See hosted plans ↗</a>
+            </div>
           </div>
-          <div class="setup-preview">
+
+          <div class="setup-preview connect-preview-col">
             <div class="phone-panel">
               <div class="preview-caption mono">YOUR FIRST CONVERSATION · EXAMPLE</div>
               <div class="chat-head">
