@@ -46,7 +46,7 @@
   top: 0;
   width: 1412px;
   height: 1001px;
-  background: url(/home-assets/hero/hero-studio-bg.jpg) no-repeat center center / cover;
+  background: url(/home-assets/hero/hero-poly-bg.svg) no-repeat center center / cover;
   pointer-events: none;
 }
 .fld .msg { position: absolute; background: #f4f4f4; border-radius: 9px; padding: 9px 11px; }
@@ -1137,7 +1137,7 @@ section.control .agents-card.is-paused .ctrl-activity-bar {
 .fld .rock {
   top: 0;
   height: 601px;
-  background-image: url(/home-assets/hero/split-studio-bg.jpg);
+  background-image: url(/home-assets/hero/split-poly-bg.svg);
   background-size: cover;
   background-position: center;
 }
@@ -1282,7 +1282,7 @@ section.control .agents-card.is-paused .ctrl-activity-bar {
     flex-direction: column;
     align-items: center;
     gap: 16px;
-    background: url(/home-assets/hero/hero-studio-bg.jpg) no-repeat center center / cover;
+    background: url(/home-assets/hero/hero-poly-bg.svg) no-repeat center center / cover;
   }
   .fld .scene {
     position: relative;
