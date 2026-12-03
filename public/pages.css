@@ -40,6 +40,25 @@ table.compare td.hl { font-weight: 600; }
 table.compare .col-popular { background: color-mix(in srgb, var(--brand) 6%, transparent); }
 table.compare thead th.col-popular { background: color-mix(in srgb, var(--brand) 11%, var(--surface-sunken)); }
 table.compare tfoot td, table.compare tfoot th { border-bottom: 0; padding: 14px; background: var(--surface-sunken); }
+.p7-wrap { max-width: 760px; margin: 0 auto 44px; display: flex; flex-direction: column; align-items: center; gap: 22px; }
+.p7-pills { display: inline-flex; flex-wrap: wrap; justify-content: center; gap: 4px; padding: 5px; border-radius: 9999px; background: var(--surface-sunken); border: 1px solid var(--border); }
+.p7-pill { border: 0; background: transparent; color: var(--text-muted); font: inherit; font-size: 14px; font-weight: 500; padding: 8px 18px; border-radius: 9999px; cursor: pointer; transition: background .18s ease, color .18s ease, box-shadow .18s ease; }
+.p7-pill.is-active { background: var(--surface); color: var(--text); box-shadow: 0 2px 8px rgba(0,0,0,.08); }
+.p7-shell { width: 100%; border-radius: 28px; background: var(--surface-sunken); padding: 6px; border: 1px solid var(--border); }
+.p7-card { display: grid; grid-template-columns: 1.15fr 1px 1fr; gap: 28px; align-items: start; border-radius: 22px; background: var(--surface); padding: 32px; box-shadow: var(--shadow-1); }
+.p7-divider { width: 1px; align-self: stretch; background: var(--border); }
+.p7-features { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 12px; }
+.p7-features li { display: flex; align-items: flex-start; gap: 10px; font-size: 14px; color: var(--text-muted); line-height: 1.4; }
+.p7-check { flex: none; width: 20px; height: 20px; border-radius: 9999px; background: var(--brand); color: #fff; font-size: 11px; font-weight: 700; display: grid; place-items: center; margin-top: 1px; }
+.p7-summary { display: flex; flex-direction: column; gap: 18px; }
+.p7-summary h2 { margin: 0; font-size: 22px; font-family: 'Schibsted Grotesk', sans-serif; }
+.p7-summary p { margin: 0; font-size: 14px; color: var(--text-muted); line-height: 1.5; }
+.p7-price { font-family: 'Schibsted Grotesk', sans-serif; font-size: 54px; font-weight: 700; line-height: 1; letter-spacing: -.03em; color: var(--text); font-variant-numeric: tabular-nums; }
+.p7-cadence { font-size: 13px; color: var(--text-muted); margin-top: 4px; }
+@media (max-width: 720px) {
+  .p7-card { grid-template-columns: 1fr; padding: 24px; gap: 20px; }
+  .p7-divider { width: 100%; height: 1px; }
+}
 .plan-cards { display: none; }
 .rule-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 16px; margin-top: 16px; }
 .rule-card { background: var(--surface); border: 1px solid var(--border); border-radius: 16px; padding: 20px; box-shadow: var(--shadow-1); }
