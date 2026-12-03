@@ -1,0 +1,89 @@
+/* LogMem Pad Avatar — theme-aware, reduced-motion safe agent avatar */
+.lm-pad-avatar {
+  --pad-bg: var(--brand, #0f6e68);
+  --pad-fg: #f4f8f5;
+  --pad-border: color-mix(in srgb, var(--pad-bg) 78%, #000);
+  --pad-size: 36px;
+  position: relative;
+  display: inline-grid;
+  place-items: center;
+  width: var(--pad-size);
+  height: var(--pad-size);
+  flex: 0 0 auto;
+  border-radius: 26%;
+  background: var(--pad-bg);
+  border: 1.5px solid var(--pad-border);
+  box-shadow: 0 4px 12px color-mix(in srgb, var(--pad-bg) 22%, transparent);
+  overflow: hidden;
+  user-select: none;
+}
+
+.lm-pad-avatar[data-size="sm"] { --pad-size: 24px; }
+.lm-pad-avatar[data-size="md"] { --pad-size: 40px; }
+.lm-pad-avatar[data-size="lg"] { --pad-size: 56px; }
+
+.lm-pad-avatar::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 22%;
+  right: 22%;
+  height: 12%;
+  border-bottom-left-radius: 999px;
+  border-bottom-right-radius: 999px;
+  background: color-mix(in srgb, var(--pad-fg) 24%, transparent);
+}
+
+.lm-pad-eyes {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 18%;
+  width: 62%;
+  height: 36%;
+  margin-top: 6%;
+}
+
+.lm-pad-eye {
+  width: 24%;
+  height: 78%;
+  border-radius: 999px;
+  background: var(--pad-fg);
+  transform-origin: center;
+  animation: lm-pad-blink 5.2s ease-in-out infinite;
+}
+
+.lm-pad-avatar[data-state="thinking"] .lm-pad-eye {
+  animation: lm-pad-think 1.1s ease-in-out infinite alternate;
+}
+
+.lm-pad-avatar[data-state="blocked"] {
+  --pad-bg: #b45309;
+}
+
+.lm-pad-avatar[data-state="paused"] {
+  --pad-bg: #5b6a65;
+  opacity: 0.85;
+}
+
+.lm-pad-avatar[data-state="paused"] .lm-pad-eye {
+  height: 22%;
+  animation: none;
+}
+
+@keyframes lm-pad-blink {
+  0%, 92%, 100% { transform: scaleY(1); }
+  96% { transform: scaleY(0.12); }
+}
+
+@keyframes lm-pad-think {
+  0% { transform: translateX(-14%); }
+  100% { transform: translateX(14%); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .lm-pad-eye,
+  .lm-pad-avatar[data-state="thinking"] .lm-pad-eye {
+    animation: none;
+  }
+}
