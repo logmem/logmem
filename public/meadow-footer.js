@@ -288,7 +288,7 @@
       overlap = Math.round(Math.min(340, Math.max(160, bodyH * 0.6)));
       SH = H + overlap;
       scene.style.height = SH + "px";
-      cs = Math.min(window.devicePixelRatio || 1, 2);
+      cs = 1;
       var cw = Math.round(W * cs), ch = Math.round(SH * cs);
       if (canvas.width !== cw || canvas.height !== ch) {
         canvas.width = cw; canvas.height = ch;
@@ -307,7 +307,7 @@
       var spec = specs[i], minC = Infinity;
       for (var x = -MX; x <= W + MX; x += 3) minC = Math.min(minC, crestAt(spec, x, W, H));
       var top = Math.floor(minC - 4);
-      var s = Math.min(window.devicePixelRatio || 1, spec.q > 0.5 ? 1.25 : 1);
+      var s = 1;
       var w = Math.ceil((W + MX * 2) * s), h = Math.ceil((SH - top) * s);
       var c = document.createElement("canvas");
       var g = h > 0 ? c.getContext("2d") : null;
