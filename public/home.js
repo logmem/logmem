@@ -719,4 +719,10 @@
   renderScenario("sales");
   renderCase(0);
   pauseButton();
+  document.addEventListener("click", (e) => {
+    const a = e.target.closest?.(".workspace-actions a, .nav a.lm-btn, .final-cta a.lm-btn, .dev-start a, .setup-split a.lm-btn");
+    if (a && typeof window.lmTrack === "function") {
+      window.lmTrack("cta_click", { label: a.textContent.trim().slice(0, 60), href: a.getAttribute("href") || "" });
+    }
+  });
 })();

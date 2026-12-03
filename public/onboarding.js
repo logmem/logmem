@@ -82,6 +82,7 @@
     var id = current();
     document.body.setAttribute('data-ob-step', id);
     $$('[data-step]').forEach(function (s) { s.hidden = s.getAttribute('data-step') !== id; });
+    if (typeof window.lmTrack === 'function') window.lmTrack('onboarding_step', { step: id });
     renderRail();
     onEnter(id);
     if (!opts || !opts.noFocus) {
