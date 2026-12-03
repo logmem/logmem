@@ -335,11 +335,19 @@
           id="dashboard-preview"
           class="dashboard-showcase lm-panel"
           aria-labelledby="dashboard-caption"
+          style="padding:0;overflow:hidden;"
         >
-          <div class="lm-panel-head">
-            <span class="lm-eyebrow">Inside LogMem</span
-            ><span class="lm-spacer"></span
-            ><span class="lm-demo">Sample data</span>
+          <div style="display:flex;align-items:center;justify-content:space-between;padding:10px 16px;background:var(--surface-sunken);border-bottom:1px solid var(--border);gap:12px;">
+            <div style="display:flex;align-items:center;gap:7px;" aria-hidden="true">
+              <span style="width:11px;height:11px;border-radius:9999px;background:#ef4444;display:inline-block;"></span>
+              <span style="width:11px;height:11px;border-radius:9999px;background:#eab308;display:inline-block;"></span>
+              <span style="width:11px;height:11px;border-radius:9999px;background:#22c55e;display:inline-block;"></span>
+            </div>
+            <div style="flex:1;max-width:440px;display:flex;align-items:center;gap:8px;padding:5px 12px;border-radius:8px;background:var(--surface);border:1px solid var(--border);font-family:var(--font-mono);font-size:12px;color:var(--text-muted);">
+              <span style="color:#0f6e68;" aria-hidden="true">🔒</span>
+              <span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">https://app.logmem.si/brief</span>
+            </div>
+            <span class="lm-demo" style="margin:0;">Sample data</span>
           </div>
           <img
             id="dashboard-shot"
@@ -348,15 +356,20 @@
             height="720"
             alt="Real LogMem dashboard for a solo business sample space"
             loading="lazy"
+            style="display:block;width:100%;height:auto;"
           />
-          <figcaption id="dashboard-caption">
+          <div style="display:flex;align-items:center;justify-content:space-between;padding:8px 16px;background:var(--surface-sunken);border-top:1px solid var(--border);font-size:12px;color:var(--text-muted);">
+            <span>Ready · 🔒 Secure</span>
+            <span>space:madez · 100%</span>
+          </div>
+          <figcaption id="dashboard-caption" style="padding:16px 20px 6px;">
             <strong id="dashboard-title">Solo business</strong
             ><span id="dashboard-detail"
               >Real dashboard. Seeded jobs, agent handoffs, blockers, and a
               decision for the owner.</span
             >
           </figcaption>
-          <div class="screenshot-facts">
+          <div class="screenshot-facts" style="padding:0 20px 18px;">
             <span class="lm-badge lm-badge--brand">5 agents</span
             ><span class="lm-badge">5 jobs</span
             ><span class="lm-badge lm-badge--warning">2 blockers</span
