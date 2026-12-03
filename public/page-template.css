@@ -70,11 +70,13 @@ footer.mrf-root,
   display: flex !important;
   flex-direction: column !important;
   align-items: stretch !important;
+  gap: 0 !important;
   width: 100% !important;
   max-width: none !important;
   min-height: 860px;
   margin: 40px 0 0 !important;
   padding: 0 !important;
+  border-top: 0 !important;
   overflow: hidden;
   background: #0c2420;
   color: #eef3f0;
@@ -93,6 +95,16 @@ footer.mrf-root,
 footer.mrf-root > div {
   margin-left: 0 !important;
   width: 100% !important;
+  gap: 0 !important;
+}
+footer.mrf-root > .mrf-hero {
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: center !important;
+}
+footer.mrf-root > .mrf-body {
+  display: flex !important;
+  flex-direction: column !important;
 }
 .mrf-scene {
   position: absolute;
