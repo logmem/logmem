@@ -88,17 +88,15 @@
   }
 
   function crestAt(spec, x, W, H) {
-    var u = (x - W / 2) / 1000, sum = 0;
+    // Crisp angular polygonal ridge facets (low-poly geometric peaks)
+    var u = (x - W / 2) / 1000;
+    var best = 0;
     for (var k = 0; k < spec.domes.length; k++) {
-      var d = spec.domes[k], z = (u - d.c) / d.w;
-      sum += Math.exp(14 * d.h * Math.exp(-z * z));
+      var d = spec.domes[k];
+      var tri = Math.max(0, 1 - Math.abs(u - d.c) / (d.w * 1.45)) * d.h;
+      if (tri > best) best = tri;
     }
-    var top = Math.log(sum) / 14, wave = 0;
-    for (var j = 0; j < spec.waves.length; j++) {
-      var o = spec.waves[j];
-      wave += o.a * Math.sin(u * o.f * 6.2832 + o.p);
-    }
-    return H * (spec.base - spec.amp * (top + wave));
+    return H * (spec.base - spec.amp * best);
   }
 
   function shade(m, t) {

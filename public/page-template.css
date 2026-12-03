@@ -90,6 +90,10 @@ footer.mrf-root,
   --mrf-max: 1200px;
 }
 .mrf-root *, .mrf-root *::before, .mrf-root *::after { box-sizing: border-box; }
+footer.mrf-root > div {
+  margin-left: 0 !important;
+  width: 100% !important;
+}
 .mrf-scene {
   position: absolute;
   inset: 0 0 auto 0;
