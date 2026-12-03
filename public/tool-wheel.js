@@ -204,21 +204,6 @@
 
     if (!L.reduced) {
       var cycle = mod(T, INTERVAL);
-      var cf = (cycle / INTERVAL) * 66;
-      var fi = Math.floor(cf);
-      ctx.fillStyle = '#0f6e68';
-      ctx.font = '500 ' + Math.max(8, 10 * k) + 'px ui-monospace, monospace';
-      ctx.textAlign = 'center';
-      ctx.textBaseline = 'middle';
-      var stepNo = mod(Math.floor(T / INTERVAL), n);
-      TRACKS.forEach(function (tr, ti) {
-        if (tr[3][fi] !== '1') return;
-        var rr = tr[1] + tr[2] * cf;
-        var a = (tr[0] * Math.PI) / 180;
-        var hsh = Math.imul(ti + 1, 73856093) ^ Math.imul(Math.floor(cf / 3) + 1 + stepNo * 31, 19349663);
-        ctx.fillText(CHARS[(hsh >>> 0) % CHARS.length], X(CX + rr * Math.cos(a)), Y(FOCUS_CY + rr * Math.sin(a)));
-      });
-
       var LOOP = 2 * Math.PI * HALO_R;
       var SEG = FOCUS_CY - HALO_R - (HUB_CY + HALO_R);
       var TOTAL = 2 * LOOP + 2 * SEG;

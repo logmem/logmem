@@ -108,7 +108,8 @@
       : "Agent: read logmem skills and connect https://logmem.si/mcp — click Copy for full prompt.";
   }
   function refresh() {
-    $("#hero-prompt").textContent = heroSummary();
+    var hp = $("#hero-prompt");
+    if (hp) hp.textContent = heroSummary();
     $("#setup-prompt").textContent = prompt();
     $("#full-prompt").textContent = prompt();
     $("#preview-prompt").textContent = prompt();
@@ -123,7 +124,8 @@
     $("#preview-note").textContent = selected.name === "ChatGPT"
       ? "ChatGPT setup requires web. Install the LogMem connection before starting a Work chat."
       : "Connect " + selected.name + " to your workspace before pasting this prompt.";
-    $("#chatgpt-setup-callout").hidden = selected.name !== "ChatGPT";
+    var csc = $("#chatgpt-setup-callout");
+    if (csc) csc.hidden = selected.name !== "ChatGPT";
     $$(".copy-label").forEach((label) => {
       label.textContent = selected.name === "ChatGPT" ? "Copy setup note" : "Copy";
     });
