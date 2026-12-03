@@ -383,28 +383,33 @@
     }),
   );
   function pauseButton() {
-    $("#pause-example").textContent = paused ? "▷" : "Ⅱ";
-    $("#pause-example").setAttribute(
+    var btn = $("#pause-example");
+    var heroEl = $(".hero");
+    if (!btn) return;
+    btn.textContent = paused ? "▷" : "Ⅱ";
+    btn.setAttribute(
       "aria-label",
       paused ? "Play animation" : "Pause animation",
     );
-    $(".hero").classList.toggle("motion-paused", paused);
+    if (heroEl) heroEl.classList.toggle("motion-paused", paused);
   }
-  $("#pause-example").addEventListener("click", () => {
-    paused = !paused;
-    pauseButton();
-  });
-  if (!reduce)
+  if ($("#pause-example")) {
+    $("#pause-example").addEventListener("click", () => {
+      paused = !paused;
+      pauseButton();
+    });
+  }
+  if (!reduce && $("#rotating"))
     setInterval(() => {
       if (paused || document.hidden) return;
       tick++;
-      if (tick % 4 === 0) {
+      if (tick % 4 === 0 && $("#pod-messages")) {
         const order = Object.keys(scenarios);
         renderScenario(order[(order.indexOf(scenario) + 1) % order.length]);
       }
       const a = agents[++rotation % agents.length];
-      $("#rotating-name").textContent = a.name + ".";
-      $("#rotating-icon").replaceChildren(agentLogo(a.name));
+      if ($("#rotating-name")) $("#rotating-name").textContent = a.name + ".";
+      if ($("#rotating-icon")) $("#rotating-icon").replaceChildren(agentLogo(a.name));
       $("#rotating").classList.remove("change");
       requestAnimationFrame(() =>
         requestAnimationFrame(() => $("#rotating").classList.add("change")),
