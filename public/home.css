@@ -2039,35 +2039,62 @@ h2 > span {
 }
 .case-tabs {
   gap: 0;
+  border-top: 1px solid var(--border);
 }
 .case-tabs button {
-  padding: 15px 20px;
-  border-left: 2px solid var(--border);
+  position: relative;
+  padding: 18px 34px 18px 4px;
+  border-left: 0;
+  border-bottom: 1px solid var(--border);
+  border-radius: 0;
+  background: transparent;
   color: var(--text-muted);
-  transition: all var(--duration-slow) var(--ease-carry);
+  text-align: left;
+  transition: color .2s ease;
+}
+.case-tabs button::after {
+  content: "";
+  position: absolute;
+  right: 10px;
+  top: 24px;
+  width: 8px;
+  height: 8px;
+  border-right: 2px solid currentColor;
+  border-bottom: 2px solid currentColor;
+  transform: rotate(45deg);
+  transition: transform .2s ease;
 }
 .case-tabs button b {
   font-family: var(--font-display);
   font-weight: 600;
-  font-size: 17px;
+  font-size: 19px;
 }
 .case-tabs button span {
-  font-size: 13px;
-  margin-top: 9px;
+  display: none;
+  font-size: 14.5px;
+  line-height: 1.55;
+  margin-top: 8px;
 }
 .case-tabs button[aria-selected="true"] {
-  border-color: var(--brand);
-  background: linear-gradient(90deg, var(--brand-subtle), transparent);
+  border-color: var(--border);
+  background: transparent;
+  color: var(--text);
+}
+.case-tabs button[aria-selected="true"]::after {
+  transform: translateY(3px) rotate(-135deg);
   color: var(--brand);
 }
 .case-tabs button[aria-selected="true"] span {
+  display: block;
   color: var(--text-muted);
 }
 .case-tabs button:hover {
-  background: var(--surface-sunken);
+  background: transparent;
+  color: var(--text);
 }
 .use-cases .split {
-  align-items: center;
+  align-items: start;
+  gap: 48px;
 }
 .phone-body {
   gap: 13px;
