@@ -171,7 +171,7 @@ export async function createSquareCheckoutLink(
 
 function mapSquareStatus(type, objStatus) {
   const s = String(objStatus || "").toUpperCase();
-  if (type === "invoice.payment_failed" || s === "PAST_DUE" || s === "UNPAID") return "past_due";
+  if (type === "invoice.scheduled_charge_failed" || s === "PAST_DUE" || s === "UNPAID") return "past_due";
   if (s === "CANCELED" || s === "DEACTIVATED") return "canceled";
   if (s === "ACTIVE" || type === "invoice.payment_made" || type === "subscription.created") return "active";
   if (type.startsWith("payment.") && s === "COMPLETED") return "active";

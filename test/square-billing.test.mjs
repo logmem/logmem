@@ -110,7 +110,7 @@ test("square: webhook updates workspace plan, handles past_due/canceled, and ded
 
   const evFail = {
     event_id: "ev_inv_fail",
-    type: "invoice.payment_failed",
+    type: "invoice.scheduled_charge_failed",
     data: { object: { invoice: { subscription_id: "sub_99", customer_id: "cust_99" } } },
   };
   const r2 = await applySquareWebhookEvent(evFail, { redis });
@@ -169,7 +169,7 @@ test("square: real event flow binds via payment note, then subscription and invo
 
   // Later invoice failure binds by subscription id.
   const i1 = await applySquareWebhookEvent(
-    { event_id: "ev_inv_f", type: "invoice.payment_failed", data: { object: { invoice: { id: "inv_f", subscription_id: "sub_f", primary_recipient: { customer_id: "cust_f" } } } } },
+    { event_id: "ev_inv_f", type: "invoice.scheduled_charge_failed", data: { object: { invoice: { id: "inv_f", subscription_id: "sub_f", primary_recipient: { customer_id: "cust_f" } } } } },
     { redis },
   );
   assert.equal(i1.billingStatus, "past_due");
