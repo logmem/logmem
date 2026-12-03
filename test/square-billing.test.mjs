@@ -78,6 +78,14 @@ test("square: checkout link enforces manage role and sends expected Square paylo
   assert.equal(out.ok, true);
   assert.equal(out.url, "https://square.link/u/test");
   assert.equal(captured.body.checkout_options.subscription_plan_id, "plan_pro_yr");
+  // Square: exactly one of quick_pay/order; no top-level location_id; price matches the plan variation.
+  assert.equal(captured.body.location_id, undefined);
+  assert.equal(captured.body.order, undefined);
+  assert.deepEqual(captured.body.quick_pay, {
+    name: "LogMem Pro (annual)",
+    price_money: { amount: 49200, currency: "USD" },
+    location_id: "loc_test",
+  });
   assert.deepEqual(parsePaymentNote(captured.body.payment_note), { workspaceId: workspace.id, plan: "pro", interval: "annual" });
 });
 
@@ -121,4 +129,48 @@ test("square: webhook updates workspace plan, handles past_due/canceled, and ded
   const { w } = await readWorkspace(redis, workspace.id);
   assert.equal(w.plan, "free");
   assert.equal(w.externalSubscriptionId, "sub_99");
+});
+
+
+test("square: real event flow binds via payment note, then subscription and invoice by customer", async () => {
+  const redis = createMemoryRedis();
+  const { workspace } = await createWorkspace(
+    { userId: "user_flow1234567", name: "FlowCo", firstSpaceName: "General", requestId: "req_square_test_flow" },
+    { redis },
+  );
+  const note = `logmem:${workspace.id}:pro:monthly`;
+
+  // Payment pending: binds the customer, does not change the plan.
+  const p0 = await applySquareWebhookEvent(
+    { event_id: "ev_pay_0", type: "payment.created", data: { object: { payment: { id: "pay_1", status: "APPROVED", customer_id: "cust_f", order_id: "ord_f", note } } } },
+    { redis },
+  );
+  assert.equal(p0.ignored, true);
+  assert.equal(p0.reason, "payment_not_completed");
+  assert.equal((await readWorkspace(redis, workspace.id)).w.plan || "free", "free");
+
+  // Payment completed: plan becomes pro. The payment id is not stored as a subscription id.
+  const p1 = await applySquareWebhookEvent(
+    { event_id: "ev_pay_1", type: "payment.updated", data: { object: { payment: { id: "pay_1", status: "COMPLETED", customer_id: "cust_f", order_id: "ord_f", note } } } },
+    { redis },
+  );
+  assert.equal(p1.plan, "pro");
+  assert.equal(p1.billingStatus, "active");
+  assert.equal((await readWorkspace(redis, workspace.id)).w.externalSubscriptionId ?? null, null);
+
+  // subscription.created carries no note: it must bind by customer_id.
+  const s1 = await applySquareWebhookEvent(
+    { event_id: "ev_sub_f", type: "subscription.created", data: { object: { subscription: { id: "sub_f", customer_id: "cust_f", status: "ACTIVE" } } } },
+    { redis },
+  );
+  assert.equal(s1.applied, true);
+  assert.equal(s1.plan, "pro");
+  assert.equal((await readWorkspace(redis, workspace.id)).w.externalSubscriptionId, "sub_f");
+
+  // Later invoice failure binds by subscription id.
+  const i1 = await applySquareWebhookEvent(
+    { event_id: "ev_inv_f", type: "invoice.payment_failed", data: { object: { invoice: { id: "inv_f", subscription_id: "sub_f", primary_recipient: { customer_id: "cust_f" } } } } },
+    { redis },
+  );
+  assert.equal(i1.billingStatus, "past_due");
 });
