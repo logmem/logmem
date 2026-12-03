@@ -133,12 +133,27 @@
   top: 196px;
   margin: 0;
   text-align: center;
-  font-size: 74px;
-  line-height: 78px;
+  font-size: 68px;
+  line-height: 76px;
   color: #111;
   z-index: 4;
 }
 .fld .h1 span, .fld .h2 span { display: block; }
+.fld .h1-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 0.88em;
+  height: 0.88em;
+  border-radius: 0.24em;
+  color: #fff;
+  vertical-align: middle;
+  transform: translateY(-0.06em);
+  margin: 0 0.08em;
+  font-style: normal;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, .14);
+}
+.fld .h1-badge svg.i { width: 58%; height: 58%; }
 .fld .cta {
   position: absolute;
   left: 0;
