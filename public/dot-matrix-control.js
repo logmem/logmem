@@ -278,14 +278,30 @@
     var input = { x: 0, y: 0, inside: false, ripples: [] };
     var panelPos = { top: -1, h: 0 };
     var snippetTimer = 0;
+    var inViewport = false;
+    var cachedMask = null;
+
+    function updateMaskCache() {
+      if (!snippetEl || !cardEl) return;
+      var sr = snippetEl.getBoundingClientRect();
+      var cr = cardEl.getBoundingClientRect();
+      var pitch = (size.w / GRID) * size.dpr;
+      cachedMask = {
+        ml: (sr.left - cr.left) * size.dpr - pitch * 0.8,
+        mt: (sr.top - cr.top) * size.dpr - pitch * 0.8,
+        mr: (sr.right - cr.left) * size.dpr + pitch * 0.8,
+        mb: (sr.bottom - cr.top) * size.dpr + pitch * 0.8,
+      };
+    }
 
     function fitCanvas() {
-      var dpr = Math.min(window.devicePixelRatio || 1, 2);
+      var dpr = Math.min(window.devicePixelRatio || 1, 1.5);
       var w = cv.offsetWidth;
       var h = cv.offsetHeight;
       size = { w: w, h: h, dpr: dpr };
       cv.width = Math.max(1, Math.round(w * dpr));
       cv.height = Math.max(1, Math.round(h * dpr));
+      updateMaskCache();
     }
     fitCanvas();
     if (typeof ResizeObserver !== "undefined") {
@@ -313,11 +329,13 @@
       clearTimeout(snippetTimer);
       if (reduced) {
         snippetEl.innerHTML = renderSnippetHTML(f);
+        updateMaskCache();
       } else {
         snippetEl.classList.add("is-out");
         snippetTimer = setTimeout(function () {
           snippetEl.innerHTML = renderSnippetHTML(f);
           snippetEl.classList.remove("is-out");
+          updateMaskCache();
         }, SNIPPET_OUT_MS);
       }
     }
@@ -401,7 +419,10 @@
     snippetEl.innerHTML = renderSnippetHTML(FEATURES[0]);
 
     var lastFrame = performance.now();
+    var rafId = 0;
     function loop(now) {
+      rafId = 0;
+      if (!inViewport || document.hidden) return;
       var dt = Math.min(64, now - lastFrame);
       lastFrame = now;
 
@@ -466,13 +487,11 @@
         var pitchY = (h * dpr) / GRID;
         var rad = pitch * 0.26;
 
-        // Clear zone around snippet box
-        var sr = snippetEl.getBoundingClientRect();
-        var cr = cardEl.getBoundingClientRect();
-        var ml = (sr.left - cr.left) * dpr - pitch * 0.8;
-        var mt = (sr.top - cr.top) * dpr - pitch * 0.8;
-        var mr = (sr.right - cr.left) * dpr + pitch * 0.8;
-        var mb = (sr.bottom - cr.top) * dpr + pitch * 0.8;
+        // Clear zone around snippet box (cached, zero per-frame layout read)
+        var ml = cachedMask ? cachedMask.ml : 0;
+        var mt = cachedMask ? cachedMask.mt : 0;
+        var mr = cachedMask ? cachedMask.mr : 0;
+        var mb = cachedMask ? cachedMask.mb : 0;
 
         var tx = input.x / cell;
         var ty = input.y / cell;
@@ -535,10 +554,24 @@
         ctx.globalAlpha = 1;
       }
 
-      requestAnimationFrame(loop);
+      if (inViewport && !document.hidden) {
+        rafId = requestAnimationFrame(loop);
+      }
     }
 
-    requestAnimationFrame(loop);
+    if (typeof IntersectionObserver !== "undefined") {
+      new IntersectionObserver(function (entries) {
+        inViewport = entries.some(function (e) { return e.isIntersecting; });
+        if (inViewport && !rafId) {
+          lastFrame = performance.now();
+          updateMaskCache();
+          rafId = requestAnimationFrame(loop);
+        }
+      }, { threshold: 0.05 }).observe(root);
+    } else {
+      inViewport = true;
+      rafId = requestAnimationFrame(loop);
+    }
   }
 
   if (document.readyState === "loading") {
