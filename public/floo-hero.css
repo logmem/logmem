@@ -305,8 +305,66 @@
   height: 601px;
   border-radius: 34px;
   background: #fafafa;
+  overflow: hidden;
   z-index: 1;
   opacity: 0;
+}
+.fld .panel-deck {
+  position: absolute;
+  left: 24px;
+  right: 24px;
+  top: 102px;
+  height: 242px;
+  perspective: 950px;
+  overflow: hidden;
+  user-select: none;
+  touch-action: none;
+  cursor: grab;
+  z-index: 2;
+}
+.fld .panel-deck:active { cursor: grabbing; }
+.fld .panel-deck-stage {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  transform-style: preserve-3d;
+}
+.fld .panel-deck-card {
+  position: absolute;
+  left: 50%;
+  bottom: 26px;
+  width: 340px;
+  aspect-ratio: 16 / 10;
+  border-radius: 12px;
+  border: 1px solid rgba(17, 17, 17, 0.12);
+  background: #fff;
+  overflow: hidden;
+  box-shadow: 0 18px 40px -14px rgba(17, 17, 17, 0.22);
+  transform-origin: 50% 100%;
+  transform-style: preserve-3d;
+  will-change: transform, opacity;
+}
+.fld .panel-deck-card img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: top;
+  display: block;
+}
+.fld .panel-deck-pill {
+  position: absolute;
+  left: 50%;
+  bottom: 4px;
+  transform: translateX(-50%);
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.92);
+  border: 1px solid #e5e5e5;
+  color: #555;
+  font-size: 10.5px;
+  white-space: nowrap;
+  pointer-events: none;
+  z-index: 300;
 }
 .fld .tabs { position: absolute; left: 0; right: 0; top: 0; height: 92px; border-bottom: 1.5px solid #ececec; }
 .fld .tab { position: absolute; top: 36px; cursor: pointer; }
@@ -315,7 +373,7 @@
 .fld .tab.off b { color: #9c9c9c; }
 .fld .bar { position: absolute; bottom: -1.5px; height: 1.5px; overflow: hidden; }
 .fld .bar i { position: absolute; inset: 0 auto 0 0; width: 0; background: var(--olive-d); }
-.fld .copy { position: absolute; left: 33px; top: 350px; }
+.fld .copy { position: absolute; left: 33px; top: 356px; }
 .fld .copy h3 { position: relative; top: 9px; margin: 0; font-size: 50px; line-height: 1; color: #111; }
 .fld .copy p { margin-top: 32px; font-size: 14px; line-height: 18px; color: #3c3c3c; letter-spacing: -.005em; }
 .fld .copy a {
