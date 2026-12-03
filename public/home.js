@@ -726,6 +726,21 @@
   if ($("#pod-messages")) renderScenario("sales");
   renderCase(0);
   pauseButton();
+
+  // Dynamic 3D scroll depth on #dashboard-preview
+  var showcase = $("#dashboard-preview");
+  if (showcase && !reduce) {
+    var updateShowcaseDepth = function () {
+      var rect = showcase.getBoundingClientRect();
+      var vh = window.innerHeight || 900;
+      var progress = Math.max(0, Math.min(1, (vh - rect.top) / (vh * 0.65)));
+      var rotX = (1 - progress) * 7;
+      var scale = 0.95 + progress * 0.05;
+      showcase.style.transform = "perspective(1200px) rotateX(" + rotX.toFixed(2) + "deg) scale(" + scale.toFixed(4) + ")";
+    };
+    window.addEventListener("scroll", function () { requestAnimationFrame(updateShowcaseDepth); }, { passive: true });
+    updateShowcaseDepth();
+  }
   document.addEventListener("click", (e) => {
     const a = e.target.closest?.(".workspace-actions a, .nav a.lm-btn, .final-cta a.lm-btn, .dev-start a, .setup-split a.lm-btn");
     if (a && typeof window.lmTrack === "function") {
