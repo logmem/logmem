@@ -519,6 +519,139 @@
 @media (max-width: 760px) {
   .lm-browser-winmeta { display: none; }
 }
+
+/* Customized Get Connected (#connect) Route-Connector Card */
+.connect-card {
+  display: grid;
+  grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.85fr);
+  gap: 28px;
+  align-items: start;
+  background: var(--surface, #fff);
+  border: 1px solid var(--border, #e5e5e4);
+  border-radius: 20px;
+  padding: 28px;
+  box-shadow: 0 10px 30px -18px rgba(17, 17, 17, 0.14);
+}
+.connect-loc {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  color: var(--text-muted, #6b7280);
+  margin-bottom: 12px;
+}
+.connect-loc-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 9999px;
+  background: #0f6e68;
+}
+.connect-loc a {
+  color: #0f6e68;
+  font-weight: 600;
+  text-decoration: none;
+  margin-left: 4px;
+}
+.connect-loc a:hover { text-decoration: underline; }
+.connect-heading {
+  margin: 0 0 8px;
+  font-size: clamp(26px, 3vw, 34px);
+  line-height: 1.12;
+  letter-spacing: -0.02em;
+}
+.connect-sub {
+  margin: 0 0 18px;
+  font-size: 14px;
+  line-height: 1.5;
+  color: var(--text-muted, #52525b);
+}
+.connect-route-box {
+  position: relative;
+  background: var(--surface-sunken, #f7f7f5);
+  border: 1px solid var(--border, #e5e5e4);
+  border-radius: 14px;
+  padding: 16px;
+}
+.connect-route-line {
+  position: absolute;
+  left: 27px;
+  top: 34px;
+  bottom: 34px;
+  width: 1px;
+  border-left: 1.5px dashed #cbd5e1;
+}
+.connect-route-row {
+  position: relative;
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+}
+.connect-route-icon {
+  position: relative;
+  z-index: 1;
+  width: 24px;
+  height: 24px;
+  border-radius: 9999px;
+  background: #fff;
+  border: 1px solid var(--border, #d4d4d8);
+  display: grid;
+  place-items: center;
+  font-size: 10px;
+  color: #111;
+  flex-shrink: 0;
+  margin-top: 2px;
+}
+.connect-route-icon--dest { color: #0f6e68; font-size: 14px; font-weight: 700; }
+.connect-route-field { flex: 1; min-width: 0; }
+.connect-route-label {
+  display: block;
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--text-muted, #6b7280);
+  margin-bottom: 6px;
+}
+.connect-route-sep {
+  border: 0;
+  border-top: 1px solid var(--border, #e5e5e4);
+  margin: 14px 0 14px 36px;
+}
+.connect-pills-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+  margin-top: 12px;
+}
+.connect-pill-box {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 14px;
+  border-radius: 12px;
+  background: var(--surface-sunken, #f7f7f5);
+  border: 1px solid var(--border, #e5e5e4);
+  font-size: 13px;
+}
+.connect-pill-k {
+  font-family: var(--font-mono, monospace);
+  font-size: 11px;
+  font-weight: 600;
+  color: #0f6e68;
+  background: #eff7f5;
+  padding: 2px 7px;
+  border-radius: 6px;
+}
+.connect-prompt-wrap { margin-top: 14px; }
+.connect-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 16px;
+  margin-top: 16px;
+}
+@media (max-width: 960px) {
+  .connect-card { grid-template-columns: 1fr; padding: 18px; }
+  .connect-pills-row { grid-template-columns: 1fr; }
+}
 .fld .copy a:hover { background: #0f6e68; }
 .fld .pic {
   position: absolute;
