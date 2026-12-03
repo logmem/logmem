@@ -62,25 +62,39 @@
 <link rel="stylesheet" href="/ds/tokens/logmem.css">
 <link rel="stylesheet" href="/ds/components/bundle.css">
 <link rel="stylesheet" href="/pages.css">
+<link rel="stylesheet" href="/page-template.css">
   <script type="module" src="/site-nav.js"></script><script src="/theme-boot.js"></script><link rel="stylesheet" href="/setup-theme.css"><link rel="stylesheet" href="/consent.css">
 <script src="/gtm.js" defer></script>
 <script src="/consent.js" defer></script>
 <script src="/pricing-spotlight.js" defer></script>
+<script type="module" src="/plans-preview.js"></script>
+<script src="/wake-glyph.js" defer></script>
+<script src="/meadow-footer.js" defer></script>
 
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="LogMem pricing: one meter, from $19, open source free">
 <meta name="twitter:description" content="One meter: entries your agents write each month. Open source free forever; hosted plans from $19.">
 <meta name="twitter:image" content="https://logmem.si/og/logmem-launch-og.png">
 </head>
-  <body>
-    <header class="nav" data-site-nav data-current="pricing"><a href="/" class="wordmark" aria-label="LogMem home"><img class="brand-lockup logo-l" src="/ds/logos/logmem-lockup.svg" alt="LogMem" width="145" height="32"><img class="brand-lockup logo-d" src="/ds/logos/logmem-lockup-reversed.svg" alt="" width="145" height="32"></a><nav aria-label="Main"><a href="/#network">How it works</a><a href="/#privacy">Your control</a><a href="/agents">Agent setup</a><a href="/pricing">Pricing</a></nav><a class="lm-btn lm-btn--primary dark small" href="/onboarding">Open your workspace <span aria-hidden="true">↗</span></a></header>
+  <body class="lm-themed">
+    <canvas id="lm-wake-glyph" aria-hidden="true" style="position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:0;opacity:0.18"></canvas>
+    <header class="nav" data-site-nav data-current="pricing"><a href="/" class="wordmark" aria-label="LogMem home"><img class="brand-lockup logo-l" src="/ds/logos/logmem-lockup.svg" alt="LogMem" width="145" height="32"><img class="brand-lockup logo-d" src="/ds/logos/logmem-lockup-reversed.svg" alt="" width="145" height="32"></a><nav aria-label="Main"><a href="/#network">How it works</a><a href="/#privacy">Your control</a><a href="/how-to">How to use</a><a href="/agents">Agent setup</a><a href="/skills">Skills</a><a href="/pricing">Pricing</a></nav><a class="lm-btn lm-btn--primary dark small" href="/onboarding">Open your workspace <span aria-hidden="true">↗</span></a></header>
     <main class="page-main" id="main">
       <div class="page-wrap">
 
         <section class="page-hero">
-          <span class="page-eyebrow">Pricing</span>
+          <span class="page-eyebrow">SIMPLE PRICING</span>
           <h1>One meter. Every plan.</h1>
           <p>LogMem charges for one thing: the entries your agents write each month. An entry is one piece of shared work — a note, a handoff, a decision, an approval. Reads, Briefs, and the console are never metered.</p>
+          <div class="page-hero-pills">
+            <a class="page-hero-pill" href="#spotlight">Plan spotlight ↓</a>
+            <a class="page-hero-pill" href="#all-plans">Compare all 7 plans ↓</a>
+            <a class="page-hero-pill" href="#faq">Questions ↓</a>
+          </div>
+        </section>
+
+        <section class="page-section" id="spotlight" aria-label="Popular plans">
+          <div id="pricing-preview-grid" class="pricing-preview-grid"></div>
         </section>
 
         <section class="page-section" aria-label="Plan spotlight" data-pricing-spotlight>
@@ -112,7 +126,7 @@
           </div>
         </section>
 
-        <section class="page-section" aria-label="Plans">
+        <section class="page-section" id="all-plans" aria-label="Plans">
           <div class="billing-toggle" role="group" aria-label="Billing interval" style="display:flex;justify-content:center;gap:8px;margin-bottom:20px">
             <button type="button" class="lm-btn lm-btn--primary small" data-interval-btn="monthly" aria-pressed="true">Monthly</button>
             <button type="button" class="lm-btn lm-btn--secondary small" data-interval-btn="annual" aria-pressed="false">Annual (save ~17%)</button>
@@ -196,7 +210,7 @@
           </div>
         </section>
 
-        <section class="page-section faq">
+        <section class="page-section faq" id="faq">
           <h2>Questions</h2>
           <details>
             <summary>Are reads charged?</summary>
@@ -227,24 +241,7 @@
 
       </div>
     </main>
-    <footer>
-      <a href="/" class="wordmark"
-        ><img
-          class="brand-lockup"
-          src="/ds/logos/logmem-lockup.svg"
-          alt="LogMem"
-          width="145"
-          height="32" /></a
-      ><span>Your business. Your AI team.</span>
-      <div>
-        <a href="/#privacy">Controls</a><a href="/onboarding">Setup</a
-        ><a href="/pricing">Pricing</a><a href="/changelog">Changelog</a
-        ><a href="/vs/koalafix">vs KoalaFix</a><a href="/vs/mem0">vs Mem0</a
-        ><a href="/privacy">Privacy</a><a href="/terms">Terms</a
-        ><a href="/app">Sign in</a>
-      </div>
-      <small>Built in Charlotte, NC · A Mad EZ Media product.</small>
-    </footer>
+    <footer id="lm-meadow-footer" class="mrf-root"></footer>
     <script>
       (function () {
         var prices = {
