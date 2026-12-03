@@ -470,3 +470,111 @@
 }
 .fld .ai span { width: 34px; height: 34px; display: grid; place-items: center; font-size: 21px; color: #151515; }
 .fld .ai span.cl { color: var(--claude); }
+
+@media (max-width: 768px) {
+  .fld-body {
+    width: 100% !important;
+    height: auto !important;
+    zoom: 1 !important;
+  }
+  .fld .stage {
+    position: relative;
+    width: 100%;
+    height: auto;
+    overflow: visible;
+  }
+  .fld .floo-hero {
+    position: relative;
+    left: auto;
+    top: auto;
+    width: calc(100% - 24px);
+    height: auto !important;
+    margin: 12px auto 20px;
+    padding: 28px 18px 22px;
+    border-radius: 26px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 16px;
+    background: url(/home-assets/hero/hero-studio-bg.jpg) no-repeat center center / cover;
+  }
+  .fld .scene {
+    position: relative;
+    width: 100%;
+    height: auto;
+    order: 4;
+    transform: none !important;
+  }
+  .fld .sky, .fld .hint, .fld .h2, .fld .panel, .fld .pic, .fld .cur {
+    display: none !important;
+  }
+  .fld .badge {
+    position: relative;
+    top: auto;
+    order: 1;
+    height: auto;
+    padding: 6px 10px;
+    white-space: normal;
+    text-align: center;
+    opacity: 1 !important;
+    filter: none !important;
+    transform: none !important;
+  }
+  .fld .h1 {
+    position: relative;
+    top: auto;
+    order: 2;
+    font-size: 32px;
+    line-height: 1.15;
+  }
+  .fld .h1 span {
+    opacity: 1 !important;
+    filter: none !important;
+    transform: none !important;
+  }
+  .fld .cta {
+    position: relative;
+    top: auto;
+    order: 3;
+    width: 100%;
+    max-width: 280px;
+    height: 48px;
+    opacity: 1 !important;
+    filter: none !important;
+    transform: none !important;
+  }
+  .fld .crm {
+    position: relative;
+    left: auto;
+    top: auto;
+    width: 100%;
+    height: auto;
+    padding: 14px;
+    margin-top: 8px;
+    border-radius: 20px;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    transform: none !important;
+    opacity: 1 !important;
+  }
+  .fld .who, .fld .board, .fld .sc, .fld .chat {
+    position: relative;
+    left: auto;
+    right: auto;
+    top: auto;
+    width: auto;
+    height: auto;
+  }
+  .fld .who { grid-column: 1; padding: 6px 10px; }
+  .fld .board { grid-column: 2; justify-self: end; font-size: 16px; }
+  .fld .s1 { grid-column: 1 / -1; padding: 12px; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end; gap: 8px; }
+  .fld .s2, .fld .avs { display: none; }
+  .fld .sc .lb, .fld .sc .ct { position: static; }
+  .fld .s1 .lb, .fld .s1 .ct { flex-basis: 45%; }
+  .fld .s1 .ct { text-align: right; }
+  .fld .num { position: static; font-size: 22px; }
+  .fld .chat { grid-column: 1 / -1; padding: 10px; display: flex; flex-direction: column; gap: 8px; }
+  .fld .msg, .fld .lookup, .fld .found { position: static; width: 100% !important; }
+  .fld .found p { opacity: 1 !important; max-height: none !important; filter: none !important; }
+}
