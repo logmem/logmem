@@ -528,9 +528,14 @@
   ];
   function renderCase(i) {
     const sample = dashboardSamples[i];
-    $("#dashboard-shot").src = `/home-assets/screenshots/${sample.file}.jpg`;
-    $("#dashboard-shot").alt =
-      `Actual LogMem dashboard: ${sample.title}, synthetic sample space`;
+    const shotEl = $("#dashboard-shot");
+    if (shotEl) {
+      shotEl.src = `/home-assets/screenshots/${sample.file}.jpg`;
+      shotEl.alt = `Actual LogMem dashboard: ${sample.title}, synthetic sample space`;
+    }
+    if (typeof window.setExamplesDeckFile === "function") {
+      window.setExamplesDeckFile(sample.file);
+    }
     $("#dashboard-title").textContent = sample.title;
     $("#dashboard-detail").textContent =
       `${sample.id} · Real jobs, handoffs, blockers, and a pending decision. Synthetic data.`;

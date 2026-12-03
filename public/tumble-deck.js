@@ -1,15 +1,15 @@
 /**
- * Vanilla 3D Tumble Deck Showcase for #floo-panel
+ * Vanilla 3D Tumble Deck Showcase for #examples (#examples-tumble-deck)
  * Stacked website screenshots standing on edge; scrolling/dragging/clicking
  * tips the front card forward onto the floor pile and brings the next up.
  */
 (function () {
   var CARDS = [
-    { src: "/home-assets/screenshots/solo.jpg", alt: "Solo operator workspace" },
-    { src: "/home-assets/screenshots/development.jpg", alt: "Developer handoff & review trail" },
-    { src: "/home-assets/screenshots/sales.jpg", alt: "Sales follow-up & coordination" },
-    { src: "/home-assets/screenshots/restaurant.jpg", alt: "Restaurant shift handoffs" },
-    { src: "/home-assets/screenshots/trades.jpg", alt: "Trades & field services" },
+    { file: "solo", src: "/home-assets/screenshots/solo.jpg", alt: "Solo operator workspace" },
+    { file: "development", src: "/home-assets/screenshots/development.jpg", alt: "Developer handoff & review trail" },
+    { file: "sales", src: "/home-assets/screenshots/sales.jpg", alt: "Sales follow-up & coordination" },
+    { file: "restaurant", src: "/home-assets/screenshots/restaurant.jpg", alt: "Restaurant shift handoffs" },
+    { file: "trades", src: "/home-assets/screenshots/trades.jpg", alt: "Trades & field services" },
   ];
 
   function mod(n, m) {
@@ -22,22 +22,22 @@
 
     var count = CARDS.length;
     var depth = 4;
-    var pileDepth = 2.2;
-    var stepZ = 42;
-    var stepY = 10;
-    var scrollPerCard = 180;
+    var pileDepth = 2.4;
+    var stepZ = 52;
+    var stepY = 12;
+    var scrollPerCard = 200;
     var poolSize = Math.max(depth + Math.ceil(pileDepth) + 3, 8);
 
     var stage = document.createElement("div");
-    stage.className = "panel-deck-stage";
+    stage.className = "examples-deck-stage";
 
     var labelEl = document.createElement("div");
-    labelEl.className = "panel-deck-pill";
+    labelEl.className = "examples-deck-pill";
 
     var slots = [];
     for (var i = 0; i < poolSize; i++) {
       var cardEl = document.createElement("div");
-      cardEl.className = "panel-deck-card";
+      cardEl.className = "examples-deck-card";
       var img = document.createElement("img");
       img.draggable = false;
       img.loading = "eager";
@@ -104,8 +104,8 @@
           var eased = 1 - Math.pow(1 - fall, 2.2);
           rotX = -4 - eased * 86;
           var extra = Math.max(0, -rel - 1);
-          tz = extra * 6;
-          ty = extra * 3;
+          tz = extra * 8;
+          ty = extra * 4;
           zIndex = 200 + Math.round(rel * 10);
           if (extra > pileDepth - 1) {
             opacity = Math.max(0, 1 - (extra - (pileDepth - 1)));
@@ -122,7 +122,7 @@
       var activeIdx = mod(Math.round(p), count);
       if (activeIdx !== lastActive) {
         lastActive = activeIdx;
-        labelEl.textContent = CARDS[activeIdx].alt + "  ·  " + (activeIdx + 1) + "/" + count + " (scroll or click)";
+        labelEl.textContent = CARDS[activeIdx].alt + "  ·  " + (activeIdx + 1) + "/" + count + " (scroll, drag, or click)";
       }
     }
 
@@ -172,10 +172,26 @@
     }
     root.addEventListener("pointerup", endDrag);
     root.addEventListener("pointercancel", endDrag);
+
+    window.setExamplesDeckFile = function (file) {
+      var idx = -1;
+      for (var i = 0; i < CARDS.length; i++) {
+        if (CARDS[i].file === file) {
+          idx = i;
+          break;
+        }
+      }
+      if (idx === -1) return;
+      var curMod = mod(Math.round(target), count);
+      var diff = idx - curMod;
+      if (diff > count / 2) diff -= count;
+      if (diff < -count / 2) diff += count;
+      target = Math.round(target) + diff;
+    };
   }
 
   function boot() {
-    initTumbleDeck(document.getElementById("floo-panel-deck"));
+    initTumbleDeck(document.getElementById("examples-tumble-deck"));
   }
 
   if (document.readyState === "loading") {

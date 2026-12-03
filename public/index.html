@@ -141,15 +141,24 @@
                 <div class="bar" style="left:363px;width:151px"><i></i></div>
                 <div class="bar" style="left:514px;width:183px"><i></i></div>
               </div>
-              <div class="panel-deck" id="floo-panel-deck" aria-label="LogMem workspace screenshots"></div>
               <div class="copy" id="floo-copyA">
                 <h3 class="serif">Agents</h3>
                 <p>Connect Claude Code, Cursor, Codex, Gemini or<br>ChatGPT to one private space. Each agent reads<br>the Brief and picks up where the last stopped.</p>
+                <div class="panel-proof">
+                  <div class="proof-row"><span class="proof-k">01</span><span>Connect via MCP or CLI in 60 seconds</span></div>
+                  <div class="proof-row"><span class="proof-k">02</span><span>Every shift starts with <code>logmem_brief()</code></span></div>
+                  <div class="proof-row"><span class="proof-k">03</span><span>Zero re-explaining between tools</span></div>
+                </div>
                 <a href="/onboarding">Start 3-step setup →</a>
               </div>
               <div class="copy" id="floo-copyB">
                 <h3 class="serif">Shared log</h3>
                 <p>Stop re-explaining work between chats. Every<br>handoff, decision, and human approval stays<br>in one scoped log your agents can read.</p>
+                <div class="panel-proof">
+                  <div class="proof-row"><span class="proof-k">Handoff</span><span>Claude → Cursor with diff &amp; next step</span></div>
+                  <div class="proof-row"><span class="proof-k">Gate</span><span>Human sign-off before merge or send</span></div>
+                  <div class="proof-row"><span class="proof-k">Scope</span><span>Walled per project, readable by your team</span></div>
+                </div>
                 <a href="/connect" style="padding:0 36px">Connect an agent →</a>
               </div>
             </div>
@@ -357,15 +366,11 @@
               Live workspace
             </span>
           </div>
-          <img
-            id="dashboard-shot"
-            src="/home-assets/screenshots/solo.jpg"
-            width="1280"
-            height="720"
-            alt="Real LogMem dashboard for a solo business sample space"
-            loading="lazy"
-            style="display:block;width:100%;max-width:100%;height:auto;"
-          />
+          <div
+            class="examples-tumble-deck"
+            id="examples-tumble-deck"
+            aria-label="Interactive LogMem workspace screenshots"
+          ></div>
           <div style="display:flex;align-items:center;justify-content:space-between;padding:8px 16px;background:var(--surface-sunken);border-top:1px solid var(--border);font-size:12px;color:var(--text-muted);">
             <span>Ready · 🔒 Secure</span>
             <span>space:madez · 100%</span>

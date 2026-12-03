@@ -309,63 +309,6 @@
   z-index: 1;
   opacity: 0;
 }
-.fld .panel-deck {
-  position: absolute;
-  left: 24px;
-  right: 24px;
-  top: 102px;
-  height: 242px;
-  perspective: 950px;
-  overflow: hidden;
-  user-select: none;
-  touch-action: none;
-  cursor: grab;
-  z-index: 2;
-}
-.fld .panel-deck:active { cursor: grabbing; }
-.fld .panel-deck-stage {
-  position: relative;
-  width: 100%;
-  height: 100%;
-  transform-style: preserve-3d;
-}
-.fld .panel-deck-card {
-  position: absolute;
-  left: 50%;
-  bottom: 26px;
-  width: 340px;
-  aspect-ratio: 16 / 10;
-  border-radius: 12px;
-  border: 1px solid rgba(17, 17, 17, 0.12);
-  background: #fff;
-  overflow: hidden;
-  box-shadow: 0 18px 40px -14px rgba(17, 17, 17, 0.22);
-  transform-origin: 50% 100%;
-  transform-style: preserve-3d;
-  will-change: transform, opacity;
-}
-.fld .panel-deck-card img {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  object-position: top;
-  display: block;
-}
-.fld .panel-deck-pill {
-  position: absolute;
-  left: 50%;
-  bottom: 4px;
-  transform: translateX(-50%);
-  padding: 3px 10px;
-  border-radius: 999px;
-  background: rgba(255, 255, 255, 0.92);
-  border: 1px solid #e5e5e5;
-  color: #555;
-  font-size: 10.5px;
-  white-space: nowrap;
-  pointer-events: none;
-  z-index: 300;
-}
 .fld .tabs { position: absolute; left: 0; right: 0; top: 0; height: 92px; border-bottom: 1.5px solid #ececec; }
 .fld .tab { position: absolute; top: 36px; cursor: pointer; }
 .fld .tab b { display: block; font-size: 12px; font-weight: 500; color: #1a1a1a; transition: color .25s; }
@@ -373,13 +316,51 @@
 .fld .tab.off b { color: #9c9c9c; }
 .fld .bar { position: absolute; bottom: -1.5px; height: 1.5px; overflow: hidden; }
 .fld .bar i { position: absolute; inset: 0 auto 0 0; width: 0; background: var(--olive-d); }
-.fld .copy { position: absolute; left: 33px; top: 356px; }
-.fld .copy h3 { position: relative; top: 9px; margin: 0; font-size: 50px; line-height: 1; color: #111; }
-.fld .copy p { margin-top: 32px; font-size: 14px; line-height: 18px; color: #3c3c3c; letter-spacing: -.005em; }
+.fld .copy { position: absolute; left: 33px; right: 33px; top: 132px; }
+.fld .copy h3 { position: relative; top: 4px; margin: 0; font-size: 50px; line-height: 1; color: #111; }
+.fld .copy p { margin-top: 22px; font-size: 14px; line-height: 20px; color: #3c3c3c; letter-spacing: -.005em; }
+.fld .panel-proof {
+  margin-top: 26px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  max-width: 460px;
+}
+.fld .proof-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 14px;
+  border-radius: 10px;
+  background: #fff;
+  border: 1px solid #e9e9e7;
+  font-size: 12.5px;
+  color: #2b2b2b;
+}
+.fld .proof-row code {
+  font-family: var(--mono);
+  font-size: 11.5px;
+  color: #0f6e68;
+  background: #eff7f5;
+  padding: 1px 6px;
+  border-radius: 5px;
+}
+.fld .proof-k {
+  font-family: var(--mono);
+  font-size: 10.5px;
+  font-weight: 600;
+  color: #0f6e68;
+  background: #eff7f5;
+  padding: 3px 8px;
+  border-radius: 6px;
+  min-width: 58px;
+  text-align: center;
+  flex-shrink: 0;
+}
 .fld .copy a {
   position: absolute;
   left: 0;
-  top: 158px;
+  top: 368px;
   height: 54px;
   padding: 0 28px;
   border-radius: 9px;
@@ -391,6 +372,67 @@
   white-space: nowrap;
   cursor: pointer;
   text-decoration: none;
+}
+
+/* Tumble Deck inside #examples */
+.examples-tumble-deck {
+  position: relative;
+  width: 100%;
+  height: 460px;
+  perspective: 1100px;
+  overflow: hidden;
+  user-select: none;
+  touch-action: none;
+  cursor: grab;
+  background: linear-gradient(180deg, #fafaf9 0%, #f1f4f3 100%);
+}
+.examples-tumble-deck:active { cursor: grabbing; }
+.examples-deck-stage {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  transform-style: preserve-3d;
+}
+.examples-deck-card {
+  position: absolute;
+  left: 50%;
+  bottom: 44px;
+  width: min(86%, 720px);
+  aspect-ratio: 16 / 10;
+  border-radius: 12px;
+  border: 1px solid rgba(17, 17, 17, 0.12);
+  background: #fff;
+  overflow: hidden;
+  box-shadow: 0 24px 54px -16px rgba(17, 17, 17, 0.22);
+  transform-origin: 50% 100%;
+  transform-style: preserve-3d;
+  will-change: transform, opacity;
+}
+.examples-deck-card img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: top;
+  display: block;
+}
+.examples-deck-pill {
+  position: absolute;
+  left: 50%;
+  bottom: 10px;
+  transform: translateX(-50%);
+  padding: 4px 12px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.94);
+  border: 1px solid #e2e4e3;
+  color: #4b5563;
+  font-size: 12px;
+  white-space: nowrap;
+  pointer-events: none;
+  z-index: 300;
+}
+@media (max-width: 760px) {
+  .examples-tumble-deck { height: 290px; }
+  .examples-deck-card { width: 90%; bottom: 38px; }
 }
 .fld .copy a:hover { background: #0f6e68; }
 .fld .pic {
