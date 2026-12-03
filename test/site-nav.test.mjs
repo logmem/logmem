@@ -68,3 +68,21 @@ test("look: one shared file owns the accent colours, canvas and shadow, and ever
     assert.ok(html.includes("/theme-boot.js") && html.includes("/setup-theme.css"), page + " loads the theme");
   }
 });
+
+test("site menu: Open your workspace CTAs on index.html point to /onboarding, and How to use and Skills live in the footer", () => {
+  const index = read("public/index.html");
+  const workspaceLinks = [...index.matchAll(/<a\b([^>]*)>([\s\S]*?)<\/a\s*>/g)]
+    .filter(m => /Open your workspace/.test(m[2]))
+    .map(m => m[1].match(/\bhref="([^"]+)"/)?.[1]);
+  assert.ok(workspaceLinks.length >= 3, "expected at least 3 Open your workspace links on index.html");
+  for (const href of workspaceLinks) {
+    assert.equal(href, "/onboarding", `expected /onboarding for CTA link, got ${href}`);
+  }
+  const menuIds = new Set(MENU.map(i => i.id));
+  assert.equal(menuIds.has("howto"), false, "howto should not be in top nav MENU");
+  assert.equal(menuIds.has("skills"), false, "skills should not be in top nav MENU");
+  const footer = [...index.matchAll(/<footer>([\s\S]*?)<\/footer>/g)].at(-1);
+  assert.ok(footer, "index.html should contain a page footer");
+  assert.match(footer[1], /href="\/how-to"/, "footer should link to /how-to");
+  assert.match(footer[1], /href="\/skills"/, "footer should link to /skills");
+});
