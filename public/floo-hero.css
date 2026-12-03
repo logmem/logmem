@@ -898,6 +898,110 @@
 @media (max-width: 900px) {
   .perm-cards-grid { grid-template-columns: 1fr; gap: 18px; }
 }
+
+/* Enhanced PricingPlanTilt styles for #plans */
+.pricing-toggle-bar {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  margin: 0 auto 28px;
+}
+.pricing-pill-group {
+  display: inline-grid;
+  grid-template-columns: 1fr 1fr;
+  padding: 4px;
+  border-radius: 9999px;
+  background: var(--surface, #fff);
+  border: 1px solid var(--border, #e5e5e4);
+}
+.pricing-pill {
+  appearance: none;
+  border: 0;
+  background: transparent;
+  padding: 8px 18px;
+  border-radius: 9999px;
+  font-size: 13.5px;
+  font-weight: 500;
+  color: var(--text-muted, #6b7280);
+  cursor: pointer;
+  transition: background 0.2s, color 0.2s;
+}
+.pricing-pill.is-active {
+  background: linear-gradient(125deg, #0f6e68, #d97757);
+  color: #fff;
+  font-weight: 600;
+}
+.pricing-save-badge {
+  padding: 4px 10px;
+  border-radius: 9999px;
+  background: #eff7f5;
+  color: #0f6e68;
+  font-size: 12px;
+  font-weight: 600;
+}
+.tilt-plan-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  transition: transform 0.28s cubic-bezier(0.2, 0.8, 0.2, 1), opacity 0.25s, border-color 0.25s, box-shadow 0.25s;
+  will-change: transform;
+  cursor: pointer;
+}
+.tilt-plan-card .preview-plan-head {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+}
+.tilt-plan-card.is-selected {
+  border-color: #0f6e68 !important;
+  box-shadow: 0 18px 36px -20px rgba(15, 110, 104, 0.38);
+}
+.tilt-plan-card.is-dim { opacity: 0.84; }
+.tilt-plan-card:hover { opacity: 1; }
+.plan-popular-badge {
+  position: absolute;
+  top: 0;
+  right: 16px;
+  padding: 4px 10px;
+  border-radius: 0 0 8px 8px;
+  background: linear-gradient(125deg, #0f6e68, #d97757);
+  color: #fff;
+  font-size: 11px;
+  font-weight: 600;
+}
+.plan-tagline {
+  margin: 4px 0 0;
+  font-size: 12.5px;
+  color: var(--text-muted, #6b7280);
+}
+.plan-price-row {
+  display: flex;
+  align-items: baseline;
+  gap: 5px;
+  margin-top: 14px;
+}
+.plan-price-row strong {
+  font-size: 36px;
+  line-height: 1;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+.plan-per {
+  font-size: 12.5px;
+  color: var(--text-muted, #6b7280);
+}
+.plan-bill-note {
+  margin: 4px 0 0;
+  font-size: 11.5px;
+  color: var(--text-muted, #6b7280);
+}
+.plan-cta-btn {
+  width: 100%;
+  justify-content: center;
+  margin-top: auto;
+}
 .fld .copy a:hover { background: #0f6e68; }
 .fld .pic {
   position: absolute;
