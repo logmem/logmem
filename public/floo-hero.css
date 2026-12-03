@@ -1002,6 +1002,124 @@
   justify-content: center;
   margin-top: auto;
 }
+
+/* Kick-ass scroll reveal, tilt, and live-dot motion for section.control */
+section.control .ctrl-reveal-item,
+section.control .ctrl-agent-row {
+  opacity: 0;
+  filter: blur(5px);
+  transform: translateY(16px);
+  transition: opacity 0.55s cubic-bezier(0.16, 1, 0.3, 1),
+              filter 0.55s cubic-bezier(0.16, 1, 0.3, 1),
+              transform 0.55s cubic-bezier(0.16, 1, 0.3, 1),
+              background-color 0.2s ease;
+  transition-delay: var(--ctrl-delay, 0ms);
+}
+section.control.is-inview .ctrl-reveal-item,
+section.control.is-inview .ctrl-agent-row {
+  opacity: 1;
+  filter: blur(0);
+  transform: translateY(0);
+}
+section.control .ctrl-reveal-item {
+  border-radius: 14px;
+  padding: 12px 14px;
+  margin-left: -14px;
+  transition-property: opacity, filter, transform, background-color, box-shadow;
+}
+section.control .ctrl-reveal-item:hover {
+  background: rgba(15, 110, 104, 0.06);
+  box-shadow: inset 3px 0 0 #0f6e68;
+}
+section.control .agents-card {
+  position: relative;
+  overflow: hidden;
+  transition: transform 0.35s cubic-bezier(0.2, 0.8, 0.2, 1), box-shadow 0.35s ease;
+  will-change: transform;
+}
+section.control .agents-card::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: radial-gradient(240px circle at var(--mx, 50%) var(--my, 50%), rgba(15, 110, 104, 0.09), transparent 65%);
+  opacity: 0;
+  transition: opacity 0.3s ease;
+}
+section.control .agents-card:hover::after { opacity: 1; }
+section.control .agents-card[data-spotlight="0"] .agent-row {
+  background: rgba(15, 110, 104, 0.05);
+  border-radius: 10px;
+}
+section.control .agents-card[data-spotlight="1"] .sample-activity {
+  border-color: #0f6e68;
+  box-shadow: 0 0 0 3px rgba(15, 110, 104, 0.12);
+}
+section.control .agents-card[data-spotlight="2"] .agents-title {
+  background: rgba(15, 110, 104, 0.06);
+  border-radius: 10px;
+  padding: 4px 8px;
+  margin: -4px -8px 10px;
+}
+section.control .agent-state {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+section.control .ctrl-live-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 9999px;
+  background: #10b981;
+  box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.45);
+  animation: ctrl-ping 2.2s ease-out infinite;
+}
+section.control .agents-card.is-paused .ctrl-live-dot {
+  background: #d97706;
+  animation: none;
+  box-shadow: none;
+}
+@keyframes ctrl-ping {
+  0% { box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.45); }
+  70% { box-shadow: 0 0 0 7px rgba(16, 185, 129, 0); }
+  100% { box-shadow: 0 0 0 0 rgba(16, 185, 129, 0); }
+}
+section.control .sample-activity {
+  position: relative;
+  overflow: hidden;
+  transition: border-color 0.25s, box-shadow 0.25s, transform 0.25s;
+}
+section.control .sample-activity.ctrl-pulse {
+  animation: ctrl-pop 0.4s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+@keyframes ctrl-pop {
+  0% { transform: scale(0.97); }
+  60% { transform: scale(1.015); }
+  100% { transform: scale(1); }
+}
+section.control .ctrl-activity-bar {
+  position: absolute;
+  top: 0;
+  left: 0;
+  height: 2.5px;
+  width: 45%;
+  background: linear-gradient(90deg, transparent, #0f6e68, #d97757, transparent);
+  animation: ctrl-sweep 2.8s ease-in-out infinite;
+}
+section.control .agents-card.is-paused .ctrl-activity-bar {
+  animation: none;
+  opacity: 0.25;
+}
+@keyframes ctrl-sweep {
+  0% { transform: translateX(-100%); }
+  100% { transform: translateX(320%); }
+}
+@media (prefers-reduced-motion: reduce) {
+  section.control .ctrl-reveal-item,
+  section.control .ctrl-agent-row { opacity: 1; filter: none; transform: none; transition: none; }
+  section.control .ctrl-live-dot,
+  section.control .ctrl-activity-bar { animation: none; }
+}
 .fld .copy a:hover { background: #0f6e68; }
 .fld .pic {
   position: absolute;
