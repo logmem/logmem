@@ -169,7 +169,14 @@ export async function getSpaceSettingsData(space: string): Promise<SpaceSettings
         };
       });
     invitations = Object.values(w.invitations || {})
-      .filter((i: any) => i.status === 'pending' && i.expiresAt > now)
+      .filter(
+        (i: any) =>
+          i.status === 'pending' &&
+          i.expiresAt > now &&
+          (viewerSeesAllSpaces ||
+            i.allSpaces === true ||
+            Object.keys(i.spaces || {}).some((sid) => canSee.has(sid))),
+      )
       .map((i: any) => ({
         id: i.id,
         role: i.role,
@@ -177,7 +184,9 @@ export async function getSpaceSettingsData(space: string): Promise<SpaceSettings
         spaceRole: i.spaces?.[space]?.role || null,
         canApprove: Boolean(i.spaces?.[space]?.canApprove),
         allSpaces: i.allSpaces === true,
-        spaceCount: Object.keys(i.spaces || {}).length,
+        spaceCount: viewerSeesAllSpaces
+          ? Object.keys(i.spaces || {}).length
+          : Object.keys(i.spaces || {}).filter((sid) => canSee.has(sid)).length,
       }));
     auditHistory = (await listWorkspaceAudit(redis, viewer.workspaceId, {
       kinds: ['space-exported', 'space-imported', 'space-claim-created', 'space-claim-accepted'],

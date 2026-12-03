@@ -4,8 +4,8 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {createMemoryRedis} from '../src/lib/memory-redis.mjs';
-import {createWorkspace,createSpace,listSpaces,authorizeSpace,setMembership,renameSpace,workspaceKey,seesAllSpaces} from '../src/http/workspaces.mjs';
-import {createInvitation,acceptInvitation,inspectInvitation} from '../src/http/workspace-invites.mjs';
+import {createWorkspace,createSpace,listSpaces,authorizeSpace,setMembership,removeMembership,renameSpace,archiveSpace,workspaceKey,seesAllSpaces} from '../src/http/workspaces.mjs';
+import {createInvitation,acceptInvitation,revokeInvitation,inspectInvitation} from '../src/http/workspace-invites.mjs';
 import {createWorkspaceAgentKey,lookupWorkspaceAgentKey} from '../src/http/workspace-agent-keys.mjs';
 
 const owner='user_owner00000001',guest='user_guest00000001',third='user_third00000001';
@@ -97,4 +97,58 @@ test('allSpaces must be a boolean', async () => {
  const {deps,w,a}=await setup();
  await assert.rejects(createInvitation({actorId:owner,workspaceId:w.id,email:'g@example.com',role:'member',spaces:{[a.id]:ed},allSpaces:'yes',requestId:'invite-009'},deps),{status:400});
  await assert.rejects(setMembership({actorId:owner,workspaceId:w.id,userId:guest,role:'member',spaces:{[a.id]:ed},allSpaces:1,requestId:'set-000009'},deps),{status:400});
+});
+
+test('a scoped admin cannot strip allSpaces or change role on a whole-workspace member or legacy admin', async () => {
+ const {deps,w,a,b}=await setup();
+ await invite(deps,w,{role:'admin',spaces:{[a.id]:ed}});
+ await setMembership({actorId:owner,workspaceId:w.id,userId:third,role:'member',spaces:{[a.id]:ed},allSpaces:true,requestId:'third-0001'},deps);
+ await assert.rejects(setMembership({actorId:guest,workspaceId:w.id,userId:third,role:'member',spaces:{[a.id]:ed},allSpaces:false,requestId:'third-0002'},deps),{status:403});
+ await assert.rejects(setMembership({actorId:guest,workspaceId:w.id,userId:third,role:'viewer',spaces:{[a.id]:{role:'viewer',canApprove:false}},requestId:'third-0003'},deps),{status:403});
+ await setMembership({actorId:guest,workspaceId:w.id,userId:third,role:'member',spaces:{[a.id]:ed},requestId:'third-0004'},deps);
+ await setMembership({actorId:guest,workspaceId:w.id,userId:third,role:'member',spaces:{[a.id]:ed},allSpaces:true,requestId:'third-0005'},deps);
+ assert.deepEqual(await ids(deps,w,third),[a.id,b.id].sort());
+ // Legacy admin (no allSpaces field) is also protected from strip or demotion by a scoped admin.
+ const fourth='user_fourth0000001';
+ await invite(deps,w,{role:'admin',spaces:{[a.id]:ed},email:'fourth@example.com',userId:fourth,requestId:'invite-004'});
+ const rec=JSON.parse(await deps.redis('GET',workspaceKey(w.id)));delete rec.members[fourth].allSpaces;
+ await deps.redis('SET',workspaceKey(w.id),JSON.stringify(rec));
+ await assert.rejects(setMembership({actorId:guest,workspaceId:w.id,userId:fourth,role:'admin',spaces:{[a.id]:ed},allSpaces:false,requestId:'fourth-001'},deps),{status:403});
+ await assert.rejects(setMembership({actorId:guest,workspaceId:w.id,userId:fourth,role:'member',spaces:{[a.id]:ed},requestId:'fourth-002'},deps),{status:403});
+ await setMembership({actorId:guest,workspaceId:w.id,userId:fourth,role:'admin',spaces:{[a.id]:ed},requestId:'fourth-003'},deps);
+ assert.equal(seesAllSpaces(JSON.parse(await deps.redis('GET',workspaceKey(w.id))).members[fourth]),true);
+});
+
+test('a scoped admin cannot remove members or revoke invitations that cover hidden spaces', async () => {
+ const {deps,w,a,b}=await setup();
+ await invite(deps,w,{role:'admin',spaces:{[a.id]:ed}});
+ await setMembership({actorId:owner,workspaceId:w.id,userId:third,role:'member',spaces:{[a.id]:ed},allSpaces:true,requestId:'third-0001'},deps);
+ await assert.rejects(removeMembership({actorId:guest,workspaceId:w.id,userId:third,requestId:'rem-00001'},deps),{status:403});
+ const fourth='user_fourth0000001';
+ await setMembership({actorId:owner,workspaceId:w.id,userId:fourth,role:'member',spaces:{[a.id]:ed,[b.id]:ed},requestId:'fourth-001'},deps);
+ await assert.rejects(removeMembership({actorId:guest,workspaceId:w.id,userId:fourth,requestId:'rem-00002'},deps),{status:403});
+ const fifth='user_fifth00000001';
+ await setMembership({actorId:owner,workspaceId:w.id,userId:fifth,role:'member',spaces:{[a.id]:ed},requestId:'fifth-0001'},deps);
+ await removeMembership({actorId:guest,workspaceId:w.id,userId:fifth,requestId:'rem-00003'},deps);
+ await assert.rejects(authorizeSpace({userId:fifth,workspaceId:w.id,spaceId:a.id,action:'read'},deps),{status:404});
+
+ const invAll=await createInvitation({actorId:owner,workspaceId:w.id,email:'all@example.com',role:'member',spaces:{[a.id]:ed},allSpaces:true,requestId:'inv-all-01'},deps);
+ const invHidden=await createInvitation({actorId:owner,workspaceId:w.id,email:'hid@example.com',role:'member',spaces:{[a.id]:ed,[b.id]:ed},requestId:'inv-hid-01'},deps);
+ const invVisible=await createInvitation({actorId:owner,workspaceId:w.id,email:'vis@example.com',role:'member',spaces:{[a.id]:ed},requestId:'inv-vis-01'},deps);
+ await assert.rejects(revokeInvitation({actorId:guest,workspaceId:w.id,invitationId:invAll.id,requestId:'rev-00001'},deps),{status:403});
+ await assert.rejects(revokeInvitation({actorId:guest,workspaceId:w.id,invitationId:invHidden.id,requestId:'rev-00002'},deps),{status:403});
+ const rev=await revokeInvitation({actorId:guest,workspaceId:w.id,invitationId:invVisible.id,requestId:'rev-00003'},deps);
+ assert.equal(rev.revoked,true);
+});
+
+test('a scoped admin can edit a member with a hidden archived space and cannot demote hidden editor rights to viewer', async () => {
+ const {deps,w,a,b}=await setup();
+ await invite(deps,w,{role:'admin',spaces:{[a.id]:ed}});
+ await setMembership({actorId:owner,workspaceId:w.id,userId:third,role:'member',spaces:{[a.id]:ed,[b.id]:ed},requestId:'third-0001'},deps);
+ await archiveSpace({userId:owner,workspaceId:w.id,spaceId:b.id,requestId:'arch-0001'},deps);
+ await assert.rejects(setMembership({actorId:guest,workspaceId:w.id,userId:third,role:'viewer',spaces:{[a.id]:{role:'viewer',canApprove:false}},requestId:'third-0002'},deps),{status:403});
+ await setMembership({actorId:guest,workspaceId:w.id,userId:third,role:'member',spaces:{[a.id]:{role:'viewer',canApprove:false}},requestId:'third-0003'},deps);
+ const rec=JSON.parse(await deps.redis('GET',workspaceKey(w.id)));
+ assert.deepEqual(rec.members[third].spaces[a.id],{role:'viewer',canApprove:false});
+ assert.deepEqual(rec.members[third].spaces[b.id],ed);
 });

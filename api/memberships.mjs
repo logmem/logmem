@@ -1,5 +1,5 @@
 import {customerIdentity,requireIntent,jsonBody,requestUrl,customerError} from '../src/http/customer-http.mjs';
-import {readWorkspace,canManage,setMembership,removeMembership,seesAllSpaces,WorkspaceError} from '../src/http/workspaces.mjs';
+import {readWorkspace,membership,canManage,setMembership,removeMembership,seesAllSpaces,seesSpace,WorkspaceError} from '../src/http/workspaces.mjs';
 import {createInvitation,acceptInvitation,revokeInvitation,inspectInvitation} from '../src/http/workspace-invites.mjs';
 import {sendEmail,workspaceInviteEmail} from '../src/http/resend.mjs';
 export const config={runtime:'nodejs',maxDuration:15};
@@ -11,7 +11,12 @@ export function createHandler(deps={}){return async(req,res)=>{
    const q=requestUrl(req).searchParams;
    if(q.get('token'))return res.status(200).json(await inspectInvitation({verifiedEmail:s.email,token:q.get('token')},d));
    const {w}=await readWorkspace(redis,q.get('workspaceId'));if(!canManage(w,s.userId))throw new WorkspaceError('forbidden',403);
-   return res.status(200).json({members:Object.entries(w.members).filter(([,m])=>m.status==='active').map(([userId,m])=>({userId,label:m.label||null,role:m.role,spaces:m.spaces,allSpaces:seesAllSpaces(m)})),invitations:Object.values(w.invitations||{}).filter(i=>i.status==='pending'&&i.expiresAt>Date.now()).map(({id,role,expiresAt,spaces,allSpaces})=>({id,role,expiresAt,spaces,allSpaces:allSpaces===true}))});
+   const actor=membership(w,s.userId),now=(d.now||Date.now)();
+   const visibleGrantMap=spaces=>Object.fromEntries(Object.entries(spaces||{}).filter(([sid])=>seesSpace(actor,sid)));
+   return res.status(200).json({
+    members:Object.entries(w.members).filter(([,m])=>m.status==='active').map(([userId,m])=>({userId,label:m.label||null,role:m.role,spaces:visibleGrantMap(m.spaces),allSpaces:seesAllSpaces(m)})),
+    invitations:Object.values(w.invitations||{}).filter(i=>i.status==='pending'&&i.expiresAt>now&&(seesAllSpaces(actor)||i.allSpaces===true||Object.keys(i.spaces||{}).some(sid=>seesSpace(actor,sid)))).map(({id,role,expiresAt,spaces,allSpaces})=>({id,role,expiresAt,spaces:visibleGrantMap(spaces),allSpaces:allSpaces===true})),
+   });
   }
   if(req.method!=='POST')return res.status(405).json({error:'method_not_allowed'});
   requireIntent(req,'memberships');const b=jsonBody(req);
