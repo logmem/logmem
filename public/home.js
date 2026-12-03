@@ -533,8 +533,8 @@
       shotEl.src = `/home-assets/screenshots/${sample.file}.jpg`;
       shotEl.alt = `Actual LogMem dashboard: ${sample.title}, synthetic sample space`;
     }
-    if (typeof window.setExamplesDeckFile === "function") {
-      window.setExamplesDeckFile(sample.file);
+    if (typeof window.setBrowserShowcaseFile === "function") {
+      window.setBrowserShowcaseFile(sample.file);
     }
     $("#dashboard-title").textContent = sample.title;
     $("#dashboard-detail").textContent =

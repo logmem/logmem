@@ -347,33 +347,67 @@
         <p class="not-for">If you build memory into a product for your own end users, that is a different tool. LogMem coordinates your team’s agents.</p>
         <figure
           id="dashboard-preview"
-          class="dashboard-showcase lm-panel"
+          class="dashboard-showcase lm-panel lm-browser"
           aria-labelledby="dashboard-caption"
           style="padding:0;overflow:hidden;"
         >
-          <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;padding:10px 16px;background:var(--surface-sunken);border-bottom:1px solid var(--border);gap:10px;">
-            <div style="display:flex;align-items:center;gap:7px;" aria-hidden="true">
-              <span style="width:11px;height:11px;border-radius:9999px;background:#ef4444;display:inline-block;"></span>
-              <span style="width:11px;height:11px;border-radius:9999px;background:#eab308;display:inline-block;"></span>
-              <span style="width:11px;height:11px;border-radius:9999px;background:#22c55e;display:inline-block;"></span>
+          <div class="lm-browser-winbar">
+            <div class="lm-browser-dots" aria-hidden="true">
+              <span class="dot-r"></span><span class="dot-y"></span><span class="dot-g"></span>
             </div>
-            <div style="flex:1;max-width:440px;display:flex;align-items:center;gap:8px;padding:5px 12px;border-radius:8px;background:var(--surface);border:1px solid var(--border);font-family:var(--font-mono);font-size:12px;color:var(--text-muted);">
-              <span style="color:#0f6e68;" aria-hidden="true">🔒</span>
-              <span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">https://app.logmem.si/brief</span>
+            <div class="lm-browser-winmeta">
+              <span>Wi-Fi</span><span>·</span><span>12:34 PM</span>
             </div>
-            <span style="display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:500;color:#0f6e68;white-space:nowrap;">
-              <span style="width:7px;height:7px;border-radius:9999px;background:#10b981;box-shadow:0 0 0 3px rgba(16,185,129,.18);" aria-hidden="true"></span>
+            <span class="lm-browser-live">
+              <span class="lm-browser-pulse" aria-hidden="true"></span>
               Live workspace
             </span>
           </div>
-          <div
-            class="examples-tumble-deck"
-            id="examples-tumble-deck"
-            aria-label="Interactive LogMem workspace screenshots"
-          ></div>
-          <div style="display:flex;align-items:center;justify-content:space-between;padding:8px 16px;background:var(--surface-sunken);border-top:1px solid var(--border);font-size:12px;color:var(--text-muted);">
-            <span>Ready · 🔒 Secure</span>
-            <span>space:madez · 100%</span>
+          <div class="lm-browser-tabs" id="lm-browser-tabs" role="tablist" aria-label="Workspace tabs">
+            <button type="button" class="lm-btab active" data-file="solo" data-url="https://app.logmem.si/brief?space=demo-solo">Solo business</button>
+            <button type="button" class="lm-btab" data-file="development" data-url="https://app.logmem.si/brief?space=demo-development">Development</button>
+            <button type="button" class="lm-btab" data-file="sales" data-url="https://app.logmem.si/brief?space=demo-sales">Sales</button>
+            <button type="button" class="lm-btab" data-file="restaurant" data-url="https://app.logmem.si/brief?space=demo-restaurant">Restaurants</button>
+            <button type="button" class="lm-btab" data-file="trades" data-url="https://app.logmem.si/brief?space=demo-trades">Trades &amp; field</button>
+          </div>
+          <div class="lm-browser-toolbar">
+            <div class="lm-browser-nav">
+              <button type="button" id="lm-b-back" aria-label="Back" title="Back">‹</button>
+              <button type="button" id="lm-b-fwd" aria-label="Forward" title="Forward">›</button>
+              <button type="button" id="lm-b-refresh" aria-label="Refresh" title="Refresh">↻</button>
+              <button type="button" id="lm-b-home" aria-label="Home" title="Home">⌂</button>
+            </div>
+            <div class="lm-browser-url">
+              <span class="lm-browser-lock" aria-hidden="true">🔒</span>
+              <input id="lm-b-url" type="text" value="https://app.logmem.si/brief?space=demo-solo" readonly aria-label="Workspace URL" />
+            </div>
+            <div class="lm-browser-actions">
+              <button type="button" id="lm-b-star" aria-label="Bookmark workspace" title="Bookmark">☆</button>
+              <a href="/onboarding" class="lm-browser-open">Open app →</a>
+            </div>
+          </div>
+          <div class="lm-browser-bookmarks">
+            <span class="lm-bm-label">Spaces:</span>
+            <button type="button" class="lm-bm-chip" data-file="solo">solo</button>
+            <button type="button" class="lm-bm-chip" data-file="development">dev-team</button>
+            <button type="button" class="lm-bm-chip" data-file="sales">sales</button>
+            <button type="button" class="lm-bm-chip" data-file="restaurant">restaurant</button>
+            <button type="button" class="lm-bm-chip" data-file="trades">trades</button>
+          </div>
+          <div class="lm-browser-viewport" id="lm-browser-viewport">
+            <img
+              id="dashboard-shot"
+              src="/home-assets/screenshots/solo.jpg"
+              width="1280"
+              height="720"
+              alt="Real LogMem dashboard for a solo business sample space"
+              loading="lazy"
+              style="display:block;width:100%;max-width:100%;height:auto;"
+            />
+          </div>
+          <div class="lm-browser-status">
+            <span id="lm-b-status">Ready · 🔒 Secure</span>
+            <span id="lm-b-meta">Zoom: 100% · 5 tabs</span>
           </div>
           <figcaption id="dashboard-caption" style="padding:16px 20px 6px;">
             <strong id="dashboard-title">Solo business</strong
@@ -730,5 +764,5 @@
       <div id="wizard-content"></div>
     </dialog>
     <div class="toast" role="status" aria-live="polite" id="toast"></div>
-  <script type="module" src="/network-hub.js"></script><script type="module" src="/plans-preview.js"></script><script type="module" src="/pad-avatar.js"></script><script src="/tumble-deck.js" defer></script></body>
+  <script type="module" src="/network-hub.js"></script><script type="module" src="/plans-preview.js"></script><script type="module" src="/pad-avatar.js"></script><script src="/browser-showcase.js" defer></script></body>
 </html>
