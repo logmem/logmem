@@ -28,11 +28,14 @@
 <script src="/docs.js" defer></script>
 <script src="/theme-boot.js"></script><link rel="stylesheet" href="/site-nav.css"><link rel="stylesheet" href="/setup-theme.css"><script type="module" src="/site-nav.js"></script>
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"LogMem Docs — Architecture, Tools & Setup","description":"Technical documentation and multi-agent walkthrough for LogMem. Connect Claude Code, Codex, Muse, and Grok into one shared, append-only memory.","url":"https://logmem.si/docs","image":"https://logmem.si/og/logmem-launch-og.png","datePublished":"2026-11-01","dateModified":"2026-11-30","author":{"@type":"Organization","name":"LogMem","url":"https://logmem.si/"},"publisher":{"@id":"https://logmem.si/#organization"}}</script>
+<link rel="stylesheet" href="/page-template.css">
+<script src="/wake-glyph.js" defer></script>
+<script src="/meadow-footer.js" defer></script>
 </head>
-<body class="lm">
+<body class="lm lm-themed"><canvas id="lm-wake-glyph" aria-hidden="true" style="position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:0;opacity:0.16"></canvas>
 <a class="skip" href="#docs-content">Skip to content</a>
 
-<header class="nav" data-site-nav data-current=""><a href="/" class="wordmark" aria-label="LogMem home"><img class="brand-lockup logo-l" src="/ds/logos/logmem-lockup.svg" alt="LogMem" width="145" height="32"><img class="brand-lockup logo-d" src="/ds/logos/logmem-lockup-reversed.svg" alt="" width="145" height="32"></a><nav aria-label="Main"><a href="/#network">How it works</a><a href="/#privacy">Your control</a><a href="/agents">Agent setup</a><a href="/pricing">Pricing</a><a href="/app">Sign in</a></nav><a class="lm-btn lm-btn--primary dark small" href="/onboarding">Open your workspace <span aria-hidden="true">↗</span></a></header>
+<header class="nav" data-site-nav data-current=""><a href="/" class="wordmark" aria-label="LogMem home"><img class="brand-lockup logo-l" src="/ds/logos/logmem-lockup.svg" alt="LogMem" width="145" height="32"><img class="brand-lockup logo-d" src="/ds/logos/logmem-lockup-reversed.svg" alt="" width="145" height="32"></a><nav aria-label="Main"><a href="/#network">How it works</a><a href="/how-to">How to use</a><a href="/agents">Agent setup</a><a href="/skills">Skills</a><a href="/pricing">Pricing</a><a href="/app">Sign in</a></nav><a class="lm-btn lm-btn--primary dark small" href="/onboarding">Open your workspace <span aria-hidden="true">↗</span></a></header>
 <div class="docs-shell">
   <!-- Left Navigation Rail -->
   <aside class="docs-rail">
@@ -593,5 +596,5 @@ npm run conformance</pre>
   </main>
 </div>
 
-</body>
+<footer id="lm-meadow-footer" class="mrf-root"></footer></body>
 </html>

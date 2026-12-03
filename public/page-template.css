@@ -75,6 +75,7 @@ body.lm-themed .page-main {
 }
 body.lm-themed .page-hero {
   position: relative;
+  box-sizing: border-box;
   max-width: none !important;
   width: 100%;
   margin-top: 16px;
@@ -257,6 +258,54 @@ body.lm-themed .pricing-preview-grid {
 .plan-bill-note { margin: 4px 0 0; font-size: 11.5px; color: var(--text-muted, #6b7280); }
 .preview-plan-specs { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; font-size: 13px; color: var(--text-muted, #52525b); }
 .plan-cta-btn { width: 100%; justify-content: center; margin-top: auto; }
+
+/* Agent Hub, Agent Guides & Skills (body.lm-themed .agent-main) */
+body.lm-themed .agent-main {
+  position: relative;
+  z-index: 1;
+}
+body.lm-themed .agent-main > h1 {
+  font-size: clamp(32px, 4.2vw, 48px);
+  line-height: 1.08;
+  letter-spacing: -0.03em;
+}
+body.lm-themed .agent-eyebrow {
+  display: inline-flex;
+  align-items: center;
+  padding: 5px 12px;
+  border-radius: 9999px;
+  background: #eff7f5;
+  border: 1px solid #d5e2dc;
+  color: #0f6e68;
+  font-size: 11.5px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+body.lm-themed .step-card,
+body.lm-themed .agent-card,
+body.lm-themed .client-card {
+  border-radius: 18px;
+  border: 1px solid var(--border, #e5e5e4);
+  background: var(--surface, #fff);
+  box-shadow: 0 10px 26px -20px rgba(17, 17, 17, 0.14);
+  transition: transform 0.24s ease, box-shadow 0.24s ease, border-color 0.24s ease;
+}
+body.lm-themed .agent-card:hover,
+body.lm-themed .client-card:hover {
+  transform: translateY(-3px);
+  border-color: #0f6e68;
+  box-shadow: 0 16px 32px -20px rgba(15, 110, 104, 0.28);
+}
+body.lm-themed .agent-path {
+  display: inline-block;
+  padding: 2px 8px;
+  border-radius: 9999px;
+  background: #eff7f5;
+  color: #0f6e68;
+  font-size: 11px;
+  font-weight: 600;
+}
 
 /* Meadow Rise Footer (.mrf-root) */
 footer.mrf-root,
