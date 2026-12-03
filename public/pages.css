@@ -37,6 +37,9 @@ table.compare thead th { font-family: 'Schibsted Grotesk', sans-serif; font-size
 table.compare thead th .price { display: block; font-family: 'IBM Plex Sans', sans-serif; font-weight: 600; font-size: 14px; color: var(--brand); margin-top: 2px; }
 table.compare tbody th { font-weight: 600; color: var(--text-muted); white-space: nowrap; }
 table.compare td.hl { font-weight: 600; }
+table.compare .col-popular { background: color-mix(in srgb, var(--brand) 6%, transparent); }
+table.compare thead th.col-popular { background: color-mix(in srgb, var(--brand) 11%, var(--surface-sunken)); }
+table.compare tfoot td, table.compare tfoot th { border-bottom: 0; padding: 14px; background: var(--surface-sunken); }
 .plan-cards { display: none; }
 .rule-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 16px; margin-top: 16px; }
 .rule-card { background: var(--surface); border: 1px solid var(--border); border-radius: 16px; padding: 20px; box-shadow: var(--shadow-1); }
