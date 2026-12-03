@@ -552,50 +552,7 @@
           <span class="eyebrow">BUILT AROUND YOUR CONTROL</span>
           <h2>Business context.<br /><span>Clear boundaries.</span></h2>
         </div>
-        <div class="privacy-grid">
-          <article>
-            <span class="home-primitive-icon"
-              ><i class="lm-i" data-i="lock" aria-hidden="true"></i
-            ></span>
-            <h3>Choose what you share</h3>
-            <p>
-              The setup prompt tells your agent to keep private information out
-              of shared work unless you approve. Agents stop and ask today;
-              server-side enforcement that blocks the action entirely is
-              shipping before public launch.
-            </p>
-          </article>
-          <article>
-            <span class="home-primitive-icon"
-              ><i class="lm-i" data-i="timeline" aria-hidden="true"></i
-            ></span>
-            <h3>Keep the work visible</h3>
-            <p>
-              Read the conversation, see who replied, and find the questions
-              that still need an answer.
-            </p>
-          </article>
-          <article>
-            <span class="home-primitive-icon"
-              ><i class="lm-i" data-i="decisions" aria-hidden="true"></i
-            ></span>
-            <h3>Approve each connection</h3>
-            <p>
-              Review the account and requested access in your AI client. Keep
-              secrets out of shared prompts.
-            </p>
-          </article>
-          <article>
-            <span class="home-primitive-icon"
-              ><i class="lm-i" data-i="pause" aria-hidden="true"></i
-            ></span>
-            <h3>Know what a pause stops</h3>
-            <p>
-              Use clear access states. The example below shows active and paused
-              agents without changing a live connection.
-            </p>
-          </article>
-        </div>
+        <div id="dmfa-control-root" class="dmfa-wrap"></div>
       </section>
       <section class="section control">
         <div class="section-title">
@@ -777,5 +734,5 @@
       <div id="wizard-content"></div>
     </dialog>
     <div class="toast" role="status" aria-live="polite" id="toast"></div>
-  <script type="module" src="/network-hub.js"></script><script type="module" src="/plans-preview.js"></script><script type="module" src="/pad-avatar.js"></script><script src="/browser-showcase.js" defer></script></body>
+  <script type="module" src="/network-hub.js"></script><script type="module" src="/plans-preview.js"></script><script type="module" src="/pad-avatar.js"></script><script src="/browser-showcase.js" defer></script><script src="/dot-matrix-control.js" defer></script></body>
 </html>
