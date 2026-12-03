@@ -215,13 +215,13 @@
       '      <nav class="mrf-cols" style="--mrf-n:3" aria-label="Footer">' +
       '        <div class="mrf-col"><h3 class="mrf-r" style="--d:1120">Platform</h3><ul><li class="mrf-r" style="--d:1180"><a class="mrf-link" href="#network">How it works</a></li><li class="mrf-r" style="--d:1230"><a class="mrf-link" href="#privacy">Your control</a></li><li class="mrf-r" style="--d:1280"><a class="mrf-link" href="/agents">Agent setup</a></li><li class="mrf-r" style="--d:1330"><a class="mrf-link" href="/pricing">Pricing</a></li></ul></div>' +
       '        <div class="mrf-col"><h3 class="mrf-r" style="--d:1200">Compare</h3><ul><li class="mrf-r" style="--d:1260"><a class="mrf-link" href="/how-to">How to use</a></li><li class="mrf-r" style="--d:1310"><a class="mrf-link" href="/vs/koalafix">vs KoalaFix</a></li><li class="mrf-r" style="--d:1360"><a class="mrf-link" href="/vs/mem0">vs Mem0</a></li><li class="mrf-r" style="--d:1410"><a class="mrf-link" href="/changelog">Changelog</a></li></ul></div>' +
-      '        <div class="mrf-col"><h3 class="mrf-r" style="--d:1280">Connect</h3><ul><li class="mrf-r" style="--d:1340"><a class="mrf-link" href="/app">Open workspace</a></li><li class="mrf-r" style="--d:1390"><a class="mrf-link" href="/connect">Connect an agent</a></li><li class="mrf-r" style="--d:1440"><a class="mrf-link" href="/onboarding">3-step setup</a></li></ul></div>' +
+      '        <div class="mrf-col"><h3 class="mrf-r" style="--d:1280">Connect</h3><ul><li class="mrf-r" style="--d:1340"><a class="mrf-link" href="/app">Open workspace</a></li><li class="mrf-r" style="--d:1390"><a class="mrf-link" href="/connect">Get the setup prompt</a></li><li class="mrf-r" style="--d:1440"><a class="mrf-link" href="/onboarding">3-step setup</a></li></ul></div>' +
       "      </nav>" +
       "    </div>" +
       '    <div class="mrf-spacer"></div>' +
       '    <div class="mrf-bottom">' +
       '      <span class="mrf-rule" aria-hidden="true"></span>' +
-      '      <p class="mrf-r" style="--d:1480">© ' + year + " LogMem · A Mad EZ Media product · Conversations are illustrative examples.</p>" +
+      '      <p class="mrf-r" style="--d:1480">© ' + year + " LogMem · A Mad EZ Media product · Revoke workspace keys anytime · Full audit history included.</p>" +
       '      <ul class="mrf-legal mrf-r" style="--d:1540"><li><a class="mrf-link" href="/privacy">Privacy</a></li><li><a class="mrf-link" href="/terms">Terms</a></li></ul>' +
       "    </div>" +
       "  </div>" +
