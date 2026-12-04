@@ -40,6 +40,10 @@
         shot.alt = "Real LogMem dashboard: " + meta.title;
       }
       if (urlInput) urlInput.value = meta.url;
+      var capTitle = document.getElementById("dashboard-title");
+      var capDetail = document.getElementById("dashboard-detail");
+      if (capTitle && !capTitle.dataset.lockFor) capTitle.textContent = meta.title;
+      if (capDetail) capDetail.textContent = "demo-" + file + " · Real jobs, handoffs, blockers, and a pending decision. Synthetic data.";
       tabs.forEach(function (t) {
         t.classList.toggle("active", t.dataset.file === file);
       });

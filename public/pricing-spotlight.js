@@ -52,6 +52,9 @@
     }
   };
 
+  var ANNUAL = { dev: 16, pro: 41, team: 82, scale: 165 };
+  var interval = 'monthly';
+  var current = 'pro';
   var buttons = root.querySelectorAll('[data-tier-btn]');
   var titleEl = root.querySelector('[data-tier-name]');
   var descEl = root.querySelector('[data-tier-desc]');
@@ -61,7 +64,9 @@
   var listEl = root.querySelector('[data-tier-features]');
 
   function render(key) {
+    current = key;
     var t = TIERS[key] || TIERS.pro;
+    var annual = interval === 'annual' && ANNUAL[key];
     buttons.forEach(function (b) {
       var active = b.getAttribute('data-tier-btn') === key;
       b.setAttribute('aria-pressed', active ? 'true' : 'false');
@@ -69,11 +74,11 @@
     });
     if (titleEl) titleEl.textContent = t.name;
     if (descEl) descEl.textContent = t.desc;
-    if (priceEl) priceEl.textContent = t.price;
-    if (cadenceEl) cadenceEl.textContent = t.cadence;
+    if (priceEl) priceEl.textContent = annual ? '$' + ANNUAL[key] : t.price;
+    if (cadenceEl) cadenceEl.textContent = annual ? '/month · billed annually' : t.cadence;
     if (ctaEl) {
       ctaEl.textContent = t.cta;
-      ctaEl.setAttribute('href', t.href);
+      ctaEl.setAttribute('href', annual ? t.href.replace('interval=monthly', 'interval=annual') : t.href);
     }
     if (listEl) {
       listEl.innerHTML = t.features
@@ -88,6 +93,11 @@
     b.addEventListener('click', function () {
       render(b.getAttribute('data-tier-btn'));
     });
+  });
+
+  window.addEventListener('lm-billing', function (e) {
+    interval = e.detail && e.detail.interval === 'annual' ? 'annual' : 'monthly';
+    render(current);
   });
 
   render('pro');

@@ -262,10 +262,25 @@
           msgEl.dataset.show = "true";
           return;
         }
-        form.dataset.state = "done";
+        form.dataset.state = "sending";
         emailInput.disabled = true;
-        msgEl.textContent = "You're on the list. Release notes ship weekly.";
-        msgEl.dataset.show = "true";
+        fetch("/api/onboarding/waitlist", {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify({ email: v, attribution: { landing_path: location.pathname, source: "footer" } })
+        }).then(function (r) {
+          return r.json().catch(function () { return {}; }).then(function (j) { return { ok: r.ok, j: j }; });
+        }).then(function (res) {
+          if (!res.ok) throw new Error((res.j && res.j.error) || "Could not subscribe right now.");
+          form.dataset.state = "done";
+          msgEl.textContent = "You're on the list. Release notes ship weekly.";
+          msgEl.dataset.show = "true";
+        }).catch(function (err) {
+          form.dataset.state = "error";
+          emailInput.disabled = false;
+          msgEl.textContent = err && err.message ? err.message : "Could not subscribe right now.";
+          msgEl.dataset.show = "true";
+        });
       });
     }
 
