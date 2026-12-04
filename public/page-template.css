@@ -307,6 +307,24 @@ body.lm-themed .agent-path {
   font-weight: 600;
 }
 
+:root[data-theme="dark"] body.lm-themed .page-hero {
+  background-color: var(--surface-sunken, #111617);
+  background-image: linear-gradient(rgba(16, 24, 25, 0.82), rgba(16, 24, 25, 0.86)), url(/home-assets/hero/hero-poly-bg.svg);
+}
+:root[data-theme="dark"] body.lm-themed .page-hero h1 { color: var(--text, #eef3f0); }
+:root[data-theme="dark"] body.lm-themed .page-hero p { color: var(--text-muted, #b3beba); }
+:root[data-theme="dark"] body.lm-themed .page-eyebrow,
+:root[data-theme="dark"] body.lm-themed .page-hero-pill,
+:root[data-theme="dark"] body.lm-themed .agent-eyebrow,
+:root[data-theme="dark"] body.lm-themed .agent-path,
+:root[data-theme="dark"] .pricing-save-badge {
+  background: rgba(15, 110, 104, 0.22);
+  border-color: rgba(94, 234, 212, 0.28);
+  color: #5eead4;
+}
+:root[data-theme="dark"] body.lm-themed .page-hero-pill { color: var(--text, #eef3f0); }
+:root[data-theme="dark"] body.lm-themed .page-hero-pill:hover { background: var(--surface-raised, #22292a); }
+
 /* Meadow Rise Footer (.mrf-root) */
 footer.mrf-root,
 .mrf-root {

@@ -5,7 +5,7 @@
  * animated wildflowers, and interactive email signup.
  */
 (function () {
-  var PALETTE = {
+  var LIGHT_PALETTE = {
     sky: [247, 247, 243],
     sky2: [230, 237, 233],
     haze: [223, 234, 228],
@@ -21,6 +21,27 @@
       [[20, 66, 59], [11, 40, 36]],
     ],
   };
+  var DARK_PALETTE = {
+    sky: [16, 24, 27],
+    sky2: [24, 38, 40],
+    haze: [26, 44, 45],
+    glow: [167, 243, 208],
+    ink: [238, 243, 240],
+    ground: [8, 20, 17],
+    hills: [
+      [[50, 71, 72], [36, 55, 56]],
+      [[38, 64, 61], [26, 48, 45]],
+      [[29, 56, 51], [19, 40, 36]],
+      [[21, 47, 41], [14, 33, 28]],
+      [[16, 38, 32], [9, 25, 21]],
+      [[11, 28, 23], [6, 17, 14]],
+    ],
+  };
+  var isDarkTheme = function () {
+    var r = document.documentElement;
+    return r.dataset.theme === "dark" || r.classList.contains("dark");
+  };
+  var PALETTE = isDarkTheme() ? DARK_PALETTE : LIGHT_PALETTE;
 
   function rng(seed) {
     var a = (seed | 0) ^ 0x9e3779b9;
@@ -455,6 +476,22 @@
     measure();
     draw(performance.now());
     wake();
+
+    if (typeof MutationObserver !== "undefined") {
+      new MutationObserver(function () {
+        var nextP = isDarkTheme() ? DARK_PALETTE : LIGHT_PALETTE;
+        if (nextP === PALETTE) return;
+        PALETTE = nextP;
+        root.style.setProperty("--mrf-ink", isDarkTheme() ? "#eef3f0" : "#141715");
+        root.style.setProperty("--mrf-sub", isDarkTheme() ? "#a9bbb4" : "#3f4a45");
+        root.style.setProperty("--mrf-pill", isDarkTheme() ? "#eef3f0" : "#141715");
+        root.style.setProperty("--mrf-pill-ink", isDarkTheme() ? "#081411" : "#ffffff");
+        root.style.setProperty("--mrf-ground", isDarkTheme() ? "#081411" : "#0c2420");
+        builtFor = "";
+        measure();
+        wake();
+      }).observe(document.documentElement, { attributes: true, attributeFilter: ["class", "data-theme", "data-app-theme"] });
+    }
   }
 
   if (document.readyState === "loading") {
