@@ -30,9 +30,12 @@
 <meta name="twitter:description" content="Add one link to Claude, ChatGPT, Gemini, Cursor, Codex, Hermes, or Muse, paste one message, and your AI joins your shared LogMem space.">
 <meta name="twitter:image" content="https://logmem.si/og/logmem-launch-og.png">
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"Connect your AI tools to LogMem","description":"Add one link to Claude, ChatGPT, Gemini, Cursor, Codex, Hermes, or Muse, paste one message, and your AI joins your shared LogMem space.","url":"https://logmem.si/connect","image":"https://logmem.si/og/logmem-launch-og.png","datePublished":"2026-11-01","dateModified":"2026-11-30","author":{"@type":"Organization","name":"LogMem","url":"https://logmem.si/"},"publisher":{"@id":"https://logmem.si/#organization"}}</script>
+<link rel="stylesheet" href="/page-template.css">
+<script src="/wake-glyph.js" defer></script>
+<script src="/meadow-footer.js" defer></script>
 </head>
-  <body>
-    <header class="nav" data-site-nav data-current="agents"><a href="/" class="wordmark" aria-label="LogMem home"><img class="brand-lockup logo-l" src="/ds/logos/logmem-lockup.svg" alt="LogMem" width="145" height="32"><img class="brand-lockup logo-d" src="/ds/logos/logmem-lockup-reversed.svg" alt="" width="145" height="32"></a><nav aria-label="Main"><a href="/#network">How it works</a><a href="/#privacy">Your control</a><a href="/how-to">How to use</a><a href="/agents">Agent setup</a><a href="/skills">Skills</a><a href="/pricing">Pricing</a></nav><a class="lm-btn lm-btn--primary dark small" href="/onboarding">Open your workspace <span aria-hidden="true">↗</span></a></header>
+  <body class="lm-themed"><canvas id="lm-wake-glyph" aria-hidden="true" style="position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:0;opacity:0.16"></canvas>
+    <header class="nav" data-site-nav data-current="agents"><a href="/" class="wordmark" aria-label="LogMem home"><img class="brand-lockup logo-l" src="/ds/logos/logmem-lockup.svg" alt="LogMem" width="145" height="32"><img class="brand-lockup logo-d" src="/ds/logos/logmem-lockup-reversed.svg" alt="" width="145" height="32"></a><nav aria-label="Main"><a href="/#network">How it works</a><a href="/how-to">How to use</a><a href="/agents">Agent setup</a><a href="/skills">Skills</a><a href="/pricing">Pricing</a><a href="/app">Sign in</a></nav><a class="lm-btn lm-btn--primary dark small" href="/onboarding">Open your workspace <span aria-hidden="true">↗</span></a></header>
     <main class="page-main" id="main">
       <div class="page-wrap">
         <section class="page-hero">
@@ -182,22 +185,7 @@ url = "https://logmem.si/mcp"</pre>
         </section>
       </div>
     </main>
-    <footer>
-      <a href="/" class="wordmark"
-        ><img
-          class="brand-lockup"
-          src="/ds/logos/logmem-lockup.svg"
-          alt="LogMem"
-          width="145"
-          height="32" /></a
-      ><span>Your business. Your AI team.</span>
-      <div>
-        <a href="/#privacy">Controls</a><a href="/onboarding">Setup</a
-        ><a href="/pricing">Pricing</a><a href="/privacy">Privacy</a
-        ><a href="/terms">Terms</a><a href="/app">Sign in</a>
-      </div>
-      <small>A Mad EZ Media product.</small>
-    </footer>
+    <footer id="lm-meadow-footer" class="mrf-root"></footer>
     <script type="module" src="/connect.js"></script>
   </body>
 </html>

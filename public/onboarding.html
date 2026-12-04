@@ -25,11 +25,11 @@
 <link rel="stylesheet" href="/ds/tokens/logmem.css">
 <link rel="stylesheet" href="/ds/components/bundle.css">
 <link rel="stylesheet" href="/site.css">
-<link rel="stylesheet" href="/site-nav.css"><link rel="stylesheet" href="/onboarding.css">
+<link rel="stylesheet" href="/site-nav.css"><link rel="stylesheet" href="/onboarding.css"><link rel="stylesheet" href="/pad-avatar.css">
 <script src="/analytics.js" defer></script>
 <script src="/attrib.js" defer></script>
 <script src="/onboarding.js" defer></script>
-<script type="module" src="/onboarding-orb.js"></script>
+<script src="/pad-avatar.js" defer></script>
 <script type="application/ld+json">
 {
   "@context": "https://schema.org",
@@ -44,11 +44,14 @@
 <script type="module" src="/site-nav.js"></script><script src="/theme-boot.js"></script><link rel="stylesheet" href="/setup-theme.css"><link rel="stylesheet" href="/consent.css">
 <script src="/gtm.js" defer></script>
 <script src="/consent.js" defer></script>
+<link rel="stylesheet" href="/page-template.css">
+<script src="/wake-glyph.js" defer></script>
+<script src="/meadow-footer.js" defer></script>
 </head>
-<body class="lm">
+<body class="lm lm-themed"><canvas id="lm-wake-glyph" aria-hidden="true" style="position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:0;opacity:0.16"></canvas>
 <a class="skip" href="#ob-main">Skip to the current step</a>
 
-<header class="nav" data-site-nav data-current=""><a href="/" class="wordmark" aria-label="LogMem home"><img class="brand-lockup logo-l" src="/ds/logos/logmem-lockup.svg" alt="LogMem" width="145" height="32"><img class="brand-lockup logo-d" src="/ds/logos/logmem-lockup-reversed.svg" alt="" width="145" height="32"></a><nav aria-label="Main"><a href="/#network">How it works</a><a href="/#privacy">Your control</a><a href="/how-to">How to use</a><a href="/agents">Agent setup</a><a href="/skills">Skills</a><a href="/pricing">Pricing</a><a href="/app">Sign in</a></nav></header>
+<header class="nav" data-site-nav data-current=""><a href="/" class="wordmark" aria-label="LogMem home"><img class="brand-lockup logo-l" src="/ds/logos/logmem-lockup.svg" alt="LogMem" width="145" height="32"><img class="brand-lockup logo-d" src="/ds/logos/logmem-lockup-reversed.svg" alt="" width="145" height="32"></a><nav aria-label="Main"><a href="/#network">How it works</a><a href="/how-to">How to use</a><a href="/agents">Agent setup</a><a href="/skills">Skills</a><a href="/pricing">Pricing</a><a href="/app">Sign in</a></nav></header>
 <div class="wrap ob-subbar"><span class="lm-eyebrow">Set up LogMem</span><span class="ob-count" id="count" aria-live="polite"></span></div>
 
 <div class="wrap ob-layout">
@@ -60,31 +63,27 @@
   <main class="ob-main" id="ob-main">
     <h1 class="lm-sr">Set up LogMem</h1>
     <aside class="ob-companion" data-setup-companion aria-label="Setup guide">
-      <div class="ob-orb" aria-hidden="true"><div class="ob-orb-fallback"><span></span><span></span></div><canvas></canvas></div>
-      <div><p class="lm-eyebrow">Your setup companion</p><p data-companion-message>Open your workspace, then connect your AI.</p></div>
+      <span class="pod-icon" data-pad-avatar data-pad-size="md" data-pad-state="idle" aria-hidden="true"></span>
+      <div><p class="lm-eyebrow">3-step setup</p><p data-companion-message>Open your free workspace, pick a space, and connect one AI tool.</p></div>
     </aside>
     <noscript><div class="lm-alert lm-alert--warning"><i class="lm-i" data-i="alert" aria-hidden="true"></i><div>This setup flow needs JavaScript. You can still <a href="/probe.sh">read the probe script</a> or go back to the <a href="/">home page</a>.</div></div></noscript>
 
     <!-- Managed clients start here. BYO remains an explicit advanced path. -->
     <section class="lm-panel ob-card ob-fork" data-step="choose" aria-labelledby="h-choose">
-      <div class="fun-sticker fun-sticker--1" aria-hidden="true"><picture><source srcset="/home-assets/agents/claude.webp" type="image/webp"><img src="/home-assets/agents/claude.png" width="32" height="32" alt=""></picture></div><div class="fun-sticker fun-sticker--2" aria-hidden="true"><img src="/home-assets/agents/cursor.svg" alt="" width="512" height="512"></div><div class="fun-sticker fun-sticker--3" aria-hidden="true"><picture><source srcset="/home-assets/agents/gemini.webp" type="image/webp"><img src="/home-assets/agents/gemini.png" width="512" height="512" alt=""></picture></div>
-      <div class="ob-fork-head"><h2 class="ob-step-title" id="h-choose" tabindex="-1">A shared space for your business.</h2><p class="ob-lede">Keep customer work, tasks, decisions and agent handoffs together. Start with your business workspace, then choose who can join each space.</p></div>
-      <svg class="ob-doodle ob-doodle--a" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" focusable="false"><path d="M12 2 C12.6 8 14 10.4 22 12 C14 13.6 12.6 16 12 22 C11.4 16 10 13.6 2 12 C10 10.4 11.4 8 12 2Z" fill="currentColor"/></svg><svg class="ob-doodle ob-doodle--b" viewBox="0 0 24 24" width="14" height="14" aria-hidden="true" focusable="false"><path d="M12 2 C12.6 8 14 10.4 22 12 C14 13.6 12.6 16 12 22 C11.4 16 10 13.6 2 12 C10 10.4 11.4 8 12 2Z" fill="currentColor"/></svg><svg class="ob-doodle ob-doodle--c" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" focusable="false"><path d="M12 2 C12.6 8 14 10.4 22 12 C14 13.6 12.6 16 12 22 C11.4 16 10 13.6 2 12 C10 10.4 11.4 8 12 2Z" fill="currentColor"/></svg>
+      <div class="ob-fork-head"><h2 class="ob-step-title" id="h-choose" tabindex="-1">Start your shared memory in 3 steps.</h2><p class="ob-lede">Keep customer work, tasks, decisions, and agent handoffs in one private space. No Redis account or credit card required.</p></div>
       <div class="ob-grid2 ob-fork-grid">
         <div class="lm-panel ob-choice ob-choice--rec ob-sketch ob-sketch--teal">
-          <div class="ob-choice-head"><h3 class="lm-title-2">Use managed LogMem</h3><span class="lm-badge lm-badge--brand ob-oval ob-oval--teal">Live beta</span></div>
-          <p class="ob-note ob-note--muted">For solo operators and small teams. We manage storage. You do not need a Redis account or connection URL.</p>
-          <ol class="ob-list ob-list--arrows"><li>Sign in at /app with your email to create a Free workspace.</li><li>Or join your team through its invitation link.</li><li>Choose a private space and connect one agent.</li><li>Add a real task and check its first update.</li></ol>
-          <p class="ob-note">Already have a team invitation link? Open that link to join the right workspace.</p>
-          <div class="ob-cta"><a class="lm-btn lm-btn--primary ob-btn-ring" href="/app" id="managed-start" aria-describedby="managed-status">Open your workspace</a></div>
-          <p class="ob-note" id="managed-status" role="status" aria-live="polite">Live beta is open. Free workspaces are self-serve and hosted plans are available.</p>
-          <p class="ob-note">Need Enterprise or custom deployment? <button type="button" class="ob-linkbtn ob-scribble" data-choose="cloud">Contact us</button>.</p>
+          <div class="ob-choice-head"><h3 class="lm-title-2">Managed LogMem</h3><span class="lm-badge lm-badge--brand ob-oval ob-oval--teal">Recommended</span></div>
+          <p class="ob-note ob-note--muted">Hosted for solo developers and teams. Ready in under two minutes.</p>
+          <ol class="ob-list ob-list--arrows"><li><strong>1. Sign in</strong> with your email to create a free workspace.</li><li><strong>2. Name a space</strong> so your agents stay scoped to one project.</li><li><strong>3. Connect an AI tool</strong> (Claude Code, Codex, Cursor, or ChatGPT) and log your first entry.</li></ol>
+          <div class="ob-cta"><a class="lm-btn lm-btn--primary ob-btn-ring" href="/app" id="managed-start" aria-describedby="managed-status">Start free workspace →</a></div>
+          <p class="ob-note" id="managed-status" role="status" aria-live="polite">Free tier includes 1,000 entries/month. <button type="button" class="ob-linkbtn ob-scribble" data-choose="cloud">Need Enterprise?</button></p>
         </div>
         <div class="lm-panel ob-choice ob-sketch ob-sketch--amber">
-          <div class="ob-choice-head"><h3 class="lm-title-2">Bring your own Redis</h3><span class="lm-badge ob-oval ob-oval--amber">Advanced</span></div>
-          <p class="ob-note ob-note--muted">For developers who manage their own storage and agent configuration.</p>
-          <ul class="ob-list ob-list--stars"><li>Works with Upstash, a TLS Redis, or an HTTPS REST bridge.</li><li>Name your space and run a read-only connection test.</li><li>Get ready-to-paste config for Claude, Cursor, Codex and more.</li></ul>
-          <div class="ob-cta"><button type="button" class="lm-btn lm-btn--secondary ob-btn-ring ob-btn-ring--white" data-choose="byo">Set up my own Redis</button></div>
+          <div class="ob-choice-head"><h3 class="lm-title-2">Self-host / BYO Redis</h3><span class="lm-badge ob-oval ob-oval--amber">Advanced</span></div>
+          <p class="ob-note ob-note--muted">Run LogMem against your own Upstash, TLS Redis, or HTTPS REST bridge.</p>
+          <ul class="ob-list ob-list--stars"><li>Name your space and run a read-only connection check.</li><li>Generate copy-ready MCP config for Claude, Cursor, and Codex.</li><li>Keep 100% of history on your own infrastructure.</li></ul>
+          <div class="ob-cta"><button type="button" class="lm-btn lm-btn--secondary ob-btn-ring ob-btn-ring--white" data-choose="byo">Configure my own Redis</button></div>
         </div>
       </div>
     </section>
@@ -248,5 +247,5 @@
     </section>
   </main>
 </div>
-</body>
+<footer id="lm-meadow-footer" class="mrf-root"></footer></body>
 </html>
