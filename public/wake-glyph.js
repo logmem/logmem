@@ -34,7 +34,8 @@
     var pointer = { x: -1, y: -1, t: 0, has: false };
 
     function getInk() {
-      return document.documentElement.classList.contains("dark") ? "#5eead4" : "#0f6e68";
+      var r = document.documentElement;
+      return r.dataset.theme === "dark" || r.classList.contains("dark") ? "#5eead4" : "#0f6e68";
     }
     var fg = getInk();
 
@@ -168,7 +169,7 @@
       new MutationObserver(function () {
         fg = getInk();
         draw();
-      }).observe(document.documentElement, { attributes: true, attributeFilter: ["class"] });
+      }).observe(document.documentElement, { attributes: true, attributeFilter: ["class", "data-theme", "data-app-theme"] });
     }
   }
 
