@@ -257,6 +257,7 @@
               b.classList.toggle("lm-btn--primary", on);
               b.classList.toggle("lm-btn--secondary", !on);
             });
+            window.dispatchEvent(new CustomEvent("lm-billing", { detail: { interval: iv } }));
             Object.keys(prices[iv]).forEach(function (plan) {
               document.querySelectorAll('[data-plan-price="' + plan + '"]').forEach(function (el) {
                 el.textContent = prices[iv][plan];
@@ -266,6 +267,11 @@
               });
             });
           });
+        });
+        window.addEventListener("lm-billing", function (e) {
+          if (!e.detail || e.detail.from !== "preview") return;
+          var b = document.querySelector('[data-interval-btn="' + e.detail.interval + '"]');
+          if (b) b.click();
         });
       })();
     </script>

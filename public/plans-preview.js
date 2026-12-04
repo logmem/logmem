@@ -19,7 +19,7 @@ export const PREVIEW_PLANS = Object.freeze([
     name: 'Dev',
     tagline: 'For daily multi-agent handoffs',
     monthly: 19,
-    yearly: 15,
+    yearly: 16,
     popular: true,
     spaces: 1,
     agents: 5,
@@ -33,7 +33,7 @@ export const PREVIEW_PLANS = Object.freeze([
     name: 'Pro',
     tagline: 'For teams coordinating across projects',
     monthly: 49,
-    yearly: 39,
+    yearly: 41,
     spaces: 3,
     agents: 25,
     adds: '50,000 / mo',
@@ -58,7 +58,7 @@ export function renderPricingPreview(root) {
       '  <button type="button" class="pricing-pill is-active" data-bill="monthly" role="radio" aria-checked="true">Monthly</button>' +
       '  <button type="button" class="pricing-pill" data-bill="yearly" role="radio" aria-checked="false">Yearly</button>' +
       '</div>' +
-      '<span class="pricing-save-badge">Save 20%</span>';
+      '<span class="pricing-save-badge">Save ~17%</span>';
     root.parentNode.insertBefore(toggleBar, root);
   }
 
@@ -128,7 +128,7 @@ export function renderPricingPreview(root) {
           'lm-btn ' +
           (isSel ? 'lm-btn--primary dark' : 'lm-btn--secondary') +
           ' small plan-cta-btn';
-        a.href = p.monthly > 0 ? `${p.href}&interval=${billing}` : p.href;
+        a.href = p.monthly > 0 ? `${p.href}&interval=${billing === 'yearly' ? 'annual' : 'monthly'}` : p.href;
         a.textContent = p.cta + ' →';
 
         card.addEventListener('click', (e) => {
@@ -153,18 +153,23 @@ export function renderPricingPreview(root) {
     );
   }
 
-  pills.forEach((btn) => {
-    btn.addEventListener('click', () => {
-      const next = btn.dataset.bill;
-      if (!next || next === billing) return;
-      billing = next;
-      pills.forEach((b) => {
-        const on = b.dataset.bill === billing;
-        b.classList.toggle('is-active', on);
-        b.setAttribute('aria-checked', on ? 'true' : 'false');
-      });
-      draw();
+  function setBilling(next, announce) {
+    if (!next || next === billing) return;
+    billing = next;
+    pills.forEach((b) => {
+      const on = b.dataset.bill === billing;
+      b.classList.toggle('is-active', on);
+      b.setAttribute('aria-checked', on ? 'true' : 'false');
     });
+    draw();
+    if (announce) {
+      window.dispatchEvent(new CustomEvent('lm-billing', { detail: { interval: billing === 'yearly' ? 'annual' : 'monthly', from: 'preview' } }));
+    }
+  }
+  pills.forEach((btn) => btn.addEventListener('click', () => setBilling(btn.dataset.bill, true)));
+  window.addEventListener('lm-billing', (e) => {
+    if (e.detail && e.detail.from === 'preview') return;
+    setBilling(e.detail && e.detail.interval === 'annual' ? 'yearly' : 'monthly', false);
   });
 
   draw();
