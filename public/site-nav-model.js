@@ -15,6 +15,7 @@ export const MENU = [
   { id: 'pricing', label: 'Pricing', href: '/pricing' },
   { id: 'signin', label: 'Sign in', href: '/app' },
 ];
-export const CTA = { label: 'Open your workspace', href: '/onboarding' };
+export const CTA = { label: 'Get early access', href: '/#early-access' };
+export const SECONDARY_CTA = { label: 'Self-host free', href: '/start' };
 /** A sub list longer than this opens in two columns on a wide screen. */
 export const WIDE_AFTER = 6;

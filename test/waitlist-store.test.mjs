@@ -68,7 +68,7 @@ test("cleanAttribution: cuts and cleans HTML, long and non-ASCII values, never t
 
 test("saveSignup: a new row has no TTL and no exp; the index and the stream each grow by one", async () => {
   const redis = oauthRedis();
-  const r = await saveSignup(redis, { email: "a@example.com", agents: 3, plan: "pro", attribution: { utm_source: "hn" }, now: 5000 });
+  const r = await saveSignup(redis, { email: "a@example.com", agents: 3, plan: "pro", audience: "agent_fleet", attribution: { utm_source: "hn" }, now: 5000 });
   assert.deepEqual(r, { created: true });
   const key = KEYS.waitlistEntry(emailKey("a@example.com"));
   assert.equal(await redis("TTL", key), -1, "no expiry");
@@ -79,6 +79,7 @@ test("saveSignup: a new row has no TTL and no exp; the index and the stream each
     hash: emailKey("a@example.com"),
     agents: 3,
     plan: "pro",
+    audience: "agent_fleet",
     ts: 5000,
     last_ts: 5000,
     count: 1,
@@ -89,12 +90,12 @@ test("saveSignup: a new row has no TTL and no exp; the index and the stream each
   assert.deepEqual(set.slice(3), ["NX"], "the first write is SET NX with no EX");
   assert.equal(await streamLen(redis), 1);
   const [[, fields]] = await redis("XRANGE", KEYS.waitlistLog, "-", "+");
-  assert.deepEqual(fields, ["hash", emailKey("a@example.com"), "email", "a@example.com", "plan", "pro", "src", "hn", "ts", "5000"]);
+  assert.deepEqual(fields, ["hash", emailKey("a@example.com"), "email", "a@example.com", "plan", "pro", "audience", "agent_fleet", "src", "hn", "ts", "5000"]);
 
   await saveSignup(redis, { email: "b@example.com", agents: null, plan: null, attribution: null, now: 6000 });
   assert.equal(await streamLen(redis), 2, "stream grows by one per call");
   const [, [, second]] = await redis("XRANGE", KEYS.waitlistLog, "-", "+");
-  assert.deepEqual(second.slice(4, 8), ["plan", "", "src", ""], "missing plan and source are empty strings");
+  assert.deepEqual(second.slice(4, 10), ["plan", "", "audience", "", "src", ""], "missing plan, audience, and source are empty strings");
 });
 
 test("saveSignup: a repeat keeps the first ts and attribution, updates plan and agents, counts, and is not a second row", async () => {
@@ -107,6 +108,7 @@ test("saveSignup: a repeat keeps the first ts and attribution, updates plan and 
   assert.equal(stored.last_ts, 9000);
   assert.equal(stored.count, 2);
   assert.equal(stored.plan, "team");
+  assert.equal(stored.audience, null);
   assert.equal(stored.agents, 9);
   assert.equal(stored.attribution.utm_source, "first", "first attribution kept");
   assert.equal(redis.data.get(KEYS.waitlistIndex).value.size, 1, "one row per email");
@@ -219,6 +221,26 @@ test("waitlist handler: attribution is stored cleaned; Blob throwing still answe
 
   const junk = await call(h, { method: "POST", body: { email: "y@example.com", attribution: "not an object" }, headers: { "x-forwarded-for": "203.0.113.5" } });
   assert.equal(junk.status, 200, "bad attribution is never a reason to refuse");
+});
+
+test("waitlist handler: stores only one of the three early-access audience chips", async () => {
+  const redis = oauthRedis();
+  const h = waitlistHandler({ redis: () => redis, log: quiet, blobPut: null });
+  const valid = await call(h, {
+    method: "POST",
+    body: { email: "agency@example.com", audience: "agency_clients", agents: 6 },
+    headers: { "x-forwarded-for": "203.0.113.16" },
+  });
+  assert.equal(valid.status, 200);
+  assert.equal(row(redis, "agency@example.com").audience, "agency_clients");
+
+  const invalid = await call(h, {
+    method: "POST",
+    body: { email: "other@example.com", audience: "freeform text" },
+    headers: { "x-forwarded-for": "203.0.113.17" },
+  });
+  assert.equal(invalid.status, 200);
+  assert.equal(row(redis, "other@example.com").audience, null);
 });
 
 test("waitlist handler: 30 per IP per minute, then 429", async () => {

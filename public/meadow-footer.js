@@ -213,7 +213,8 @@
       "  </h2>" +
       '  <p class="mrf-sub mrf-r" style="--d:950">Shared memory and clean handoffs across Claude Code, Cursor, Codex, Gemini, and ChatGPT.</p>' +
       '  <div class="mrf-cta-wrap mrf-r" style="--d:1100">' +
-      '    <a class="mrf-cta" href="/onboarding"><span>Open your workspace</span><span class="mrf-cta-arrow"><svg viewBox="0 0 16 16" width="12" height="12" aria-hidden="true"><path d="M4.5 11.5l7-7M5.5 4.5h6v6" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></span></a>' +
+      '    <a class="mrf-cta" href="/#early-access"><span>Get early access</span><span class="mrf-cta-arrow"><svg viewBox="0 0 16 16" width="12" height="12" aria-hidden="true"><path d="M4.5 11.5l7-7M5.5 4.5h6v6" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></span></a>' +
+      '    <a class="mrf-cta mrf-cta-secondary" href="/start"><span>Self-host free</span><span class="mrf-cta-arrow"><svg viewBox="0 0 16 16" width="12" height="12" aria-hidden="true"><path d="M4.5 11.5h7M8 4.5v7" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></span></a>' +
       "  </div>" +
       "</div>" +
       '<div class="mrf-body">' +
@@ -235,8 +236,8 @@
       "      </div>" +
       '      <nav class="mrf-cols" style="--mrf-n:3" aria-label="Footer">' +
       '        <div class="mrf-col"><h3 class="mrf-r" style="--d:1120">Platform</h3><ul><li class="mrf-r" style="--d:1180"><a class="mrf-link" href="#network">How it works</a></li><li class="mrf-r" style="--d:1230"><a class="mrf-link" href="#privacy">Your control</a></li><li class="mrf-r" style="--d:1280"><a class="mrf-link" href="/agents">Agent setup</a></li><li class="mrf-r" style="--d:1330"><a class="mrf-link" href="/pricing">Pricing</a></li></ul></div>' +
-      '        <div class="mrf-col"><h3 class="mrf-r" style="--d:1200">Compare</h3><ul><li class="mrf-r" style="--d:1260"><a class="mrf-link" href="/how-to">How to use</a></li><li class="mrf-r" style="--d:1310"><a class="mrf-link" href="/vs/koalafix">vs KoalaFix</a></li><li class="mrf-r" style="--d:1360"><a class="mrf-link" href="/vs/mem0">vs Mem0</a></li><li class="mrf-r" style="--d:1410"><a class="mrf-link" href="/changelog">Changelog</a></li></ul></div>' +
-      '        <div class="mrf-col"><h3 class="mrf-r" style="--d:1280">Connect</h3><ul><li class="mrf-r" style="--d:1340"><a class="mrf-link" href="/app">Open workspace</a></li><li class="mrf-r" style="--d:1390"><a class="mrf-link" href="/connect">Get the setup prompt</a></li><li class="mrf-r" style="--d:1440"><a class="mrf-link" href="/onboarding">3-step setup</a></li></ul></div>' +
+      '        <div class="mrf-col"><h3 class="mrf-r" style="--d:1200">Compare</h3><ul><li class="mrf-r" style="--d:1260"><a class="mrf-link" href="/how-to">How to use</a></li><li class="mrf-r" style="--d:1310"><a class="mrf-link" href="/skills">Skills</a></li><li class="mrf-r" style="--d:1360"><a class="mrf-link" href="/vs/koalafix">vs KoalaFix</a></li><li class="mrf-r" style="--d:1410"><a class="mrf-link" href="/vs/mem0">vs Mem0</a></li><li class="mrf-r" style="--d:1460"><a class="mrf-link" href="/changelog">Changelog</a></li></ul></div>' +
+      '        <div class="mrf-col"><h3 class="mrf-r" style="--d:1280">Connect</h3><ul><li class="mrf-r" style="--d:1340"><a class="mrf-link" href="/app">Sign in</a></li><li class="mrf-r" style="--d:1390"><a class="mrf-link" href="/connect">Get the setup prompt</a></li><li class="mrf-r" style="--d:1440"><a class="mrf-link" href="/start">Self-host setup</a></li></ul></div>' +
       "      </nav>" +
       "    </div>" +
       '    <div class="mrf-spacer"></div>' +

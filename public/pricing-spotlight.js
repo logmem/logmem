@@ -10,8 +10,8 @@
       price: '$0',
       cadence: 'free forever',
       desc: 'For trying LogMem with 1 private space and 2 connected AI tools.',
-      cta: 'Start Free →',
-      href: '/onboarding',
+      cta: 'Get early access →',
+      href: '/#early-access',
       features: ['1 hosted space', 'Up to 2 agents', '1,000 entries / month', '100 recalls / month', '7 days history']
     },
     dev: {

@@ -438,7 +438,7 @@ footer.mrf-root > .mrf-body {
   transition-delay: calc(var(--d, 0) * 1ms);
 }
 .mrf-in .mrf-r { opacity: 1; transform: none; filter: blur(0); }
-.mrf-cta-wrap { margin-top: 22px; }
+.mrf-cta-wrap { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 22px; }
 .mrf-cta {
   display: inline-flex;
   align-items: center;
@@ -455,6 +455,8 @@ footer.mrf-root > .mrf-body {
   transition: background 0.25s ease, transform 0.25s ease;
 }
 .mrf-cta:hover { background: #0f6e68; transform: translateY(-2px); }
+.mrf-cta-secondary { background: var(--surface); color: var(--text); border: 1px solid var(--border); box-shadow: none; }
+.mrf-cta-secondary .mrf-cta-arrow { background: var(--surface-sunken); color: var(--text); }
 .mrf-cta-arrow {
   display: grid;
   place-items: center;

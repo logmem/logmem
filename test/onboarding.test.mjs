@@ -269,7 +269,7 @@ test("waitlist: email shape, hashing by lowercased email, idempotent, only {ok:t
   const first = JSON.parse(redis.data.get(entryKey).value);
   assert.deepEqual(
     { ...first, attribution: undefined },
-    { email: "mikey@example.com", hash: field, agents: 4, plan: "pro", ts: 1000, last_ts: 1000, count: 1, attribution: undefined },
+    { email: "mikey@example.com", hash: field, agents: 4, plan: "pro", audience: null, ts: 1000, last_ts: 1000, count: 1, attribution: undefined },
   );
   assert.equal(redis.ttls.has(entryKey), false, "no expiry on the entry");
   assert.equal(redis.data.get(KEYS.waitlistIndex).value.get(field), 1, "index score is the first signup second");

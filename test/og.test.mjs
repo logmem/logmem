@@ -32,7 +32,7 @@ test("og: launch assets match the design bytes", () => {
 
 for (const [file, path, image, alt] of [
   ["index.html", "/", LAUNCH_IMAGE, LAUNCH_ALT],
-  ["onboarding.html", "/onboarding", LIVE_IMAGE, "LogMem: a shared log where Claude, Cursor and Claude Code hand work to each other, and an agent waits for a person before a merge."],
+  ["start.html", "/start", LIVE_IMAGE, "LogMem: a shared log where Claude, Cursor and Claude Code hand work to each other, and an agent waits for a person before a merge."],
 ]) {
   test(`og: ${file} has Open Graph and Twitter tags with an absolute image URL`, () => {
     const html = page(file);
@@ -72,7 +72,8 @@ test("seo: robots.txt and sitemap.xml cover public routes and exclude internal p
   const sitemap = page("sitemap.xml");
   assert.match(sitemap, /^<\?xml version="1\.0" encoding="UTF-8"\?>/);
   assert.match(sitemap, /<loc>https:\/\/logmem\.si\/<\/loc>/);
-  assert.match(sitemap, /<loc>https:\/\/logmem\.si\/onboarding<\/loc>/);
+  assert.match(sitemap, /<loc>https:\/\/logmem\.si\/start<\/loc>/);
+  assert.doesNotMatch(sitemap, /<loc>https:\/\/logmem\.si\/onboarding<\/loc>/);
   assert.doesNotMatch(sitemap, /\/app\b|\/scorecard\b|\/api\b/);
 
   for (const internal of ["app.html", "scorecard.html"]) {

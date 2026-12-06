@@ -11,8 +11,8 @@ export const PREVIEW_PLANS = Object.freeze([
     agents: 2,
     adds: '1,000 / mo',
     recalls: '100 / mo',
-    cta: 'Start Free',
-    href: '/app',
+    cta: 'Get early access',
+    href: '/#early-access',
   },
   {
     id: 'dev',
