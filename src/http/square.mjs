@@ -104,10 +104,22 @@ export async function createSquareCheckoutLink(
   const cleanOrigin = String(origin || "https://logmem.si").replace(/\/+$/, "");
   const redirectUrl = `${cleanOrigin}/app?billing=success&plan=${encodeURIComponent(cleanPlan)}`;
   const paymentNote = `logmem:${w.id}:${cleanPlan}:${cleanInterval}`;
+  const planDef = planFor(cleanPlan);
+  const priceUsd = cleanInterval === "annual" ? planDef.price_usd_year : planDef.price_usd_month;
+  if (!Number.isFinite(priceUsd) || priceUsd <= 0) {
+    throw squareError("square_plan_unpriced", 503, `No ${cleanInterval} price for plan ${cleanPlan}`);
+  }
 
+  // Square requires exactly one of quick_pay or order; location_id lives inside quick_pay.
+  // The quick_pay price must equal the first-phase price of the subscription plan variation.
   const payload = {
     idempotency_key: idempotencyKey || crypto.randomUUID(),
-    description: `LogMem ${planFor(cleanPlan).name || cleanPlan} (${cleanInterval})`,
+    description: `LogMem ${planDef.name || cleanPlan} (${cleanInterval})`,
+    quick_pay: {
+      name: `LogMem ${planDef.name || cleanPlan} (${cleanInterval})`,
+      price_money: { amount: Math.round(priceUsd * 100), currency: "USD" },
+      location_id: locationId,
+    },
     checkout_options: {
       redirect_url: redirectUrl,
       ask_for_shipping_address: false,
@@ -124,7 +136,7 @@ export async function createSquareCheckoutLink(
       "Content-Type": "application/json",
       "Square-Version": "2024-11-20",
     },
-    body: JSON.stringify({ ...payload, location_id: locationId }),
+    body: JSON.stringify(payload),
   });
 
   if (!resp.ok) {
@@ -159,9 +171,10 @@ export async function createSquareCheckoutLink(
 
 function mapSquareStatus(type, objStatus) {
   const s = String(objStatus || "").toUpperCase();
-  if (type === "invoice.payment_failed" || s === "PAST_DUE" || s === "UNPAID") return "past_due";
+  if (type === "invoice.scheduled_charge_failed" || s === "PAST_DUE" || s === "UNPAID") return "past_due";
   if (s === "CANCELED" || s === "DEACTIVATED") return "canceled";
   if (s === "ACTIVE" || type === "invoice.payment_made" || type === "subscription.created") return "active";
+  if (type.startsWith("payment.") && s === "COMPLETED") return "active";
   return null;
 }
 
@@ -182,9 +195,16 @@ export async function applySquareWebhookEvent(event, deps = {}) {
     return { ok: true, duplicate: true, eventId, type };
   }
 
-  const obj = event?.data?.object?.subscription || event?.data?.object?.invoice || event?.data?.object || {};
-  const subId = String(obj.id || obj.subscription_id || "").trim() || null;
+  const wrapped = event?.data?.object || {};
+  const isPayment = Boolean(wrapped.payment);
+  const obj = wrapped.subscription || wrapped.invoice || wrapped.payment || wrapped;
+  // Only a subscription or an invoice names a subscription; a payment id is not one.
+  const subId = String(
+    (wrapped.subscription ? obj.id : obj.subscription_id) || "",
+  ).trim() || null;
   const custId = String(obj.customer_id || obj.primary_recipient?.customer_id || "").trim() || null;
+  // Square copies the payment link's payment_note onto the resulting Payment.note.
+  // Subscriptions and invoices do not carry it, so the first binding comes from the payment.
   const noteMeta = parsePaymentNote(obj.note || obj.payment_note || obj.description || "");
 
   let meta = noteMeta;
@@ -209,8 +229,34 @@ export async function applySquareWebhookEvent(event, deps = {}) {
     }
   }
 
+  if (!meta && custId) {
+    const rawCust = await redis("GET", `lm:square:cust:${custId}`);
+    if (rawCust) {
+      try {
+        meta = JSON.parse(rawCust);
+      } catch {
+        meta = null;
+      }
+    }
+  }
+
   if (!meta?.workspaceId) {
     return { ok: true, ignored: true, reason: "no_workspace_binding", eventId, type };
+  }
+
+  // Remember the buyer so the subscription.created and invoice events that follow the
+  // checkout payment can find the workspace by customer_id.
+  if (custId) {
+    await redis(
+      "SET",
+      `lm:square:cust:${custId}`,
+      JSON.stringify({ workspaceId: meta.workspaceId, plan: meta.plan, interval: meta.interval || "monthly" }),
+    );
+  }
+
+  // A payment only changes the plan once it has completed.
+  if (isPayment && String(obj.status || "").toUpperCase() !== "COMPLETED") {
+    return { ok: true, ignored: true, reason: "payment_not_completed", eventId, type, workspaceId: meta.workspaceId };
   }
 
   const { w } = await readWorkspace(redis, meta.workspaceId);
