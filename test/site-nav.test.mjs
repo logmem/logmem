@@ -1,12 +1,12 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync, existsSync, readdirSync } from "node:fs";
-import { MENU, CTA, WIDE_AFTER } from "../public/site-nav-model.js";
+import { MENU, CTA, SECONDARY_CTA, WIDE_AFTER } from "../public/site-nav-model.js";
 import { AGENT_CLIENTS } from "../public/app/agent-clients.js";
 
 const read = p => readFileSync(new URL("../" + p, import.meta.url), "utf8");
-const HEADER_PAGES = ["index", "docs", "scorecard", "connect", "how-to", "privacy", "pricing", "terms", "agents", "skills", "onboarding", ...Object.keys(AGENT_CLIENTS).map(id => "agents/" + id)];
-const links = [...MENU.flatMap(i => [i, ...(i.sub || [])]), CTA];
+const HEADER_PAGES = ["index", "docs", "scorecard", "connect", "how-to", "privacy", "pricing", "terms", "agents", "skills", "onboarding", "start", ...Object.keys(AGENT_CLIENTS).map(id => "agents/" + id)];
+const links = [...MENU.flatMap(i => [i, ...(i.sub || [])]), CTA, SECONDARY_CTA];
 
 function resolves(href) {
   const path = href.split("#")[0] || "/";
@@ -69,20 +69,31 @@ test("look: one shared file owns the accent colours, canvas and shadow, and ever
   }
 });
 
-test("site menu: Open your workspace CTAs on index.html point to /onboarding, and How to use and Skills live in the footer", () => {
+test("site menu: homepage offers early access and self-hosting, and How to use and Skills live in the footer", () => {
   const index = read("public/index.html");
-  const workspaceLinks = [...index.matchAll(/<a\b([^>]*)>([\s\S]*?)<\/a\s*>/g)]
-    .filter(m => /Open your workspace/.test(m[2]))
+  const links = [...index.matchAll(/<a\b([^>]*)>([\s\S]*?)<\/a\s*>/g)];
+  const earlyAccessLinks = links
+    .filter(m => /Get early access/.test(m[2]))
     .map(m => m[1].match(/\bhref="([^"]+)"/)?.[1]);
-  assert.ok(workspaceLinks.length >= 3, "expected at least 3 Open your workspace links on index.html");
-  for (const href of workspaceLinks) {
-    assert.equal(href, "/onboarding", `expected /onboarding for CTA link, got ${href}`);
-  }
+  const selfHostLinks = links
+    .filter(m => /Self-host free/.test(m[2]))
+    .map(m => m[1].match(/\bhref="([^"]+)"/)?.[1]);
+  assert.ok(earlyAccessLinks.length >= 2, "expected early-access links in the header and hero");
+  assert.ok(earlyAccessLinks.every(href => href === "/#early-access"));
+  assert.ok(selfHostLinks.length >= 2, "expected self-host links in the header and hero");
+  assert.ok(selfHostLinks.every(href => href === "/start"));
+  assert.doesNotMatch(index, /Open your workspace|href="\/onboarding"/);
+  assert.match(index, /id="early-access-form"/);
   const menuIds = new Set(MENU.map(i => i.id));
   assert.equal(menuIds.has("howto"), false, "howto should not be in top nav MENU");
   assert.equal(menuIds.has("skills"), false, "skills should not be in top nav MENU");
-  const footer = [...index.matchAll(/<footer>([\s\S]*?)<\/footer>/g)].at(-1);
-  assert.ok(footer, "index.html should contain a page footer");
-  assert.match(footer[1], /href="\/how-to"/, "footer should link to /how-to");
-  assert.match(footer[1], /href="\/skills"/, "footer should link to /skills");
+  assert.match(index, /<footer id="lm-meadow-footer" class="mrf-root"><\/footer>/);
+  const footerJs = read("public/meadow-footer.js");
+  assert.match(footerJs, /href="\/how-to"/, "footer should link to /how-to");
+  assert.match(footerJs, /href="\/skills"/, "footer should link to /skills");
+  assert.match(footerJs, /href="\/#early-access"/);
+  assert.match(footerJs, /href="\/start"/);
+  const redirects = JSON.parse(read("vercel.json")).redirects;
+  assert.ok(redirects.some(r => r.source === "/onboarding" && r.destination === "/start" && r.permanent));
+  assert.ok(redirects.some(r => r.source === "/onboarding.html" && r.destination === "/start" && r.permanent));
 });

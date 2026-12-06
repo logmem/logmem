@@ -91,15 +91,21 @@ test('/connect includes an explicit logmem_connection done-check on every client
 test('/connect live beta wording reflects open self-serve hosted plans and self-host path', async () => {
   const html = await read('public/connect.html');
   assert.match(html, /Live beta is open\./);
+  assert.match(html, /Request hosted early access through the/);
+  assert.match(html, /href="\/#early-access"/);
   assert.match(html, /self-host on your own Redis/i);
+  assert.match(html, /href="\/start"/);
+  assert.match(html, /Sign in if you have an invite/);
   assert.match(html, /Self-host \(open source\)/);
   assert.match(html, /@logmem\/mcp/);
-  assert.match(html, /Hosted \(live beta\)/);
+  assert.match(html, /Hosted beta:/);
 });
 
 test('the homepage says the same thing about live beta and the order', async () => {
   const html = await read('public/index.html');
-  assert.match(html, /Live beta: open your Free workspace now or upgrade to a hosted plan\./);
+  assert.match(html, /Live beta is open\. Request hosted early access or self-host with your own Redis\./);
+  assert.match(html, /Get early access/);
+  assert.match(html, /Self-host free/);
   assert.doesNotMatch(html, /November 16|Nov\.? 16/);
   assert.match(html, /paste the prompt into your AI\. It gets the skills and connects/);
 });

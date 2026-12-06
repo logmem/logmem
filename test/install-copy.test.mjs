@@ -30,7 +30,7 @@ test("public pages install LogMem from npm @logmem/mcp", () => {
   const onboarding = readPublic("onboarding.html");
   assert.match(
     onboarding,
-    /<div class="lm-alert lm-alert--info"><i class="lm-i" data-i="info" aria-hidden="true"><\/i><div>This command installs LogMem from npm \(<code class="mono">npx @logmem\/mcp<\/code>\)\. It needs Node\.js 22 or newer\. In the real flow your space token appears here in place of <code class="mono">&lt;space token&gt;<\/code>\.<\/div><\/div>/,
+    /<div class="lm-alert lm-alert--info"><i class="lm-i" data-i="info" aria-hidden="true"><\/i><div>This snippet installs <code class="mono">@logmem\/mcp<\/code> with Node\.js 22 or newer\. Replace the Redis placeholder in your client’s own config after the read-only test\. This page does not save your URI or token\.<\/div><\/div>/,
   );
 
   const snippets = readPublic("onboarding.js");

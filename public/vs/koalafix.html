@@ -52,9 +52,12 @@
 <meta name="twitter:title" content="LogMem vs KoalaFix — Multi-Agent Shared Memory">
 <meta name="twitter:description" content="Compare LogMem and KoalaFix for multi-agent shared memory, handoffs, and human approval gates.">
 <meta name="twitter:image" content="https://logmem.si/og/logmem-launch-og.png">
-  </head>
-  <body>
-    <header class="nav" data-site-nav data-current=""><a href="/" class="wordmark" aria-label="LogMem home"><img class="brand-lockup logo-l" src="/ds/logos/logmem-lockup.svg" alt="LogMem" width="145" height="32"><img class="brand-lockup logo-d" src="/ds/logos/logmem-lockup-reversed.svg" alt="" width="145" height="32"></a><nav aria-label="Main"><a href="/#network">How it works</a><a href="/#privacy">Your control</a><a href="/agents">Agent setup</a><a href="/pricing">Pricing</a></nav><a class="lm-btn lm-btn--primary dark small" href="/onboarding">Open your workspace <span aria-hidden="true">↗</span></a></header>
+  <link rel="stylesheet" href="/page-template.css">
+<script src="/wake-glyph.js" defer></script>
+<script src="/meadow-footer.js" defer></script>
+</head>
+  <body class="lm-themed"><canvas id="lm-wake-glyph" aria-hidden="true" style="position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:0;opacity:0.16"></canvas>
+    <header class="nav" data-site-nav data-current=""><a href="/" class="wordmark" aria-label="LogMem home"><img class="brand-lockup logo-l" src="/ds/logos/logmem-lockup.svg" alt="LogMem" width="145" height="32"><img class="brand-lockup logo-d" src="/ds/logos/logmem-lockup-reversed.svg" alt="" width="145" height="32"></a><nav aria-label="Main"><a href="/#network">How it works</a><a href="/#privacy">Your control</a><a href="/agents">Agent setup</a><a href="/pricing">Pricing</a><a href="/app">Sign in</a></nav><a class="lm-btn lm-btn--primary dark small" href="/#early-access">Get early access</a><a class="lm-btn lm-btn--secondary dark small" href="/start">Self-host free</a></header>
     <main class="page-main" id="main">
       <div class="page-wrap">
         <section class="page-hero">
@@ -77,20 +80,10 @@
           <h2>When to choose LogMem</h2>
           <p>Choose LogMem if you already jump between multiple AI tools across a day and want one persistent space where every agent shares context, hands off jobs, and checks with you before acting.</p>
 
-          <p><a class="lm-btn lm-btn--primary" href="/app">Open your workspace <span aria-hidden="true">→</span></a> <a class="lm-btn lm-btn--secondary" href="/pricing">See pricing</a></p>
+          <p><a class="lm-btn lm-btn--primary" href="/#early-access">Get early access <span aria-hidden="true">→</span></a> <a class="lm-btn lm-btn--secondary" href="/start">Self-host free</a></p>
         </div>
       </div>
     </main>
-    <footer class="page-footer">
-      <span>Built in Charlotte, NC · Mad EZ Media and Technology Partners LLC</span>
-      <nav aria-label="Footer">
-        <a href="/connect">Connect</a>
-        <a href="/pricing">Pricing</a>
-        <a href="/vs/mem0">vs Mem0</a>
-        <a href="/changelog">Changelog</a>
-        <a href="/privacy">Privacy</a>
-        <a href="/terms">Terms</a>
-      </nav>
-    </footer>
+    <footer id="lm-meadow-footer" class="mrf-root"></footer>
   </body>
 </html>

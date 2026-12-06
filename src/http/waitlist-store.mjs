@@ -111,11 +111,11 @@ function copyFailed(log, what) {
  * Store one sign-up. `email` must already be normalized. Returns
  * { created } where created is false for a repeat of a stored email.
  */
-export async function saveSignup(redis, { email, agents = null, plan = null, attribution = null, now = Date.now(), blobPut = null, blobTimeoutMs = BLOB_TIMEOUT_MS, log } = {}) {
+export async function saveSignup(redis, { email, agents = null, plan = null, audience = null, attribution = null, now = Date.now(), blobPut = null, blobTimeoutMs = BLOB_TIMEOUT_MS, log } = {}) {
   const hash = sha256(email);
   const key = KEYS.waitlistEntry(hash);
   const attr = cleanAttribution(attribution);
-  let row = { email, hash, agents, plan, ts: now, last_ts: now, count: 1, attribution: attr };
+  let row = { email, hash, agents, plan, audience, ts: now, last_ts: now, count: 1, attribution: attr };
   let created = (await redis("SET", key, JSON.stringify(row), "NX")) === "OK";
   if (!created) {
     const prev = parseRow(await redis("GET", key));
@@ -123,7 +123,7 @@ export async function saveSignup(redis, { email, agents = null, plan = null, att
       // A repeat. Old rows have no count: they stand for one earlier sign-up.
       const count = Number.isSafeInteger(prev.count) && prev.count >= 1 ? prev.count : 1;
       const firstAttr = prev.attribution && typeof prev.attribution === "object" ? prev.attribution : attr;
-      row = { email, hash, agents, plan, ts: Number.isFinite(prev.ts) ? prev.ts : now, last_ts: now, count: count + 1, attribution: firstAttr };
+      row = { email, hash, agents, plan, audience, ts: Number.isFinite(prev.ts) ? prev.ts : now, last_ts: now, count: count + 1, attribution: firstAttr };
     } else {
       // Gone since the NX, or not JSON: this sign-up becomes the row.
       created = true;
@@ -134,7 +134,7 @@ export async function saveSignup(redis, { email, agents = null, plan = null, att
   await redis("ZADD", KEYS.waitlistIndex, String(Math.floor(row.ts / 1000)), hash);
 
   try {
-    await redis("XADD", KEYS.waitlistLog, "*", "hash", hash, "email", email, "plan", plan ?? "", "src", attr.utm_source ?? "", "ts", String(now));
+    await redis("XADD", KEYS.waitlistLog, "*", "hash", hash, "email", email, "plan", plan ?? "", "audience", audience ?? "", "src", attr.utm_source ?? "", "ts", String(now));
   } catch {
     copyFailed(log, "stream");
   }
