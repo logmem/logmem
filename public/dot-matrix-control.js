@@ -23,7 +23,7 @@
       id: "choose-share",
       title: "Choose what you share",
       description:
-        "The setup prompt tells your agent to keep private information out of shared work unless you approve. Agents stop and ask today; server-side enforcement that blocks the action entirely is shipping before public launch.",
+        "The setup prompt tells your agent to keep private information out of shared work unless you approve. Prompt guidance cannot enforce an agent’s external actions.",
       color: "#0f6e68",
       chip: "Private field redacted before log",
       icons: ["/home-assets/agents/claude.png", "/home-assets/agents/chatgpt.svg"],
