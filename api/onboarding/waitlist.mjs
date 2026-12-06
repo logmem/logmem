@@ -27,6 +27,7 @@ export const config = { runtime: "nodejs", maxDuration: 10 };
 const ROUTE = "/api/onboarding/waitlist";
 export const MAX_BODY = 2048;
 export const PLANS = ["free", "dev", "pro", "team", "agency", "enterprise"];
+export const AUDIENCES = ["agent_fleet", "business_ai", "agency_clients"];
 // Kept for importers. The waitlist no longer has a cap or an expiry.
 export const WAITLIST_MAX = 10000;
 export const WAITLIST_TTL_S = 180 * 24 * 60 * 60;
@@ -91,6 +92,7 @@ export function createHandler({
         email,
         agents: cleanAgents(body.agents),
         plan: PLANS.includes(body.plan) ? body.plan : null,
+        audience: AUDIENCES.includes(body.audience) ? body.audience : null,
         attribution: body.attribution,
         now: now(),
         blobPut: blobPut === undefined ? envBlobPut() : blobPut,

@@ -85,8 +85,8 @@ test("search: sitemap pages have distinct descriptions", () => {
   }
 });
 
-test("search: onboarding has one persistent H1 and focusable H2 step headings", () => {
-  const html = read("onboarding.html");
+test("search: start has one persistent H1 and focusable H2 step headings", () => {
+  const html = read("start.html");
   assert.equal((html.match(/<h1\b/gi) || []).length, 1);
   assert.match(html, /<h1 class="lm-sr">Set up LogMem<\/h1>/);
   const steps = [...html.matchAll(/<section\b[^>]*data-step="([^"]+)"[^>]*>/g)].map(match => match[1]);
@@ -96,7 +96,7 @@ test("search: onboarding has one persistent H1 and focusable H2 step headings", 
   }
   assert.match(read("onboarding.css"), /\.ob-card \.ob-step-title\[tabindex="-1"\]:focus-visible/);
   assert.match(read("onboarding.js"), /h\.focus\(\{ preventScroll: true \}\)/);
-  assert.ok(html.includes('<link rel="canonical" href="https://logmem.si/onboarding">'));
+  assert.ok(html.includes('<link rel="canonical" href="https://logmem.si/start">'));
 });
 
 test("search: pricing headings never skip a level and mobile plan styles follow H2", () => {

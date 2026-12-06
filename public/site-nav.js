@@ -1,6 +1,6 @@
 // site-nav.js: builds the one site menu into header.nav[data-site-nav]. The static links in the page stay as the no-script fallback.
 // Desktop: links with a small button that opens each sub menu. Phone: a menu button that opens a panel with the same sub menus.
-import { MENU, CTA, WIDE_AFTER } from './site-nav-model.js';
+import { MENU, CTA, SECONDARY_CTA, WIDE_AFTER } from './site-nav-model.js';
 import { THEMES, readTheme, writeTheme } from './app/theme.js';
 
 const el = (tag, attrs = {}, kids = []) => {
@@ -41,13 +41,20 @@ function build(header) {
     }
     list.append(li);
   }
-  const ownCta = header.querySelector(':scope > .lm-btn');
-  const menuCta = ownCta ? el('a', { class: 'lm-btn lm-btn--primary nav-menu-cta', href: ownCta.getAttribute('href') || CTA.href }, [ownCta.textContent.replace('↗', '').trim() || CTA.label]) : null;
+  const ownCtas = [...header.querySelectorAll(':scope > .lm-btn')];
+  const fallbackCtas = [CTA, SECONDARY_CTA];
+  const menuCtas = ownCtas.map((ownCta, index) => {
+    const fallback = fallbackCtas[index] || CTA;
+    const secondary = ownCta.classList.contains('lm-btn--secondary');
+    const classes = ['lm-btn', secondary ? 'lm-btn--secondary' : 'lm-btn--primary', 'nav-menu-cta'];
+    if (secondary) classes.push('nav-menu-cta--secondary');
+    return el('a', { class: classes.join(' '), href: ownCta.getAttribute('href') || fallback.href }, [ownCta.textContent.replace('↗', '').trim() || fallback.label]);
+  });
   const extra = el('div', { id: 'nav-extra', class: 'nav-extra' });
   extra.append(themePicker());
-  const nav = el('nav', { id: 'site-menu', 'aria-label': 'Main' }, [list, ...(menuCta ? [menuCta] : []), extra]);
+  const nav = el('nav', { id: 'site-menu', 'aria-label': 'Main' }, [list, ...menuCtas, extra]);
   header.querySelector('nav')?.replaceWith(nav);
-  header.querySelector(':scope > .lm-btn')?.classList.add('nav-cta');
+  ownCtas.forEach(button => button.classList.add('nav-cta'));
   const toggle = el('button', { type: 'button', class: 'nav-toggle', 'aria-expanded': 'false', 'aria-controls': 'site-menu', 'aria-label': 'Menu' }, [el('span', { class: 'nav-bars', 'aria-hidden': 'true' })]);
   header.append(toggle);
 

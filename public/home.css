@@ -2039,35 +2039,124 @@ h2 > span {
 }
 .case-tabs {
   gap: 0;
+  border-top: 1px solid var(--border);
 }
 .case-tabs button {
-  padding: 15px 20px;
-  border-left: 2px solid var(--border);
+  position: relative;
+  padding: 18px 34px 18px 16px;
+  border-left: 0;
+  border-bottom: 1px solid var(--border);
+  border-radius: 12px;
+  background: transparent;
   color: var(--text-muted);
-  transition: all var(--duration-slow) var(--ease-carry);
+  text-align: left;
+  transition: color .22s ease, background .22s ease, transform .22s cubic-bezier(.22,1,.36,1), box-shadow .22s ease;
+}
+.case-tabs button::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 16px;
+  bottom: 16px;
+  width: 3px;
+  border-radius: 9999px;
+  background: var(--brand);
+  opacity: 0;
+  transform: scaleY(.4);
+  transition: opacity .22s ease, transform .25s cubic-bezier(.22,1,.36,1);
+}
+.case-tabs button::after {
+  content: "";
+  position: absolute;
+  right: 14px;
+  top: 24px;
+  width: 8px;
+  height: 8px;
+  border-right: 2px solid currentColor;
+  border-bottom: 2px solid currentColor;
+  transform: rotate(45deg);
+  transition: transform .22s cubic-bezier(.22,1,.36,1);
 }
 .case-tabs button b {
   font-family: var(--font-display);
   font-weight: 600;
-  font-size: 17px;
+  font-size: 19px;
 }
 .case-tabs button span {
-  font-size: 13px;
-  margin-top: 9px;
+  display: none;
+  font-size: 14.5px;
+  line-height: 1.55;
+  margin-top: 8px;
 }
 .case-tabs button[aria-selected="true"] {
-  border-color: var(--brand);
-  background: linear-gradient(90deg, var(--brand-subtle), transparent);
+  border-color: transparent;
+  background: linear-gradient(135deg, color-mix(in srgb, var(--brand) 7%, var(--surface)), var(--surface));
+  box-shadow: 0 10px 28px -14px rgba(15, 110, 104, .22), 0 0 0 1px color-mix(in srgb, var(--brand) 18%, var(--border));
+  color: var(--text);
+  transform: translateX(4px);
+}
+.case-tabs button[aria-selected="true"]::before {
+  opacity: 1;
+  transform: scaleY(1);
+}
+.case-tabs button[aria-selected="true"]::after {
+  transform: translateY(3px) rotate(-135deg);
   color: var(--brand);
 }
 .case-tabs button[aria-selected="true"] span {
+  display: block;
   color: var(--text-muted);
+  animation: lm-fade-slide .28s cubic-bezier(.22,1,.36,1);
 }
 .case-tabs button:hover {
-  background: var(--surface-sunken);
+  background: color-mix(in srgb, var(--surface-sunken) 70%, transparent);
+  color: var(--text);
+  transform: translateX(3px);
+}
+.use-cases {
+  position: relative;
+}
+.use-cases::before {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: 120px;
+  transform: translateX(-50%);
+  width: min(980px, 92vw);
+  height: 520px;
+  background: radial-gradient(ellipse at center, color-mix(in srgb, var(--brand) 9%, transparent) 0%, transparent 68%);
+  pointer-events: none;
+  z-index: 0;
+}
+.use-cases > * {
+  position: relative;
+  z-index: 1;
 }
 .use-cases .split {
-  align-items: center;
+  align-items: start;
+  gap: 48px;
+}
+.use-cases .phone-panel {
+  box-shadow: 0 24px 60px -24px rgba(15, 35, 32, .18), 0 0 0 1px color-mix(in srgb, var(--brand) 12%, var(--border));
+  transition: transform .3s cubic-bezier(.22,1,.36,1), box-shadow .3s ease;
+}
+.use-cases .phone-panel:hover {
+  transform: translateY(-3px);
+  box-shadow: 0 32px 72px -24px rgba(15, 110, 104, .22), 0 0 0 1px color-mix(in srgb, var(--brand) 22%, var(--border));
+}
+.dashboard-showcase {
+  border-radius: 22px;
+  box-shadow: 0 32px 80px -28px rgba(10, 30, 28, .25), 0 0 0 1px color-mix(in srgb, var(--brand) 14%, var(--border));
+  transform-origin: center top;
+  will-change: transform, opacity;
+  transition: box-shadow .35s ease;
+}
+.dashboard-showcase:hover {
+  box-shadow: 0 40px 96px -24px rgba(15, 110, 104, .28), 0 0 0 1px color-mix(in srgb, var(--brand) 28%, var(--border));
+}
+@keyframes lm-fade-slide {
+  from { opacity: 0; transform: translateY(4px); }
+  to { opacity: 1; transform: translateY(0); }
 }
 .phone-body {
   gap: 13px;
