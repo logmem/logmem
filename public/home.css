@@ -2735,8 +2735,7 @@ dialog {
   font-size: 14px;
 }
 @media (max-width: 780px) {
-  .testimonials-grid,
-  .pricing-preview-grid {
+  .testimonials-grid {
     grid-template-columns: 1fr;
   }
   .founder-card {
@@ -2784,6 +2783,18 @@ dialog {
   gap: 6px;
   font-size: 14px;
   color: var(--text-muted);
+}
+
+@media (max-width: 780px) {
+  .pricing-preview-grid {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 16px;
+    margin-top: 22px;
+  }
+  .preview-plan-card {
+    min-width: 0;
+    padding: 20px;
+  }
 }
 
 /* Mobile 375px audit fixes: hero clipping + >=44px tap targets */
