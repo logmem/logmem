@@ -24,9 +24,10 @@ export function createCustomerDashboard(deps={}) {return async(req,res)=>{
   if(!['GET','POST'].includes(req.method))return res.status(405).json({error:'method_not_allowed'});
   const u=requestUrl(req),b=req.method==='POST'?jsonBody(req):{},q=Object.fromEntries(u.searchParams);
   const path=u.pathname.startsWith('/api/inbox/')?'inbox':u.pathname.split('/').filter(Boolean).at(-1),op=q.op||({pulse:'pulse',needs:'needs',nudge:'nudge',unblock:'unblock',lane:'lane','confirm-done':'confirm_done','keep-open':'keep_open','create-job':'create_job'}[path]);
-  const manager=['connections','agent-keys'].includes(path);
+  const agentKeys=path==='agent-keys', connections=path==='connections', manager=agentKeys||connections;
   // Chat is a POST because it carries the conversation, but it only reads the space.
-  const action=manager?'manage-connections':path==='decide'?'approve':path==='chat'?'read':req.method==='GET'?'read':'write';
+  // Agent keys stay owner/admin. OAuth connections follow connect-agent, then each person only sees their own.
+  const action=agentKeys?'manage-connections':connections?'connect-agent':path==='decide'?'approve':path==='chat'?'read':req.method==='GET'?'read':'write';
   const v=await resolveViewer(req,{workspaceId:b.workspaceId||q.workspaceId,spaceId:b.spaceId||q.spaceId,action},deps);
   const env=deps.env||process.env,space=v.namespace,store=webStore(v.redis,space,{...env,LOGMEM_MIRROR_ACMI:''}),opts={by:v.person};
  if(v.person && await timed('dashboard.isSuspended',async()=>isSuspendedSafe(v.person, deps.redis||await import('./jail.mjs').then(m=>m.customerRedis(env))),{env}))throw new WorkspaceError('account_suspended',403);
@@ -40,7 +41,14 @@ export function createCustomerDashboard(deps={}) {return async(req,res)=>{
     if(q.trail){const blocker=await getBlocker(store,q.trail);if(!blocker||(blocker.to!==v.person&&blocker.by!==v.person))throw new WorkspaceError('not_found',404);return result({blocker});}
     return result({blockers:(await listBlockers(store)).filter(x=>x.to===v.person||x.by===v.person)});
    }
-   if(manager){const apps=await listManagedApps(v.workspace.tenantId).catch(()=>null);return result({keys:await listWorkspaceAgentKeys({userId:v.userId,workspaceId:v.workspaceId,spaceId:v.spaceId},{redis:deps.redis||await import('./jail.mjs').then(m=>m.customerRedis(env))}),apps:apps?apps.filter(a=>a.workspaceId===v.workspaceId&&a.spaceId===v.spaceId).map(a=>({fid:a.fid,app:a.client_name||'App',agent:a.agent,space:a.space,created_at:a.created_at})):[],oauthAvailable:apps!==null});}
+   if(manager){
+    const redis=deps.redis||await import('./jail.mjs').then(m=>m.customerRedis(env));
+    const ownOnly=!v.permissions.manage;
+    const keys=ownOnly?[]:await listWorkspaceAgentKeys({userId:v.userId,workspaceId:v.workspaceId,spaceId:v.spaceId},{redis});
+    const apps=await listManagedApps(v.workspace.tenantId).catch(()=>null);
+    const visible=apps?apps.filter(a=>a.workspaceId===v.workspaceId&&a.spaceId===v.spaceId&&(!ownOnly||a.issuedBy===v.userId)):[];
+    return result({keys,apps:apps?visible.map(a=>({fid:a.fid,app:a.client_name||'App',agent:a.agent,space:a.space,created_at:a.created_at})):[],oauthAvailable:apps!==null});
+   }
    throw new WorkspaceError('not_found',404);
   }
   const expected=manager?(path==='connections'?'connections':'agent-keys'):path==='decide'?'decide':(path==='tasks'||path==='blockers')?'blockers':path==='inbox'?'inbox':path==='chat'?'chat':'work';
@@ -48,7 +56,7 @@ export function createCustomerDashboard(deps={}) {return async(req,res)=>{
   if(manager) {
    const redis=deps.redis||await import('./jail.mjs').then(m=>m.customerRedis(env));
    const input={...b,userId:v.userId,workspaceId:v.workspaceId,spaceId:v.spaceId};
-   if(b.action==='disconnect'&&b.fid){const apps=await listManagedApps(v.workspace.tenantId);if(!apps.some(a=>a.fid===b.fid&&a.workspaceId===v.workspaceId&&a.spaceId===v.spaceId))throw new WorkspaceError('not_found',404);await v.revalidate();return result({disconnected:!!await revokeManagedApp(v.workspace.tenantId,b.fid)});}
+   if(b.action==='disconnect'&&b.fid){const apps=await listManagedApps(v.workspace.tenantId);const ownOnly=!v.permissions.manage;if(!apps.some(a=>a.fid===b.fid&&a.workspaceId===v.workspaceId&&a.spaceId===v.spaceId&&(!ownOnly||a.issuedBy===v.userId)))throw new WorkspaceError('not_found',404);await v.revalidate();return result({disconnected:!!await revokeManagedApp(v.workspace.tenantId,b.fid)});}
    if(b.action==='revoke'||b.action==='disconnect')return result(await revokeWorkspaceAgentKey({...input,id:b.id||b.fid},{redis}));
    return result(await createWorkspaceAgentKey(input,{redis}));
   }

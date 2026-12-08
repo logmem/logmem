@@ -3,6 +3,7 @@ import {customerRedis} from './jail.mjs';
 import {checkAgentId} from '../core/keys.mjs';
 import {isSuspendedSafe} from './admin-roles.mjs';
 import {readWorkspace,accessPolicy,commitWorkspace,digest,failWorkspace,WorkspaceError,requestKey,replay} from './workspaces.mjs';
+import {normalizeScope,SCOPE_READ} from './issuer.mjs';
 export async function createWorkspaceAgentKey({userId,workspaceId,spaceId,agent,label='',requestId},deps) {
  agent=checkAgentId(agent);if(typeof label!=='string'||label.length>80)failWorkspace('invalid_label');
  for(let i=0;i<12;i++) {
@@ -46,12 +47,21 @@ export async function listWorkspaceAgentKeys({userId,workspaceId,spaceId},deps) 
  return Object.values(w.connections||{}).filter(c=>c.spaceId===spaceId&&!c.revoked).map(({hash,...rec})=>rec);
 }
 
+/** Scope actually issued. A viewer, or a view-only grant, is read-only even if write was requested. */
+export async function grantScope(record, requested, deps={}) {
+ const scope=normalizeScope(requested??record?.scope);
+ const g=record?.backend; if(!g?.workspaceId) return scope;
+ const redis=deps.redis||customerRedis();
+ const {w}=await readWorkspace(redis, g.workspaceId);
+ const ctx=accessPolicy(w, g.issuedBy, g.spaceId, 'connect-agent');
+ return ctx.permissions.write ? scope : SCOPE_READ;
+}
 /** Recheck immutable OAuth scope at code exchange, refresh, and access. */
 export async function workspaceGrantActive(record,deps={}) {
  const g=record?.backend;if(!g?.workspaceId)return true;
  try {
   const redis=deps.redis||customerRedis();const {w}=await readWorkspace(redis,g.workspaceId);
-  accessPolicy(w,g.issuedBy,g.spaceId,'manage-connections');
+  accessPolicy(w,g.issuedBy,g.spaceId,'connect-agent');
   return w.tenantId===g.tenant&&w.spaces[g.spaceId].namespace===record.space;
  } catch(e){if(e instanceof WorkspaceError)return false;throw e;}
 }

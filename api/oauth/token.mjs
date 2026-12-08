@@ -1,4 +1,4 @@
-import { workspaceGrantActive } from '../../src/http/workspace-agent-keys.mjs';
+import { workspaceGrantActive, grantScope } from '../../src/http/workspace-agent-keys.mjs';
 // OAuth token endpoint. Handles two grants:
 //   - authorization_code (with PKCE code_verifier)
 //   - refresh_token
@@ -12,7 +12,7 @@ import { workspaceGrantActive } from '../../src/http/workspace-agent-keys.mjs';
 // binding take the canonical resource.
 
 import { SECRET_METHODS, consumeAuthCode, consumeRefresh, getClient, mintTokens, sha256base64url, safeEqual, assertKekReady, touchClient, linkRefreshChildren } from "./_lib/storage.mjs";
-import { bindResource, normalizeScope } from "../../src/http/issuer.mjs";
+import { bindResource } from "../../src/http/issuer.mjs";
 
 export const config = { runtime: "nodejs" };
 
@@ -114,7 +114,7 @@ export default async function handler(req, res) {
       if (!await workspaceGrantActive(codeRecord)) return bad(res, 400, "invalid_grant", "workspace access was revoked");
       const tokens = await mintTokens({
         client_id,
-        scope: normalizeScope(codeRecord.scope),
+        scope: await grantScope(codeRecord, codeRecord.scope),
         resource,
         sub: codeRecord.sub,
         upstash_url: codeRecord.upstash_url,
@@ -155,7 +155,7 @@ export default async function handler(req, res) {
       if (!await workspaceGrantActive(rec)) return bad(res, 400, "invalid_grant", "workspace access was revoked");
       const tokens = await mintTokens({
         client_id,
-        scope: normalizeScope(rec.scope),
+        scope: await grantScope(rec, rec.scope),
         resource,
         sub: rec.sub,
         upstash_url: rec.upstash_url,
