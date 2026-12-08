@@ -364,22 +364,28 @@ export async function setMembership({actorId,workspaceId,userId,role,spaces={},a
   if(!['owner','admin'].includes(actor.role))failWorkspace('forbidden',403);
   if(actor.role!=='owner'&&(role==='owner'||old?.role==='owner'))failWorkspace('forbidden',403);
   if(!spaces||typeof spaces!=='object'||Array.isArray(spaces))failWorkspace('invalid_spaces');
-  // A scoped admin cannot grant whole-workspace access or a space they cannot see.
-  if(allSpaces===true&&!old?.allSpaces&&!seesAllSpaces(actor))failWorkspace('forbidden',403);
-  if(Object.keys(spaces).some(sid=>!seesSpace(actor,sid)))failWorkspace('forbidden',403);
-  // Grants on spaces the actor cannot see are kept, so an edit never revokes them by accident.
-  spaces={...Object.fromEntries(Object.entries(old?.spaces||{}).filter(([sid])=>!seesSpace(actor,sid))),...spaces};
+  // A scoped admin cannot change whole-workspace access or touch spaces they cannot see.
+  if(!seesAllSpaces(actor)){
+   if(allSpaces!==undefined&&allSpaces!==seesAllSpaces(old))failWorkspace('forbidden',403);
+   if(seesAllSpaces(old)&&role!==old.role)failWorkspace('forbidden',403);
+   if(Object.keys(spaces).some(sid=>!seesSpace(actor,sid)))failWorkspace('forbidden',403);
+  }
+  // Validate submitted grants before merging preserved hidden grants (which may include archived spaces).
   for(const [sid,g] of Object.entries(spaces)) {
    if(!w.spaces[sid]||w.spaces[sid].status!=='active'||!g||!['editor','viewer'].includes(g.role)||typeof g.canApprove!=='boolean'||(role==='viewer'&&(g.role!=='viewer'||g.canApprove)))failWorkspace('invalid_spaces');
    if(actor.role!=='owner'&&g.canApprove!==Boolean(old?.spaces?.[sid]?.canApprove))failWorkspace('forbidden',403);
   }
-  if(actor.role!=='owner'&&Object.entries(old?.spaces||{}).some(([sid,g])=>g.canApprove&&!spaces[sid]?.canApprove))failWorkspace('forbidden',403);
+  const hidden=Object.fromEntries(Object.entries(old?.spaces||{}).filter(([sid])=>!seesSpace(actor,sid)));
+  if(role==='viewer'&&Object.values(hidden).some(g=>g.role!=='viewer'||g.canApprove))failWorkspace('forbidden',403);
+  // Grants on spaces the actor cannot see are kept, so an edit never revokes them by accident.
+  const mergedSpaces={...hidden,...spaces};
+  if(actor.role!=='owner'&&Object.entries(old?.spaces||{}).some(([sid,g])=>g.canApprove&&!mergedSpaces[sid]?.canApprove))failWorkspace('forbidden',403);
   if(old?.role==='owner'&&role!=='owner'&&Object.values(w.members).filter(m=>m.status==='active'&&m.role==='owner').length===1)failWorkspace('last_owner',409);
   if(!old&&Object.keys(w.members).length>=100)failWorkspace('member_limit',429);
   // allSpaces left out keeps the old value. That keeps a legacy admin's access unchanged.
   // A new or promoted admin starts scoped: only a legacy admin record keeps the old default.
   const all=allSpaces!==undefined?allSpaces:old?.role==='admin'?old.allSpaces:(role==='admin'?false:old?.allSpaces);
-  const next=structuredClone(w);next.version++; next.members[userId]={role,spaces,status:'active',...(all!==undefined?{allSpaces:all}:{}),...(old?.label?{label:old.label}:{})};
+  const next=structuredClone(w);next.version++; next.members[userId]={role,spaces:mergedSpaces,status:'active',...(all!==undefined?{allSpaces:all}:{}),...(old?.label?{label:old.label}:{})};
   next.audit.push({kind:'membership-changed',userId,role,by:`human:${actorId}`,at:(deps.now||Date.now)()});
   const r=await commitWorkspace({before:w,after:next,userId:actorId,requestId,operation:'membership',fingerprint,result:{ok:true}},deps);if(r)return r;
  }
@@ -391,6 +397,7 @@ export async function removeMembership({actorId,workspaceId,userId,requestId},de
   const {w}=await readWorkspace(deps.redis,workspaceId),actor=membership(w,actorId),old=w.members[userId];
   if(!old||old.status!=='active')failWorkspace('not_found',404);
   if(!['owner','admin'].includes(actor.role)||(old.role==='owner'&&actor.role!=='owner'))failWorkspace('forbidden',403);
+  if(!seesAllSpaces(actor)&&(seesAllSpaces(old)||Object.keys(old.spaces||{}).some(sid=>!seesSpace(actor,sid))))failWorkspace('forbidden',403);
   if(old.role==='owner'&&Object.values(w.members).filter(m=>m.status==='active'&&m.role==='owner').length===1)failWorkspace('last_owner',409);
   const next=structuredClone(w);next.version++;next.members[userId].status='revoked';
   next.audit.push({kind:'membership-removed',userId,by:`human:${actorId}`,at:(deps.now||Date.now)()});

@@ -58,8 +58,10 @@ export async function acceptInvitation({userId,verifiedEmail,token},deps) {
 export async function revokeInvitation({actorId,workspaceId,invitationId,requestId},deps) {
  for(let i=0;i<20;i++){
   const {w}=await readWorkspace(deps.redis,workspaceId);if(!canManage(w,actorId))failWorkspace('forbidden',403);
+  const actor=membership(w,actorId);
   const previous=await replay(deps.redis,requestKey(actorId,'revoke-invite',requestId),digest({workspaceId,invitationId}));if(previous)return previous;
   const invite=w.invitations?.[invitationId];if(!invite||invite.status!=='pending')failWorkspace('not_found',404);
+  if(!seesAllSpaces(actor)&&(invite.allSpaces===true||Object.keys(invite.spaces||{}).some(sid=>!seesSpace(actor,sid))))failWorkspace('forbidden',403);
   const next=structuredClone(w);next.version++;delete next.invitations[invitationId];next.audit.push({kind:'invitation-revoked',id:invitationId,by:`human:${actorId}`,at:(deps.now||Date.now)()});
   const r=await commitWorkspace({before:w,after:next,userId:actorId,requestId,operation:'revoke-invite',fingerprint:digest({workspaceId,invitationId}),result:{revoked:true}},deps);if(r)return r;
  }
