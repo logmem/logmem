@@ -70,6 +70,17 @@
     });
     $('#count').textContent = 'Step ' + (state.i + 1) + ' of ' + list.length;
     $('#rail-now').textContent = STEPS[current()][0];
+    var pct = Math.round(((state.i + 1) / Math.max(1, list.length)) * 100);
+    var fill = $('#ob-prog-fill');
+    var prog = $('#ob-prog');
+    var pctEl = $('#ob-pct');
+    if (fill) fill.style.width = pct + '%';
+    if (pctEl) pctEl.textContent = pct + '%';
+    if (prog) {
+      prog.setAttribute('aria-valuemax', String(list.length));
+      prog.setAttribute('aria-valuenow', String(state.i + 1));
+      prog.setAttribute('aria-valuetext', 'Step ' + (state.i + 1) + ' of ' + list.length);
+    }
     // P1-4: on phones the rail is one scrolling row; keep the current dot in view.
     var cur = ol.children[state.i];
     if (cur && ol.scrollWidth > ol.clientWidth) {
@@ -79,11 +90,18 @@
 
   function go(n, opts) {
     var list = steps();
+    var prevIdx = state.i;
     state.i = Math.min(list.length - 1, Math.max(0, n));
     state.max = Math.max(state.max, state.i);
     var id = current();
+    var dir = state.i >= prevIdx ? 'fwd' : 'back';
     document.body.setAttribute('data-ob-step', id);
-    $$('[data-step]').forEach(function (s) { s.hidden = s.getAttribute('data-step') !== id; });
+    $$('[data-step]').forEach(function (s) {
+      var active = s.getAttribute('data-step') === id;
+      s.hidden = !active;
+      if (active) s.setAttribute('data-dir', dir);
+      else s.removeAttribute('data-dir');
+    });
     if (typeof window.lmTrack === 'function') window.lmTrack('onboarding_step', { step: id });
     if (state.path === 'selfhost' && typeof window.lmTrack === 'function') {
       window.lmTrack('setup_step', { flow: 'self_hosted', step: id, position: state.i + 1, total: steps().length });

@@ -39,9 +39,17 @@
   };
   var isDarkTheme = function () {
     var r = document.documentElement;
-    return r.dataset.theme === "dark" || r.classList.contains("dark");
+    return r.dataset.theme === "dark" || r.dataset.theme === "midnight" || r.dataset.appTheme === "midnight" || r.classList.contains("dark");
   };
   var PALETTE = isDarkTheme() ? DARK_PALETTE : LIGHT_PALETTE;
+  function syncThemeVars(el) {
+    var dark = isDarkTheme();
+    el.style.setProperty("--mrf-ink", dark ? "#eef3f0" : "#141715");
+    el.style.setProperty("--mrf-sub", dark ? "#a9bbb4" : "#3f4a45");
+    el.style.setProperty("--mrf-pill", dark ? "#eef3f0" : "#141715");
+    el.style.setProperty("--mrf-pill-ink", dark ? "#081411" : "#ffffff");
+    el.style.setProperty("--mrf-ground", dark ? "#081411" : "#0c2420");
+  }
 
   function rng(seed) {
     var a = (seed | 0) ^ 0x9e3779b9;
@@ -202,6 +210,8 @@
     var root = document.getElementById("lm-meadow-footer");
     if (!root || root.dataset.mrfReady === "1") return;
     root.dataset.mrfReady = "1";
+    PALETTE = isDarkTheme() ? DARK_PALETTE : LIGHT_PALETTE;
+    syncThemeVars(root);
 
     var year = new Date().getFullYear();
     root.innerHTML =
@@ -229,7 +239,7 @@
       '        <form class="mrf-form mrf-r" id="mrf-form" style="--d:1300" data-state="idle" novalidate>' +
       '          <label class="mrf-sr" for="mrf-email">Email address</label>' +
       '          <svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true"><rect x="3.5" y="5.5" width="17" height="13" rx="2.5" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M4.5 7.5l7.5 5.5 7.5-5.5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></svg>' +
-      '          <input id="mrf-email" class="mrf-input" type="email" placeholder="Enter your email for release notes" />' +
+      '          <input id="mrf-email" class="mrf-input" type="email" placeholder="Enter your email for beta access" />' +
       '          <button class="mrf-send" type="submit" aria-label="Subscribe"><svg viewBox="0 0 16 16" width="12" height="12" aria-hidden="true"><path d="M4.5 11.5l7-7M5.5 4.5h6v6" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button>' +
       '          <p id="mrf-msg" class="mrf-msg" data-show="false" aria-live="polite"></p>' +
       "        </form>" +
@@ -274,7 +284,7 @@
         }).then(function (res) {
           if (!res.ok) throw new Error((res.j && res.j.error) || "Could not subscribe right now.");
           form.dataset.state = "done";
-          msgEl.textContent = "You're on the list. Release notes ship weekly.";
+          msgEl.textContent = "You're on the LogMem waitlist. We'll email you when access opens.";
           msgEl.dataset.show = "true";
         }).catch(function (err) {
           form.dataset.state = "error";
@@ -498,13 +508,10 @@
         var nextP = isDarkTheme() ? DARK_PALETTE : LIGHT_PALETTE;
         if (nextP === PALETTE) return;
         PALETTE = nextP;
-        root.style.setProperty("--mrf-ink", isDarkTheme() ? "#eef3f0" : "#141715");
-        root.style.setProperty("--mrf-sub", isDarkTheme() ? "#a9bbb4" : "#3f4a45");
-        root.style.setProperty("--mrf-pill", isDarkTheme() ? "#eef3f0" : "#141715");
-        root.style.setProperty("--mrf-pill-ink", isDarkTheme() ? "#081411" : "#ffffff");
-        root.style.setProperty("--mrf-ground", isDarkTheme() ? "#081411" : "#0c2420");
+        syncThemeVars(root);
         builtFor = "";
         measure();
+        draw(performance.now());
         wake();
       }).observe(document.documentElement, { attributes: true, attributeFilter: ["class", "data-theme", "data-app-theme"] });
     }
