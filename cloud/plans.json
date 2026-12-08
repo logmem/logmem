@@ -21,7 +21,7 @@
     },
     "dev": {
       "name": "Dev",
-      "price_usd_month": 19,
+      "price_usd_month": 19, "price_usd_year": 192,
       "limits": { "add": 10000, "read": null, "recall": 2500 },
       "overage": null,
       "history_days": 30,
@@ -31,7 +31,7 @@
     },
     "pro": {
       "name": "Pro",
-      "price_usd_month": 49,
+      "price_usd_month": 49, "price_usd_year": 492,
       "limits": { "add": 50000, "read": null, "recall": 5000 },
       "overage": null,
       "history_days": 90,
@@ -41,7 +41,7 @@
     },
     "team": {
       "name": "Team",
-      "price_usd_month": 99,
+      "price_usd_month": 99, "price_usd_year": 984,
       "limits": { "add": 150000, "read": null, "recall": 15000 },
       "overage": null,
       "history_days": 365,
@@ -51,7 +51,7 @@
     },
     "scale": {
       "name": "Scale",
-      "price_usd_month": 199,
+      "price_usd_month": 199, "price_usd_year": 1980,
       "limits": { "add": 500000, "read": null, "recall": 50000 },
       "overage": null,
       "history_days": 365,
