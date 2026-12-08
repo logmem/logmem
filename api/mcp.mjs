@@ -194,7 +194,7 @@ export default async function handler(req, res) {
       const rateOk = await applyRateLimit(req, res, { routeClass: ROUTE_CLASSES.MCP, auth: null });
       if (!rateOk) return;
       res.setHeader("WWW-Authenticate", wwwAuthenticate(req, { error: auth.error }));
-      return res.status(401).json({ error: "authentication required", hint: "OAuth 2.1 + PKCE via /.well-known/oauth-authorization-server." });
+      return res.status(401).json({ error: "authentication required", hint: auth.hint || "OAuth 2.1 + PKCE via /.well-known/oauth-authorization-server.", ...(auth.reason ? { reason: auth.reason } : {}) });
     }
     const rateOk = await applyRateLimit(req, res, { redis: b.redis, routeClass: ROUTE_CLASSES.MCP, auth });
     if (!rateOk) return;
@@ -240,7 +240,9 @@ export default async function handler(req, res) {
 }
 
 async function workspaceRunner(redis, auth) {
-  const context = await resolveViewer({headers:{}}, {workspaceId:auth.workspaceId,spaceId:auth.spaceId,action:'manage-connections'}, {redis, session:async()=>({status:'signed-in',userId:auth.issuedBy})});
+  // OAuth grants follow connect-agent. An lmw_ key carries connectionId and stays on manage-connections.
+  const action = auth.connectionId ? 'manage-connections' : 'connect-agent';
+  const context = await resolveViewer({headers:{}}, {workspaceId:auth.workspaceId,spaceId:auth.spaceId,action}, {redis, session:async()=>({status:'signed-in',userId:auth.issuedBy})});
   return async (...cmd) => {
     if(auth.connectionId) {
       const {w}=await readWorkspace(redis,auth.workspaceId),c=w.connections?.[auth.connectionId];

@@ -51,7 +51,7 @@ export async function workspaceGrantActive(record,deps={}) {
  const g=record?.backend;if(!g?.workspaceId)return true;
  try {
   const redis=deps.redis||customerRedis();const {w}=await readWorkspace(redis,g.workspaceId);
-  accessPolicy(w,g.issuedBy,g.spaceId,'manage-connections');
+  accessPolicy(w,g.issuedBy,g.spaceId,'connect-agent');
   return w.tenantId===g.tenant&&w.spaces[g.spaceId].namespace===record.space;
  } catch(e){if(e instanceof WorkspaceError)return false;throw e;}
 }

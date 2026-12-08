@@ -1,6 +1,7 @@
 import { getSecret } from "../lib/secrets.mjs";
 import { lookupWorkspaceAgentKey } from './workspace-agent-keys.mjs';
-import { authorizeSpace } from './workspaces.mjs';
+import { authorizeSpace, WorkspaceError, readWorkspace, seesSpace } from './workspaces.mjs';
+import { logRequest } from './log.mjs';
 import { customerRedis as workspaceRedis } from './jail.mjs';
 // auth.mjs — resolve backend creds + space for an HTTP request.
 //
@@ -85,6 +86,36 @@ export function decodeConfig(req) {
 
 const h = (req, name) => req.headers[name] || null;
 
+const CONNECTION_HINT = {
+  issuer_not_member: 'The person who connected this app is no longer a member of the workspace.',
+  space_removed: 'This connection no longer has access to its space.',
+  role_insufficient: 'The person who connected this app no longer has editor access to this space.',
+  workspace_unavailable: 'This connection could not be checked.',
+};
+
+function refusedWorkspaceConnection(defaultSpace, reason) {
+  logRequest({ route: 'auth.connection', ok: false, status: 401, reason });
+  return { backend: null, source: 'none', space: defaultSpace, sub: null, pinned: false, error: 'invalid_token', hint: CONNECTION_HINT[reason] || CONNECTION_HINT.workspace_unavailable, reason };
+}
+
+/** Why an OAuth workspace grant can no longer be used. The log carries only this code. */
+async function connectionRefusalReason(error, redis, grant) {
+  if (!(error instanceof WorkspaceError)) return 'workspace_unavailable';
+  if (error.code === 'forbidden' || error.code === 'space_archived' || error.status === 403) return 'role_insufficient';
+  if (error.code === 'not_found' || error.status === 404) {
+    try {
+      const { w } = await readWorkspace(redis, grant.workspaceId);
+      const member = w.members?.[grant.issuedBy];
+      if (!member || member.status !== 'active') return 'issuer_not_member';
+      if (!w.spaces?.[grant.spaceId] || !seesSpace(member, grant.spaceId)) return 'space_removed';
+      return 'role_insufficient';
+    } catch {
+      return 'space_removed';
+    }
+  }
+  return 'workspace_unavailable';
+}
+
 export function bearerOf(req) {
   const a = String(req.headers.authorization || req.headers.Authorization || "");
   return a.startsWith("Bearer ") ? a.slice(7).trim() : null;
@@ -143,8 +174,14 @@ async function bearerAuth(req, env, out, defaultSpace, opts = {}) {
           if (!uri || !tok.backend.tenant || !tok.backend.agent || !tok.space) return { backend: null, source: "none", space: defaultSpace, sub: null, pinned: false };
           if (tok.backend.workspaceId) {
             const g = tok.backend;
-            const context = await authorizeSpace({ userId:g.issuedBy, workspaceId:g.workspaceId, spaceId:g.spaceId, action:'manage-connections' }, { redis: opts.workspaceRedis || workspaceRedis(env) });
-            if (context.space.namespace !== tok.space || context.workspace.tenantId !== g.tenant) return out(null, 'none');
+            const redis = opts.workspaceRedis || workspaceRedis(env);
+            let context;
+            try {
+              context = await authorizeSpace({ userId:g.issuedBy, workspaceId:g.workspaceId, spaceId:g.spaceId, action:'connect-agent' }, { redis });
+            } catch (e) {
+              return refusedWorkspaceConnection(defaultSpace, await connectionRefusalReason(e, redis, g));
+            }
+            if (context.space.namespace !== tok.space || context.workspace.tenantId !== g.tenant) return refusedWorkspaceConnection(defaultSpace, 'space_removed');
           }
           return out({ kind: "redis", uri }, "managed", { ...tok.backend, space: tok.space, sub: tok.sub, agent: tok.backend.agent, tenant: tok.backend.tenant, keyId: `mf_${tok.fid || "x"}`, scopes });
         }
