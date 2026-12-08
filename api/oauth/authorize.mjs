@@ -39,7 +39,7 @@ import { accountFor } from "../../src/http/accounts.mjs";
 import { customerRedis } from "../../src/http/jail.mjs";
 import { serverRedis } from "../../src/http/onboarding.mjs";
 import { checkAgentId } from "../../src/core/keys.mjs";
-import { issuerFor, bindResource, normalizeScope, SCOPE_WRITE } from "../../src/http/issuer.mjs";
+import { issuerFor, bindResource, normalizeScope, SCOPE_READ, SCOPE_WRITE } from "../../src/http/issuer.mjs";
 import { isAdmin } from "../../src/http/admin-auth.mjs";
 import { keySpaces } from "../../src/http/agent-keys.mjs";
 
@@ -366,14 +366,18 @@ function spaceChoiceMarkup(spaces) {
   if (!spaces.length) return "";
   const options = spaces.map((s) => {
     const blocked = s.connectable === false;
-    const why = blocked ? ` — ${s.reason || "You cannot connect an app to this space."}` : "";
-    return `<option value="${htmlEscape(s.workspaceId)}/${htmlEscape(s.id)}"${blocked ? " disabled" : ""}>${htmlEscape(`${s.workspaceName} / ${s.name}${why}`)}</option>`;
+    const note = blocked ? ` — ${s.reason || "You cannot connect an app to this space."}` : s.readOnly ? " — read-only" : "";
+    return `<option value="${htmlEscape(s.workspaceId)}/${htmlEscape(s.id)}"${blocked ? " disabled" : ""}>${htmlEscape(`${s.workspaceName} / ${s.name}${note}`)}</option>`;
   }).join("");
-  return `<label for="spaceChoice">Workspace and space</label><select id="spaceChoice" name="spaceChoice">${options}</select>`;
+  const notice = spaces.some((s) => s.connectable !== false && s.readOnly)
+    ? `<p>A view-only space connects as read-only. This app cannot write there.</p>`
+    : "";
+  return `<label for="spaceChoice">Workspace and space</label><select id="spaceChoice" name="spaceChoice">${options}</select>${notice}`;
 }
 
 function renderManagedConsent({ params, appName, agent, email, error, scope, spaces = [] }) {
-  const verbs = String(scope || "").split(" ").includes(SCOPE_WRITE) ? "read and write" : "read";
+  const readOnlyOnly = spaces.some((s) => s.readOnly) && spaces.every((s) => s.connectable === false || s.readOnly);
+  const verbs = readOnlyOnly || !String(scope || "").split(" ").includes(SCOPE_WRITE) ? "read" : "read and write";
   const hidden = [...BOUND_PARAMS, "csrf_token"].map((k) => `<input type="hidden" name="${k}" value="${htmlEscape(params[k] || "")}">`).join("");
   const connectLocked = spaces.length > 0 && spaces.every((s) => s.connectable === false);
   return `<!doctype html>
@@ -511,10 +515,13 @@ async function managedAccount(req, res, url, { onSignedOut }) {
   if (process.env.LOGMEM_CUSTOMER_DASHBOARD === '1') {
     const workspaces = await listWorkspaces({userId:s.userId},{redis}), spaces=[];
     for (const w of workspaces) for (const space of await listSpaces({userId:s.userId,workspaceId:w.id},{redis})) {
-      let connectable = true, reason = '';
-      try { await authorizeSpace({userId:s.userId,workspaceId:w.id,spaceId:space.id,action:'connect-agent'},{redis}); }
-      catch (e) { connectable = false; reason = connectBlockReason(e); }
-      spaces.push({...space,workspaceName:w.name,connectable,reason});
+      let connectable = true, readOnly = false, reason = '';
+      try {
+        const granted = await authorizeSpace({userId:s.userId,workspaceId:w.id,spaceId:space.id,action:'connect-agent'},{redis});
+        readOnly = granted.permissions.write !== true;
+        if (readOnly) reason = 'This connection will be read-only.';
+      } catch (e) { connectable = false; reason = connectBlockReason(e); }
+      spaces.push({...space,workspaceName:w.name,connectable,readOnly,reason});
     }
     if (!spaces.length) {
       if (workspaces.length) infoPage(res,403,'You need editor access to connect','Ask a workspace owner for editor access to a space, then connect this app again.');
@@ -577,14 +584,14 @@ async function managedApprove(req, res, body, v) {
     let granted;
     try { granted = await authorizeSpace({userId:got.session.userId,workspaceId:selected.workspaceId,spaceId:selected.id,action:'connect-agent'},{redis:got.redis}); }
     catch (e) { return infoPage(res, e.status || 403, 'You cannot connect this space', connectBlockReason(e)); }
-    target = {tenant:granted.workspace.tenantId,space:granted.space.namespace,workspaceId:selected.workspaceId,spaceId:selected.id};
+    target = {tenant:granted.workspace.tenantId,space:granted.space.namespace,workspaceId:selected.workspaceId,spaceId:selected.id,readOnly:granted.permissions.write!==true};
   }
   const code = await saveAuthCode({
     client_id: body.client_id,
     redirect_uri: body.redirect_uri,
     code_challenge: body.code_challenge,
     code_challenge_method: body.code_challenge_method,
-    scope: v.scope,
+    scope: target.readOnly ? SCOPE_READ : v.scope,
     resource: v.resource,
     upstash_url: null,
     upstash_token: null,

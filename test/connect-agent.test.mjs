@@ -10,7 +10,6 @@ const member = 'user_member0000001';
 const viewer = 'user_viewer0000001';
 const admin = 'user_admin00000001';
 const outsider = 'user_nogrant000001';
-const VIEW_ONLY = 'You have view-only access. Ask a workspace owner for editor access.';
 const DASH = { LOGMEM_CUSTOMER_DASHBOARD: '1', LOGMEM_MANAGED: '1', LOGMEM_OAUTH_KEK: TEST_KEK_HEX, VERCEL_ENV: undefined };
 const AUTH_ENV = { VERCEL_ENV: 'production', LOGMEM_CUSTOMER_REDIS_URI: 'rediss://test:pass@203.0.113.9:6380', LOGMEM_OAUTH_KEK: TEST_KEK_HEX, LOGMEM_ISSUER: 'https://logmem.test' };
 
@@ -26,7 +25,7 @@ async function business() {
   return { redis, deps, w, s, other: other.space };
 }
 
-test('connect-agent is true for a scoped editor and false for a viewer', async () => {
+test('connect-agent allows a scoped editor and a read-only viewer', async () => {
   const { deps, w, s, other } = await business();
   await setMembership({ actorId: owner, workspaceId: w.id, userId: member, role: 'member', spaces: { [s.id]: grant('editor') }, allSpaces: false, requestId: 'member-001' }, deps);
   await setMembership({ actorId: owner, workspaceId: w.id, userId: viewer, role: 'viewer', spaces: { [s.id]: grant('viewer'), [other.id]: grant('viewer') }, allSpaces: false, requestId: 'viewer-001' }, deps);
@@ -34,6 +33,7 @@ test('connect-agent is true for a scoped editor and false for a viewer', async (
 
   const allowed = await authorizeSpace({ userId: member, workspaceId: w.id, spaceId: s.id, action: 'connect-agent' }, deps);
   assert.equal(allowed.space.id, s.id);
+  assert.equal(allowed.permissions.write, true);
   await assert.rejects(
     authorizeSpace({ userId: member, workspaceId: w.id, spaceId: s.id, action: 'manage-connections' }, deps),
     (e) => e instanceof WorkspaceError && e.status === 403,
@@ -42,9 +42,16 @@ test('connect-agent is true for a scoped editor and false for a viewer', async (
     createWorkspaceAgentKey({ userId: member, workspaceId: w.id, spaceId: s.id, agent: 'codex', requestId: 'key-member1' }, deps),
     (e) => e.status === 403,
   );
+  const view = await authorizeSpace({ userId: viewer, workspaceId: w.id, spaceId: s.id, action: 'connect-agent' }, deps);
+  assert.equal(view.space.id, s.id);
+  assert.equal(view.permissions.write, false);
   await assert.rejects(
-    authorizeSpace({ userId: viewer, workspaceId: w.id, spaceId: s.id, action: 'connect-agent' }, deps),
-    (e) => e instanceof WorkspaceError && e.status === 403 && e.code === 'forbidden',
+    authorizeSpace({ userId: viewer, workspaceId: w.id, spaceId: s.id, action: 'manage-connections' }, deps),
+    (e) => e instanceof WorkspaceError && e.status === 403,
+  );
+  await assert.rejects(
+    createWorkspaceAgentKey({ userId: viewer, workspaceId: w.id, spaceId: s.id, agent: 'codex', requestId: 'key-viewer1' }, deps),
+    (e) => e.status === 403,
   );
   await assert.rejects(
     authorizeSpace({ userId: member, workspaceId: w.id, spaceId: other.id, action: 'connect-agent' }, deps),
@@ -93,7 +100,9 @@ test('oauth consent lists every visible space and only an editor grant can appro
       assert.equal(get.statusCode, 200, get.body);
       assert.match(get.body, /HomeGauge/);
       assert.match(get.body, new RegExp(`<option value="${w.id}/${s.id}">`));
-      assert.match(get.body, new RegExp(`<option value="${w.id}/${other.space.id}" disabled>[^<]*${VIEW_ONLY}`));
+      assert.match(get.body, new RegExp(`<option value="${w.id}/${other.space.id}">[^<]*read-only`));
+      assert.doesNotMatch(get.body, new RegExp(`<option value="${w.id}/${other.space.id}" disabled`));
+      assert.match(get.body, /read-only/);
       assert.doesNotMatch(get.body, /Create a LogMem workspace first/);
       const cookie = String(get.getHeader('set-cookie')).split(';')[0];
       const csrf = String(get.body).match(/name="csrf_token" value="([^"]+)"/)[1];
@@ -104,17 +113,21 @@ test('oauth consent lists every visible space and only an editor grant can appro
       const record = await consumeAuthCode(callbackOf(post).searchParams.get('code'));
       assert.equal(record.backend.issuedBy, member);
       assert.equal(record.space, s.namespace);
-      const denied = mockRes();
-      await session.authorize(mockReq({ method: 'POST', url: '/api/oauth/authorize', headers: { cookie }, body: { ...session.query, action: 'approve', csrf_token: csrf, spaceChoice: `${w.id}/${other.space.id}` } }), denied);
-      assert.equal(denied.statusCode, 403, denied.body);
-      assert.match(denied.body, /view-only access/);
+      assert.match(record.scope, /logmem:write/);
+      const readOnly = mockRes();
+      await session.authorize(mockReq({ method: 'POST', url: '/api/oauth/authorize', headers: { cookie }, body: { ...session.query, action: 'approve', csrf_token: csrf, spaceChoice: `${w.id}/${other.space.id}` } }), readOnly);
+      assert.equal(readOnly.statusCode, 200, readOnly.body);
+      const { consumeAuthCode: take } = await import('../api/oauth/_lib/storage.mjs');
+      const viewRecord = await take(callbackOf(readOnly).searchParams.get('code'));
+      assert.equal(viewRecord.scope, 'logmem:read');
+      assert.doesNotMatch(viewRecord.scope, /logmem:write/);
     } finally {
       session.restore();
     }
   });
 });
 
-test('a viewer sees the space disabled and cannot approve', async () => {
+test('a viewer can select the space and the screen says the connection is read-only', async () => {
   const redis = oauthRedis();
   await withEnv(DASH, async () => {
     const { workspace: w, space: s } = await createWorkspace({ userId: owner, name: 'HomeGauge', firstSpaceName: 'Ops', requestId: 'create-001' }, { redis });
@@ -123,16 +136,18 @@ test('a viewer sees the space disabled and cannot approve', async () => {
     try {
       const { res } = await consentSession(session.authorize, session.query);
       assert.match(res.body, /Ops/);
-      assert.match(res.body, /disabled/);
-      assert.match(res.body, new RegExp(VIEW_ONLY));
+      assert.match(res.body, /read-only/);
+      assert.doesNotMatch(res.body, new RegExp(`<option value="${w.id}/${s.id}" disabled`));
       assert.doesNotMatch(res.body, /Create a LogMem workspace first/);
       const cookie = String(res.getHeader('set-cookie')).split(';')[0];
       const csrf = String(res.body).match(/name="csrf_token" value="([^"]+)"/)[1];
       const post = mockRes();
       await session.authorize(mockReq({ method: 'POST', url: '/api/oauth/authorize', headers: { cookie }, body: { ...session.query, action: 'approve', csrf_token: csrf, spaceChoice: `${w.id}/${s.id}` } }), post);
-      assert.equal(post.statusCode, 403, post.body);
-      assert.match(post.body, /view-only access/);
-      assert.doesNotMatch(String(post.body), /data-callback/);
+      assert.equal(post.statusCode, 200, post.body);
+      const { consumeAuthCode } = await import('../api/oauth/_lib/storage.mjs');
+      const record = await consumeAuthCode(callbackOf(post).searchParams.get('code'));
+      assert.equal(record.scope, 'logmem:read', 'a write request from a viewer is stored as read-only');
+      assert.equal(record.backend.issuedBy, viewer);
     } finally {
       session.restore();
     }
@@ -199,16 +214,14 @@ test('a member token stops after the space grant is removed and after they leave
       assert.equal(live.source, 'managed');
       assert.equal(live.issuedBy, member);
       assert.equal(live.space, s.namespace);
+      assert.ok(live.scopes.includes('logmem:write'));
 
       await setMembership({ actorId: owner, workspaceId: w.id, userId: member, role: 'member', spaces: { [s.id]: grant('viewer') }, allSpaces: false, requestId: 'member-view' }, { redis });
-      assert.equal(await workspaceGrantActive(rec, { redis }), false);
-      const demoted = await captureLogs(check);
-      assert.equal(demoted.result.source, 'none');
-      assert.equal(demoted.result.reason, 'role_insufficient');
-      assert.match(demoted.result.hint, /editor access/);
-      refusal(demoted.lines, 'role_insufficient');
-      assert.equal(demoted.lines.join('\n').includes(tok.access_token), false);
-      assert.equal(demoted.lines.join('\n').includes('@'), false);
+      assert.equal(await workspaceGrantActive(rec, { redis }), true);
+      const demoted = await check();
+      assert.equal(demoted.source, 'managed');
+      assert.deepEqual(demoted.scopes, ['logmem:read']);
+      assert.equal(demoted.readOnly, true);
 
       await setMembership({ actorId: owner, workspaceId: w.id, userId: member, role: 'member', spaces: {}, allSpaces: false, requestId: 'member-strip' }, { redis });
       const stripped = await captureLogs(check);
@@ -271,7 +284,10 @@ test('a member sees and disconnects only the connections they issued', async () 
       assert.equal(ownerList.status, 200, ownerList.raw);
       assert.deepEqual(ownerList.body.apps.map((a) => a.agent).sort(), ['claude', 'codex']);
       const viewerList = await read(viewer);
-      assert.equal(viewerList.status, 403, viewerList.raw);
+      assert.equal(viewerList.status, 200, viewerList.raw);
+      assert.deepEqual(viewerList.body.apps, []);
+      assert.deepEqual(viewerList.body.keys, []);
+      assert.equal(JSON.stringify(viewerList.body).includes('claude'), false);
       const keys = mockRes();
       await dash(member)(mockReq({ url: `/api/agent-keys?workspaceId=${w.id}&spaceId=${s.id}`, headers }), keys);
       assert.equal(keys.statusCode, 403);
@@ -293,6 +309,57 @@ test('a member sees and disconnects only the connections they issued', async () 
       assert.equal(dropped.body.disconnected, true);
       assert.equal((await listManagedApps(w.tenantId)).some((a) => a.issuedBy === member), false);
       assert.equal((await listManagedApps(w.tenantId)).some((a) => a.fid === theirs.fid), true);
+    } finally {
+      __setRedisForTests(null);
+    }
+  });
+});
+
+test('a viewer token is read-only, refuses writes, and dies when the viewer is removed', async () => {
+  const redis = oauthRedis();
+  await withEnv({ ...DASH, ...AUTH_ENV }, async () => {
+    const { __setRedisForTests, registerClient, mintTokens } = await import('../api/oauth/_lib/storage.mjs');
+    const { resolveAuth } = await import('../src/http/auth.mjs');
+    const { buildManaged, insufficientScope, rejectInsufficientScope } = await import('../api/mcp.mjs');
+    const { createLogmem } = await import('../src/server.mjs');
+    const { grantScope } = await import('../src/http/workspace-agent-keys.mjs');
+    __setRedisForTests(redis);
+    try {
+      const { workspace: w, space: s } = await createWorkspace({ userId: owner, name: 'HomeGauge', firstSpaceName: 'Ops', requestId: 'create-001' }, { redis });
+      await setMembership({ actorId: owner, workspaceId: w.id, userId: viewer, role: 'viewer', spaces: { [s.id]: grant('viewer') }, allSpaces: false, requestId: 'viewer-001' }, { redis });
+      const client = await registerClient({ client_name: 'Codex', redirect_uris: ['https://app.example/cb'], token_endpoint_auth_method: 'none' });
+      const backend = { kind: 'managed', tenant: w.tenantId, agent: 'codex', workspaceId: w.id, spaceId: s.id, issuedBy: viewer };
+      const requested = 'logmem:read logmem:write';
+      assert.equal(await grantScope({ space: s.namespace, backend, scope: requested }, requested, { redis }), 'logmem:read');
+      const tok = await mintTokens({ client_id: client.client_id, scope: requested, upstash_url: null, upstash_token: null, backend, sub: `clerk:${viewer}`, space: s.namespace });
+      const check = () => resolveAuth({ headers: { host: 'logmem.test', authorization: `Bearer ${tok.access_token}` } }, {}, process.env, { workspaceRedis: redis });
+      const auth = await check();
+      assert.equal(auth.source, 'managed');
+      assert.deepEqual(auth.scopes, ['logmem:read']);
+      assert.equal(auth.readOnly, true);
+      const defs = createLogmem({ redis: async () => null, space: s.namespace, sessionId: 'list' }).listTools();
+      const call = (name) => ({ method: 'tools/call', params: { name } });
+      assert.equal(insufficientScope(auth, call('logmem_brief'), defs), false);
+      assert.equal(insufficientScope(auth, call('logmem_note'), defs), true);
+      const lm = await buildManaged({ redis, auth, sessionId: 'codex.s1' });
+      const brief = await lm.callTool('logmem_brief', {});
+      assert.equal(brief.structuredContent.ok, true);
+      const res = mockRes();
+      const logged = await captureLogs(() => rejectInsufficientScope(res, mockReq({ headers: { host: 'logmem.test' } }), auth, call('logmem_note'), defs));
+      assert.equal(logged.result, true);
+      assert.equal(res.statusCode, 403);
+      const body = JSON.parse(res.body);
+      assert.equal(body.error, 'insufficient_scope');
+      assert.match(body.hint, /read-only/);
+      assert.equal(body.reason, 'viewer_read_only');
+      const line = logged.lines.map((entry) => { try { return JSON.parse(entry); } catch { return null; } }).find((row) => row?.reason === 'viewer_read_only');
+      assert.ok(line);
+      assert.equal(JSON.stringify(line).includes(tok.access_token), false);
+      assert.equal(JSON.stringify(line).includes('@'), false);
+      await removeMembership({ actorId: owner, workspaceId: w.id, userId: viewer, requestId: 'remove-viewer' }, { redis });
+      const gone = await check();
+      assert.equal(gone.source, 'none');
+      assert.equal(gone.reason, 'issuer_not_member');
     } finally {
       __setRedisForTests(null);
     }

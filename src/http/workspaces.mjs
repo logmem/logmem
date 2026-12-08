@@ -314,9 +314,10 @@ export function accessPolicy(w,userId,spaceId,action) {
   approve:m.role!=='viewer'&&g?.canApprove===true,
   'manage-members':manager,
   'manage-connections':manager,
-  // Same bar as editing the space: owner/admin, or a member/contributor with an editor grant
-  // (including whole-workspace access with no narrower grant). Viewers never connect.
-  'connect-agent':editor,
+  // Anyone who can see this active space may connect. Viewers and view-only grants
+  // connect read-only (permissions.write is false). Minting keys and revoking
+  // other people's connections stays with managers.
+  'connect-agent':true,
   'create-space':m.role!=='viewer'&&m.role!=='contributor',
   'export-space':manager,
   'import-space':manager,
