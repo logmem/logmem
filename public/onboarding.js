@@ -542,18 +542,18 @@
     fetch('/api/onboarding/waitlist', {
       method: 'POST', cache: 'no-store',
       headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
-      body: JSON.stringify({ email: email, agents: Number.isFinite(agents) ? agents : null, plan: plan(), attribution: window.lmAttribution ? window.lmAttribution() : null })
+      body: JSON.stringify({ email: email, agents: Number.isFinite(agents) ? agents : null, plan: plan(), website: (($('#wl-website') || {}).value) || '', attribution: window.lmAttribution ? window.lmAttribution() : null })
     }).then(function (r) {
       return r.json().catch(function () { return {}; }).then(function (body) { return { status: r.status, body: body || {} }; });
     }).then(function (r) {
       var box = $('#wl-status');
       if (r.status === 200) {
-        show(box, alertBox('success', 'check', [el('strong', { text: 'You’re on the waitlist.' }), ' We’ll email ' + email + ' once, when you can try the hosted version. No account was created.']));
+        show(box, alertBox('success', 'check', [el('strong', { text: 'Check your email.' }), ' Confirm the link we sent to ' + email + '. After you confirm, you are on the waitlist. No account was created.']));
       } else if (r.status === 400) {
         err.hidden = false; err.textContent = 'Enter a valid email address.'; $('#wl-email').setAttribute('aria-invalid', 'true'); $('#wl-email').focus();
         show(box, null);
       } else if (r.status === 429) {
-        show(box, alertBox('warning', 'clock', ['Too many tries from this network. Wait a minute and try again.']));
+        show(box, alertBox('warning', 'clock', ['Too many tries from this network. Wait about ten minutes and try again.']));
       } else if (r.status === 503 && r.body.error === 'waitlist is full') {
         show(box, alertBox('warning', 'info', [el('strong', { text: 'The waitlist is full right now.' }), ' Nothing was saved.']));
       } else if (r.status === 503) {

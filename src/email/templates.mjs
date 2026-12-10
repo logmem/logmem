@@ -10,7 +10,26 @@ const SIGN_IN = "https://logmem.si/sign-in";
 const clean = (v, max = 120) => String(v ?? "").replace(/[\r\n]+/g, " ").trim().slice(0, max);
 const day = (v) => clean(v, 40);
 
-/** Sent when someone joins the waitlist. */
+/** Sent to ask the person to confirm their waitlist email. */
+export function waitlistConfirmRequest({ link }) {
+  const subject = "Confirm your LogMem waitlist email";
+  const url = safeUrl(link);
+  return {
+    subject,
+    ...renderEmail({
+      title: "Confirm your email",
+      preheader: "One click confirms your place on the waitlist.",
+      footer: "You get this email because this address was used on the LogMem waitlist form.",
+      blocks: [
+        "Confirm this email address to join the LogMem waitlist.",
+        { type: "button", label: "Confirm email", url },
+        "If you did not join the waitlist, ignore this email. Nothing is saved as confirmed until you click.",
+      ],
+    }),
+  };
+}
+
+/** Sent after the person confirms their waitlist email. */
 export function waitlistConfirmation({ email }) {
   const subject = "You are on the LogMem waitlist";
   return {
@@ -129,10 +148,11 @@ export function earlyUserThanks({ from, to, launchDate, senderName, replyTo, sig
   };
 }
 
-export const TEMPLATES = Object.freeze({ waitlistConfirmation, waitlistInvite, workspaceInvite, signInOutageApology, earlyUserThanks });
+export const TEMPLATES = Object.freeze({ waitlistConfirmRequest, waitlistConfirmation, waitlistInvite, workspaceInvite, signInOutageApology, earlyUserThanks });
 
 /** Example values for previews and tests. No real person is named here. */
 export const SAMPLES = Object.freeze({
+  waitlistConfirmRequest: { link: "https://logmem.si/api/onboarding/waitlist/confirm?token=example" },
   waitlistConfirmation: { email: "person@example.com" },
   waitlistInvite: { link: "https://logmem.si/app?setup=managed&signin=1" },
   workspaceInvite: { workspaceName: "Acme Operations", link: "https://logmem.si/app?invite=example" },
