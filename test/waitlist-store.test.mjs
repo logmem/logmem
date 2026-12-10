@@ -243,10 +243,10 @@ test("waitlist handler: stores only one of the three early-access audience chips
   assert.equal(row(redis, "other@example.com").audience, null);
 });
 
-test("waitlist handler: 30 per IP per minute, then 429", async () => {
+test("waitlist handler: 5 per IP per 10 minutes, then 429", async () => {
   const redis = oauthRedis();
   const h = waitlistHandler({ redis: () => redis, log: quiet, blobPut: null });
   const req = (i) => ({ method: "POST", body: { email: `u${i}@example.com` }, headers: { "x-forwarded-for": "203.0.113.9" } });
-  for (let i = 0; i < 30; i++) assert.equal((await call(h, req(i))).status, 200, `request ${i + 1}`);
-  assert.equal((await call(h, req(31))).status, 429);
+  for (let i = 0; i < 5; i++) assert.equal((await call(h, req(i))).status, 200, `request ${i + 1}`);
+  assert.equal((await call(h, req(6))).status, 429);
 });

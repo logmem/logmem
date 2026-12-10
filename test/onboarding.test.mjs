@@ -255,12 +255,14 @@ test("waitlist: email shape, hashing by lowercased email, idempotent, only {ok:t
   const redis = oauthRedis();
   let t = 1000;
   const h = waitlistHandler({ redis: () => redis, now: () => t, log: quiet, blobPut: null });
+  let badIp = 10;
   for (const email of ["", "nope", "a@b", "a b@c.com", "<x>@y.com", 42, "a@-b.com", `${"a".repeat(250)}@b.com`]) {
-    assert.equal((await call(h, { method: "POST", body: { email, agents: 3, plan: "pro" } })).status, 400, String(email));
+    // Distinct IPs so the tighter waitlist rate limit does not turn 400s into 429s.
+    assert.equal((await call(h, { method: "POST", body: { email, agents: 3, plan: "pro" }, headers: { "x-forwarded-for": `198.51.100.${badIp++}` } })).status, 400, String(email));
   }
   assert.equal([...redis.data.keys()].some((k) => k.startsWith("lm:onboard:waitlist")), false);
 
-  const r1 = await call(h, { method: "POST", body: { email: " Mikey@Example.com ", agents: 4, plan: "pro", extra: "dropped" } });
+  const r1 = await call(h, { method: "POST", body: { email: " Mikey@Example.com ", agents: 4, plan: "pro", extra: "dropped" }, headers: { "x-forwarded-for": "198.51.100.40" } });
   assert.equal(r1.status, 200);
   assert.deepEqual(r1.body, { ok: true });
   const field = createHash("sha256").update("mikey@example.com").digest("hex");
@@ -268,14 +270,16 @@ test("waitlist: email shape, hashing by lowercased email, idempotent, only {ok:t
   const entryKey = KEYS.waitlistEntry(field);
   const first = JSON.parse(redis.data.get(entryKey).value);
   assert.deepEqual(
-    { ...first, attribution: undefined },
-    { email: "mikey@example.com", hash: field, agents: 4, plan: "pro", audience: null, ts: 1000, last_ts: 1000, count: 1, attribution: undefined },
+    { ...first, attribution: undefined, status: undefined, confirm_hash: undefined },
+    { email: "mikey@example.com", hash: field, agents: 4, plan: "pro", audience: null, ts: 1000, last_ts: 1000, count: 1, attribution: undefined, status: undefined, confirm_hash: undefined },
   );
+  assert.equal(first.status, "pending");
+  assert.equal(typeof first.confirm_hash, "string");
   assert.equal(redis.ttls.has(entryKey), false, "no expiry on the entry");
   assert.equal(redis.data.get(KEYS.waitlistIndex).value.get(field), 1, "index score is the first signup second");
 
   t = 5000;
-  const r2 = await call(h, { method: "POST", body: { email: "MIKEY@example.COM", agents: 4, plan: "pro" } });
+  const r2 = await call(h, { method: "POST", body: { email: "MIKEY@example.COM", agents: 4, plan: "pro" }, headers: { "x-forwarded-for": "198.51.100.41" } });
   assert.deepEqual(r2.body, { ok: true }, "a repeat looks the same as a first signup");
   assert.equal(redis.data.get(KEYS.waitlistIndex).value.size, 1, "one record per normalized email");
   const again = JSON.parse(redis.data.get(entryKey).value);
@@ -293,16 +297,16 @@ test("waitlist: email shape, hashing by lowercased email, idempotent, only {ok:t
   assert.equal(normalizeEmail("x@y.co"), "x@y.co");
 });
 
-test("waitlist: rate limited to 30 per IP per minute; 503 without a backend", async () => {
+test("waitlist: rate limited to 5 per IP per 10 minutes; 503 without a backend", async () => {
   const redis = oauthRedis();
   const h = waitlistHandler({ redis: () => redis, log: quiet, blobPut: null });
   const req = (i) => ({ method: "POST", body: { email: `u${i}@example.com` }, headers: { "x-forwarded-for": "203.0.113.9, 10.0.0.1" } });
-  for (let i = 0; i < 30; i++) assert.equal((await call(h, req(i))).status, 200);
-  const r = await call(h, req(31));
+  for (let i = 0; i < 5; i++) assert.equal((await call(h, req(i))).status, 200);
+  const r = await call(h, req(6));
   assert.equal(r.status, 429);
-  assert.equal(r.headers["retry-after"], "60");
-  assert.equal(redis.ttls.get("lm:onboard:rl:wl:203.0.113.9"), 60);
-  assert.equal((await call(h, { ...req(32), headers: { "x-forwarded-for": "198.51.100.7" } })).status, 200, "other IPs unaffected");
+  assert.equal(r.headers["retry-after"], "600");
+  assert.equal(redis.ttls.get("lm:onboard:rl:wl:203.0.113.9"), 600);
+  assert.equal((await call(h, { ...req(7), headers: { "x-forwarded-for": "198.51.100.7" } })).status, 200, "other IPs unaffected");
   assert.equal((await call(waitlistHandler({ redis: () => null, log: quiet }), req(1))).status, 503);
   assert.equal((await call(h, { method: "GET" })).status, 405);
 });
@@ -312,11 +316,12 @@ test("waitlist: no size cap and no expiry, rows stay after the old retention win
   let now = 10_000;
   // maxEntries and ttlS were options of the capped version. They are ignored now.
   const h = waitlistHandler({ redis: () => redis, now: () => now, maxEntries: 2, ttlS: 50, log: quiet, blobPut: null });
-  const post = (email, ip = "203.0.113.40") => call(h, { method: "POST", body: { email, agents: 1, plan: "dev" }, headers: { "x-forwarded-for": ip } });
-  for (const e of ["a@example.com", "b@example.com", "c@example.com", "d@example.com"]) assert.equal((await post(e)).status, 200, e);
+  const post = (email, ip) => call(h, { method: "POST", body: { email, agents: 1, plan: "dev" }, headers: { "x-forwarded-for": ip } });
+  const emails = ["a@example.com", "b@example.com", "c@example.com", "d@example.com"];
+  for (let i = 0; i < emails.length; i++) assert.equal((await post(emails[i], `203.0.113.${40 + i}`)).status, 200, emails[i]);
   assert.equal(redis.data.get(KEYS.waitlistIndex).value.size, 4, "past the old cap of 2");
   now += (WAITLIST_TTL_S + 60) * 1000;
-  assert.equal((await post("e@example.com")).status, 200);
+  assert.equal((await post("e@example.com", "203.0.113.50")).status, 200);
   for (const e of ["a@example.com", "b@example.com", "c@example.com", "d@example.com", "e@example.com"]) {
     const key = KEYS.waitlistEntry(emailKey(e));
     assert.equal(JSON.parse(redis.data.get(key).value).email, e, `${e} is still stored`);

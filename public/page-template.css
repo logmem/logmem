@@ -535,3 +535,4 @@ footer.mrf-root > .mrf-body {
 }
 .mrf-bottom p { margin: 0; }
 .mrf-legal { list-style: none; margin: 0; padding: 0; display: flex; gap: 24px; }
+.lm-hp { position: absolute; left: -9999px; width: 1px; height: 1px; overflow: hidden; }

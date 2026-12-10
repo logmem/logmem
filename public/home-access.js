@@ -79,6 +79,7 @@
         audience: audience,
         agents: count,
         plan: 'free',
+        website: (document.getElementById('early-access-website') || {}).value || '',
         attribution: window.lmAttribution ? window.lmAttribution() : { landing_path: location.pathname },
       }),
     }).then(function (response) {
@@ -94,7 +95,7 @@
       } else if (result.status === 400) {
         showMessage('Check your email address and try again.');
       } else if (result.status === 429) {
-        showMessage('Too many tries from this network. Wait a minute and try again.');
+        showMessage('Too many tries from this network. Wait about ten minutes and try again.');
       } else if (result.status === 503) {
         showMessage('Hosted early access is unavailable on this deployment. Nothing was saved.');
       } else {
