@@ -1,26 +1,41 @@
-// POST /api/onboarding/waitlist {email, agents, plan, attribution} -> {ok:true}
+// POST /api/onboarding/waitlist {email, agents, plan, attribution, website?} -> {ok:true}
 //
 // The LogMem Cloud waitlist. Hosted spaces and billing don't exist yet, so
 // this is the whole Cloud path for now.
 //
-// Storage is in src/http/waitlist-store.mjs: one row per email with no
-// expiry and no cap, written with SET NX so no global lock is needed. Every
+// Storage is in src/http/waitlist-store.mjs: one row per canonical email with
+// no expiry and no cap, written with SET NX so no global lock is needed. Every
 // sign-up is also added to a stream that is never trimmed, and, when a Blob
 // store is connected (BLOB_READ_WRITE_TOKEN), written as one private JSON
 // file. A failed copy never fails the sign-up.
 //
 // Abuse limits: body at most 2 KB; email shape-checked, trimmed, lowercased
-// and at most 254 chars; agents an integer 1-10000 (else null); plan from
-// the pricing ladder (else null); attribution cut and cleaned, never a reason
-// to refuse; 30 requests per IP per minute (lm:onboard:rl:wl:{ip}). The reply
-// is always {ok:true} on success and never says whether the email was
-// already on the list.
+// and at most 254 chars; Gmail local-part dots and plus-tags collapse for the
+// storage key; agents an integer 1-10000 (else null); plan from the pricing
+// ladder (else null); attribution cut and cleaned, never a reason to refuse;
+// honeypot field "website" silently accepted with no write; 5 requests per IP
+// per 10 minutes (lm:onboard:rl:wl:{ip}). New sign-ups stay pending until the
+// confirm-link email is clicked; welcome mail sends only after confirm.
+// The reply is always {ok:true} on success and never says whether the email
+// was already on the list.
 
-import { createHash } from "node:crypto";
-import { serverRedis, readJsonBody, BodyError, noStore, methodNotAllowed, clientIp, rateLimit, WAITLIST_RATE_LIMIT, UNAVAILABLE } from "../../src/http/onboarding.mjs";
-import { saveSignup, envBlobPut } from "../../src/http/waitlist-store.mjs";
+import { createHash, randomBytes } from "node:crypto";
+import {
+  serverRedis,
+  readJsonBody,
+  BodyError,
+  noStore,
+  methodNotAllowed,
+  clientIp,
+  rateLimit,
+  WAITLIST_RATE_LIMIT,
+  WAITLIST_RATE_WINDOW_S,
+  UNAVAILABLE,
+  KEYS,
+} from "../../src/http/onboarding.mjs";
+import { saveSignup, envBlobPut, saveConfirmToken } from "../../src/http/waitlist-store.mjs";
 import { logRequest, sendServerError } from "../../src/http/log.mjs";
-import { sendWaitlistConfirmation } from "../../src/http/waitlist-email.mjs";
+import { sendWaitlistConfirmRequest } from "../../src/http/waitlist-email.mjs";
 
 export const config = { runtime: "nodejs", maxDuration: 10 };
 
@@ -31,8 +46,10 @@ export const AUDIENCES = ["agent_fleet", "business_ai", "agency_clients"];
 // Kept for importers. The waitlist no longer has a cap or an expiry.
 export const WAITLIST_MAX = 10000;
 export const WAITLIST_TTL_S = 180 * 24 * 60 * 60;
+export const CONFIRM_TTL_S = 7 * 24 * 60 * 60;
 const FIELD_RE = /^[0-9a-f]{64}$/;
 const EMAIL_RE = /^[^\s@<>()[\]\\,;:"]{1,64}@[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?(?:\.[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?)+$/;
+const GMAIL_DOMAINS = new Set(["gmail.com", "googlemail.com"]);
 
 /** Lowercased, trimmed email if it has a plausible shape, else null. */
 export function normalizeEmail(v) {
@@ -43,11 +60,55 @@ export function normalizeEmail(v) {
   return e;
 }
 
-export const emailKey = (email) => createHash("sha256").update(email).digest("hex");
+/**
+ * Canonical address for uniqueness. Gmail and Googlemail drop local-part
+ * dots and plus-tags, and map googlemail.com to gmail.com. Other domains
+ * stay as normalizeEmail left them.
+ */
+export function canonicalEmail(email) {
+  if (typeof email !== "string" || !email.includes("@")) return email;
+  const lowered = email.trim().toLowerCase();
+  const at = lowered.lastIndexOf("@");
+  let local = lowered.slice(0, at);
+  let domain = lowered.slice(at + 1);
+  if (GMAIL_DOMAINS.has(domain)) {
+    const plus = local.indexOf("+");
+    if (plus >= 0) local = local.slice(0, plus);
+    local = local.replace(/\./g, "");
+    domain = "gmail.com";
+  }
+  return `${local}@${domain}`;
+}
+
+export const emailKey = (email) => createHash("sha256").update(canonicalEmail(email)).digest("hex");
 
 function cleanAgents(v) {
   const n = Number(v);
   return Number.isInteger(n) && n >= 1 && n <= 10000 ? n : null;
+}
+
+/** True when the honeypot field was filled (bot signal). */
+export function honeypotFilled(body) {
+  if (!body || typeof body !== "object") return false;
+  const v = body.website;
+  return typeof v === "string" && v.trim().length > 0;
+}
+
+function mintConfirmToken() {
+  const token = randomBytes(32).toString("base64url");
+  const tokenHash = createHash("sha256").update(token).digest("hex");
+  return { token, tokenHash };
+}
+
+function publicOrigin(env = process.env) {
+  const fromEnv = env.WAITLIST_PUBLIC_ORIGIN || env.LOGMEM_PUBLIC_ORIGIN;
+  if (typeof fromEnv === "string" && /^https?:\/\//i.test(fromEnv.trim())) {
+    return fromEnv.trim().replace(/\/$/, "");
+  }
+  if (typeof env.VERCEL_PROJECT_PRODUCTION_URL === "string" && env.VERCEL_PROJECT_PRODUCTION_URL.trim()) {
+    return `https://${env.VERCEL_PROJECT_PRODUCTION_URL.trim().replace(/^https?:\/\//i, "")}`;
+  }
+  return "https://logmem.si";
 }
 
 /**
@@ -60,8 +121,11 @@ export function createHandler({
   blobPut,
   log,
   env = process.env,
-  sendConfirmation = sendWaitlistConfirmation,
+  sendConfirmRequest = sendWaitlistConfirmRequest,
+  // Legacy inject name used by older tests; treated as confirm-request mail.
+  sendConfirmation,
 } = {}) {
+  const sendRequest = sendConfirmation || sendConfirmRequest;
   return async function handler(req, res) {
     const t0 = performance.now();
     noStore(res);
@@ -73,9 +137,13 @@ export function createHandler({
     const redis = getRedis();
     if (!redis) return done(503, { error: UNAVAILABLE });
     try {
-      const rl = await rateLimit(redis, clientIp(req), { bucket: "wl", limit: WAITLIST_RATE_LIMIT });
+      const rl = await rateLimit(redis, clientIp(req), {
+        bucket: "wl",
+        limit: WAITLIST_RATE_LIMIT,
+        windowS: WAITLIST_RATE_WINDOW_S,
+      });
       if (!rl.ok) {
-        res.setHeader("Retry-After", "60");
+        res.setHeader("Retry-After", String(WAITLIST_RATE_WINDOW_S));
         return done(429, { error: "too many requests" });
       }
       let body;
@@ -85,26 +153,54 @@ export function createHandler({
         if (e instanceof BodyError) return done(e.status, { error: e.message });
         throw e;
       }
+      // Honeypot: look filled-in to bots, silent success, no store, no mail.
+      if (honeypotFilled(body)) return done(200, { ok: true });
       const email = normalizeEmail(body.email);
       if (!email) return done(400, { error: "enter a valid email address" });
-      if (!FIELD_RE.test(emailKey(email))) return done(400, { error: "enter a valid email address" });
-      await saveSignup(redis, {
+      const field = emailKey(email);
+      if (!FIELD_RE.test(field)) return done(400, { error: "enter a valid email address" });
+
+      const { token, tokenHash } = mintConfirmToken();
+      const saved = await saveSignup(redis, {
         email,
+        hashEmail: canonicalEmail(email),
         agents: cleanAgents(body.agents),
         plan: PLANS.includes(body.plan) ? body.plan : null,
         audience: AUDIENCES.includes(body.audience) ? body.audience : null,
         attribution: body.attribution,
+        status: "pending",
+        confirmHash: tokenHash,
         now: now(),
         blobPut: blobPut === undefined ? envBlobPut() : blobPut,
         log,
       });
-      // Confirmation mail, best effort: the reply never changes and a broken
-      // mail path never fails a sign-up. Fixed log text only.
+
+      // Already confirmed: do not re-open pending or re-mail welcome here.
+      const raw = await redis("GET", KEYS.waitlistEntry(field));
+      let statusNow = "pending";
       try {
-        const mail = await sendConfirmation(email, { env });
-        logRequest({ route: ROUTE, ok: mail.sent, event: "waitlist_email", status: mail.status ?? mail.reason ?? null }, log ? { sink: log } : {});
+        const parsed = raw ? JSON.parse(raw) : null;
+        if (parsed && (parsed.status === "confirmed" || parsed.status === "pending")) statusNow = parsed.status;
       } catch {
-        logRequest({ route: ROUTE, ok: false, err: "waitlist email failed" }, log ? { sink: log } : {});
+        /* keep pending */
+      }
+
+      if (statusNow === "pending") {
+        try {
+          await saveConfirmToken(redis, { tokenHash, emailHash: field, ttlS: CONFIRM_TTL_S });
+        } catch {
+          logRequest({ route: ROUTE, ok: false, err: "confirm token copy failed" }, log ? { sink: log } : {});
+        }
+        const link = `${publicOrigin(env)}/api/onboarding/waitlist/confirm?token=${encodeURIComponent(token)}`;
+        try {
+          const mail = await sendRequest(email, { link, env });
+          logRequest({ route: ROUTE, ok: mail.sent, event: "waitlist_confirm_request", status: mail.status ?? mail.reason ?? null }, log ? { sink: log } : {});
+        } catch {
+          logRequest({ route: ROUTE, ok: false, err: "waitlist confirm request failed" }, log ? { sink: log } : {});
+        }
+      } else {
+        // Confirmed repeat: no new welcome mail on this path.
+        logRequest({ route: ROUTE, ok: true, event: "waitlist_already_confirmed", created: saved.created }, log ? { sink: log } : {});
       }
       return done(200, { ok: true });
     } catch (e) {

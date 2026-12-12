@@ -111,11 +111,15 @@ function copyFailed(log, what) {
  * Store one sign-up. `email` must already be normalized. Returns
  * { created } where created is false for a repeat of a stored email.
  */
-export async function saveSignup(redis, { email, agents = null, plan = null, audience = null, attribution = null, now = Date.now(), blobPut = null, blobTimeoutMs = BLOB_TIMEOUT_MS, log } = {}) {
-  const hash = sha256(email);
+export async function saveSignup(redis, { email, hashEmail = null, agents = null, plan = null, audience = null, attribution = null, status = null, confirmHash = null, now = Date.now(), blobPut = null, blobTimeoutMs = BLOB_TIMEOUT_MS, log } = {}) {
+  // hashEmail is the canonical address used for uniqueness (Gmail dots/plus).
+  const hash = sha256(typeof hashEmail === "string" && hashEmail ? hashEmail : email);
   const key = KEYS.waitlistEntry(hash);
   const attr = cleanAttribution(attribution);
+  const statusValue = status === "pending" || status === "confirmed" ? status : null;
   let row = { email, hash, agents, plan, audience, ts: now, last_ts: now, count: 1, attribution: attr };
+  if (statusValue) row.status = statusValue;
+  if (confirmHash) row.confirm_hash = confirmHash;
   let created = (await redis("SET", key, JSON.stringify(row), "NX")) === "OK";
   if (!created) {
     const prev = parseRow(await redis("GET", key));
@@ -123,7 +127,18 @@ export async function saveSignup(redis, { email, agents = null, plan = null, aud
       // A repeat. Old rows have no count: they stand for one earlier sign-up.
       const count = Number.isSafeInteger(prev.count) && prev.count >= 1 ? prev.count : 1;
       const firstAttr = prev.attribution && typeof prev.attribution === "object" ? prev.attribution : attr;
-      row = { email, hash, agents, plan, audience, ts: Number.isFinite(prev.ts) ? prev.ts : now, last_ts: now, count: count + 1, attribution: firstAttr };
+      const prevStatus = prev.status === "pending" || prev.status === "confirmed" ? prev.status : "confirmed";
+      row = { email, hash, agents, plan, audience, ts: Number.isFinite(prev.ts) ? prev.ts : now, last_ts: now, count: count + 1, attribution: firstAttr, status: prevStatus };
+      // A pending repeat may refresh the confirm token. Confirmed stays confirmed.
+      if (prevStatus === "pending" && confirmHash) {
+        row.confirm_hash = confirmHash;
+        row.status = "pending";
+      } else if (prevStatus === "confirmed") {
+        if (prev.confirm_hash) row.confirm_hash = prev.confirm_hash;
+      } else if (statusValue) {
+        row.status = statusValue;
+        if (confirmHash) row.confirm_hash = confirmHash;
+      }
     } else {
       // Gone since the NX, or not JSON: this sign-up becomes the row.
       created = true;
@@ -189,6 +204,8 @@ export async function listSignups(redis) {
         ts: r.ts,
         last_ts: Number.isFinite(r.last_ts) ? r.last_ts : r.ts,
         count: Number.isSafeInteger(r.count) && r.count >= 1 ? r.count : 1,
+        // Rows written before double opt-in have no status: treat as confirmed.
+        status: r.status === "pending" || r.status === "confirmed" ? r.status : "confirmed",
         utm_source: str(a.utm_source),
         utm_medium: str(a.utm_medium),
         utm_campaign: str(a.utm_campaign),
@@ -198,4 +215,36 @@ export async function listSignups(redis) {
     }
   }
   return rows.sort((x, y) => y.ts - x.ts || (x.email < y.email ? -1 : 1));
+}
+
+const CONFIRM_TTL_S = 7 * 24 * 60 * 60;
+
+/**
+ * Mark a pending waitlist row confirmed using the raw confirm token.
+ * Returns { ok, email, already } or { ok: false, reason }.
+ */
+export async function confirmSignup(redis, { token, now = Date.now() } = {}) {
+  if (typeof token !== "string" || !token.trim()) return { ok: false, reason: "missing" };
+  const tokenHash = sha256(token.trim());
+  const lookupKey = KEYS.waitlistConfirm(tokenHash);
+  const field = await redis("GET", lookupKey);
+  if (typeof field !== "string" || !FIELD_RE.test(field)) return { ok: false, reason: "not_found" };
+  const key = KEYS.waitlistEntry(field);
+  const prev = parseRow(await redis("GET", key));
+  if (!prev || typeof prev.email !== "string") return { ok: false, reason: "not_found" };
+  if (prev.status === "confirmed") {
+    return { ok: true, email: prev.email, already: true };
+  }
+  if (prev.confirm_hash && prev.confirm_hash !== tokenHash) return { ok: false, reason: "not_found" };
+  const row = { ...prev, status: "confirmed", last_ts: now };
+  delete row.confirm_hash;
+  await redis("SET", key, JSON.stringify(row));
+  // Keep the lookup until TTL so a second click stays idempotent.
+  return { ok: true, email: prev.email, already: false };
+}
+
+/** Store the confirm-token lookup. Best effort: a failed write does not fail signup. */
+export async function saveConfirmToken(redis, { tokenHash, emailHash, ttlS = CONFIRM_TTL_S } = {}) {
+  if (!tokenHash || !emailHash) return;
+  await redis("SET", KEYS.waitlistConfirm(tokenHash), emailHash, "EX", String(ttlS));
 }

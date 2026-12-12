@@ -230,6 +230,7 @@
       '          <label class="mrf-sr" for="mrf-email">Email address</label>' +
       '          <svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true"><rect x="3.5" y="5.5" width="17" height="13" rx="2.5" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M4.5 7.5l7.5 5.5 7.5-5.5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></svg>' +
       '          <input id="mrf-email" class="mrf-input" type="email" placeholder="Enter your email for release notes" />' +
+      '          <div class="lm-hp" aria-hidden="true"><label for="mrf-website">Website</label><input id="mrf-website" name="website" type="text" tabindex="-1" autocomplete="off"></div>' +
       '          <button class="mrf-send" type="submit" aria-label="Subscribe"><svg viewBox="0 0 16 16" width="12" height="12" aria-hidden="true"><path d="M4.5 11.5l7-7M5.5 4.5h6v6" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button>' +
       '          <p id="mrf-msg" class="mrf-msg" data-show="false" aria-live="polite"></p>' +
       "        </form>" +
@@ -268,13 +269,13 @@
         fetch("/api/onboarding/waitlist", {
           method: "POST",
           headers: { "content-type": "application/json" },
-          body: JSON.stringify({ email: v, attribution: { landing_path: location.pathname, source: "footer" } })
+          body: JSON.stringify({ email: v, website: (document.getElementById("mrf-website") || {}).value || "", attribution: { landing_path: location.pathname, source: "footer" } })
         }).then(function (r) {
           return r.json().catch(function () { return {}; }).then(function (j) { return { ok: r.ok, j: j }; });
         }).then(function (res) {
           if (!res.ok) throw new Error((res.j && res.j.error) || "Could not subscribe right now.");
           form.dataset.state = "done";
-          msgEl.textContent = "You're on the list. Release notes ship weekly.";
+          msgEl.textContent = "Check your email to confirm. After you confirm, you are on the waitlist.";
           msgEl.dataset.show = "true";
         }).catch(function (err) {
           form.dataset.state = "error";

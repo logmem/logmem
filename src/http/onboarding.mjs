@@ -27,6 +27,8 @@ export const KEYS = {
   waitlistLog: "lm:onboard:waitlist:log",
   // Was the waitlist cap lock. Nothing takes it now. A stale holder expires by EX.
   waitlistLock: "lm:onboard:lock:waitlist",
+  // Confirm-link lookup: sha256(token) -> waitlist entry field (email hash).
+  waitlistConfirm: (tokenHash) => `lm:onboard:waitlist:confirm:${tokenHash}`,
 };
 
 /**
@@ -45,8 +47,9 @@ export async function sweepIndex(redis, indexKey, nowSec) {
 
 export const RATE_LIMIT = 10; // requests
 export const RATE_WINDOW_S = 60; // per window
-/** The waitlist has no lock or cap, so it allows more per IP than the default. */
-export const WAITLIST_RATE_LIMIT = 30;
+/** Waitlist abuse budget: few tries per IP, longer window than the default. */
+export const WAITLIST_RATE_LIMIT = 5;
+export const WAITLIST_RATE_WINDOW_S = 600;
 
 /**
  * Client-facing 429 for a busy cap lock. Kept apart from the per-IP limiter's
