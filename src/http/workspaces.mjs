@@ -314,6 +314,10 @@ export function accessPolicy(w,userId,spaceId,action) {
   approve:m.role!=='viewer'&&g?.canApprove===true,
   'manage-members':manager,
   'manage-connections':manager,
+  // Anyone who can see this active space may connect. Viewers and view-only grants
+  // connect read-only (permissions.write is false). Minting keys and revoking
+  // other people's connections stays with managers.
+  'connect-agent':true,
   'create-space':m.role!=='viewer'&&m.role!=='contributor',
   'export-space':manager,
   'import-space':manager,
