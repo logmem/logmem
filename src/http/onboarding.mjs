@@ -29,6 +29,8 @@ export const KEYS = {
   waitlistLock: "lm:onboard:lock:waitlist",
   // Confirm-link lookup: sha256(token) -> waitlist entry field (email hash).
   waitlistConfirm: (tokenHash) => `lm:onboard:waitlist:confirm:${tokenHash}`,
+  // One confirm-link mail per address per cooldown window (SET NX EX).
+  waitlistConfirmSent: (field) => `lm:onboard:waitlist:confirm-sent:${field}`,
 };
 
 /**

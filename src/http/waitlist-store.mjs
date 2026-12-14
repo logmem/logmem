@@ -133,6 +133,9 @@ export async function saveSignup(redis, { email, hashEmail = null, agents = null
       if (prevStatus === "pending" && confirmHash) {
         row.confirm_hash = confirmHash;
         row.status = "pending";
+      } else if (prevStatus === "pending") {
+        // A repeat inside the mail cooldown: keep the link already mailed.
+        if (prev.confirm_hash) row.confirm_hash = prev.confirm_hash;
       } else if (prevStatus === "confirmed") {
         if (prev.confirm_hash) row.confirm_hash = prev.confirm_hash;
       } else if (statusValue) {

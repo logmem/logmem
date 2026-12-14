@@ -158,3 +158,76 @@ test("normalizeEmail still rejects junk", () => {
   assert.equal(normalizeEmail("not-an-email"), null);
   assert.equal(normalizeEmail("a@b"), null);
 });
+
+test("repeat sign-ups of one pending address send one confirm mail per day", async () => {
+  const redis = oauthRedis();
+  let mailed = 0;
+  const h = createHandler({
+    redis: () => redis,
+    log: quiet,
+    blobPut: null,
+    sendConfirmRequest: async () => {
+      mailed += 1;
+      return { sent: true, status: 201 };
+    },
+  });
+  // The Dec 2026 bot pattern: the same address four times in about 15 seconds.
+  for (let i = 0; i < 4; i += 1) {
+    const r = await post(h, { email: "victim@example.com" });
+    assert.equal(r.status, 200);
+    assert.deepEqual(r.body, { ok: true });
+  }
+  assert.equal(mailed, 1);
+  // Dot variants of one Gmail address share the same cooldown.
+  await post(h, { email: "a.b.c@gmail.com" }, "198.51.100.7");
+  await post(h, { email: "abc@gmail.com" }, "198.51.100.8");
+  assert.equal(mailed, 2);
+});
+
+test("the first mailed link still confirms after bot repeats", async () => {
+  const redis = oauthRedis();
+  const links = [];
+  const h = createHandler({
+    redis: () => redis,
+    log: quiet,
+    blobPut: null,
+    sendConfirmRequest: async (_email, { link }) => {
+      links.push(link);
+      return { sent: true, status: 201 };
+    },
+  });
+  for (let i = 0; i < 4; i += 1) await post(h, { email: "real.person@example.com" });
+  assert.equal(links.length, 1);
+  let welcomed = 0;
+  const confirm = createConfirmHandler({
+    redis: () => redis,
+    log: quiet,
+    sendConfirmation: async () => {
+      welcomed += 1;
+      return { sent: true, status: 201 };
+    },
+  });
+  const token = new URL(links[0]).searchParams.get("token");
+  const r = await call(confirm, { method: "GET", url: `/api/onboarding/waitlist/confirm?token=${encodeURIComponent(token)}` });
+  assert.equal(r.status, 200);
+  assert.equal(welcomed, 1);
+});
+
+test("a stored row from before double opt-in gets no confirm mail on repeat", async () => {
+  const redis = oauthRedis();
+  const field = emailKey("old@example.com");
+  await redis("SET", KEYS.waitlistEntry(field), JSON.stringify({ email: "old@example.com", hash: field, ts: 1, count: 1 }));
+  let mailed = 0;
+  const h = createHandler({
+    redis: () => redis,
+    log: quiet,
+    blobPut: null,
+    sendConfirmRequest: async () => {
+      mailed += 1;
+      return { sent: true, status: 201 };
+    },
+  });
+  const r = await post(h, { email: "old@example.com" });
+  assert.equal(r.status, 200);
+  assert.equal(mailed, 0);
+});
