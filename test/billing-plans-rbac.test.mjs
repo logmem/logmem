@@ -210,6 +210,29 @@ test("user api/billing handler enforces auth and owner/admin writes", async () =
   assert.equal(reqUpgrade.statusCode, 200);
 });
 
+test("admin billing: the break-glass actor can commit a plan change, junk actors still fail", async () => {
+  const { redis, workspace } = await setupFixture();
+
+  const res = await updateAdminWorkspaceBilling(
+    { workspaceId: workspace.id, actorId: "break-glass", plan: "scale" },
+    { redis },
+  );
+  assert.equal(res.ok, true);
+  assert.equal(res.data.plan, "scale");
+  const after = await readWorkspace(redis, workspace.id);
+  assert.equal(after.w.plan, "scale", "workspace record committed");
+  assert.equal(after.w.audit.at(-1).actor, "break-glass", "audit keeps the real actor");
+
+  await assert.rejects(
+    updateAdminWorkspaceBilling(
+      { workspaceId: workspace.id, actorId: "not-a-real-user", plan: "pro" },
+      { redis },
+    ),
+    (e) => e.code === "invalid_user",
+    "a junk actor id is still refused",
+  );
+});
+
 test("UI parity and dashboard guardrails: no raw hex or /app links", () => {
   const root = path.resolve(import.meta.dirname, "..");
   const files = [
