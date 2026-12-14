@@ -711,6 +711,29 @@ test("helpers: clientIp, rateLimit recovery, readJsonBody", async () => {
   assert.deepEqual(readJsonBody({ headers: {}, body: Buffer.from('{"a":1}') }, 100), { a: 1 });
 });
 
+test("rateLimit: a Redis timeout fails open as degraded instead of failing the request", async () => {
+  const redis = async (cmd) => {
+    if (cmd === "INCR") throw new Error("Redis REST INCR: timed out after 5000ms");
+    return "1";
+  };
+  const r = await rateLimit(redis, "1.2.3.4", { bucket: "wl" });
+  assert.equal(r.ok, true, "the request behind a rate-limit timeout proceeds");
+  assert.equal(r.degraded, true, "callers can log the degraded flag");
+  assert.equal(r.count, 0);
+});
+
+test("rateLimit: a lost EXPIRE still returns the count", async () => {
+  const redis = async (cmd) => {
+    if (cmd === "EXPIRE") throw new Error("Redis REST EXPIRE: timed out after 5000ms");
+    if (cmd === "INCR") return "1";
+    return "0";
+  };
+  const r = await rateLimit(redis, "1.2.3.4", { bucket: "wl" });
+  assert.equal(r.ok, true);
+  assert.equal(r.count, 1);
+  assert.ok(!r.degraded, "an EXPIRE failure is not a degraded read");
+});
+
 test("probe.sh parses as POSIX sh", () => {
   const script = fileURLToPath(new URL("../public/probe.sh", import.meta.url));
   execFileSync("sh", ["-n", script]);

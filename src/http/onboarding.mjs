@@ -198,11 +198,24 @@ export function clientIp(req) {
  */
 export async function rateLimit(redis, ip, { bucket = "", limit = RATE_LIMIT, windowS = RATE_WINDOW_S } = {}) {
   const key = KEYS.rate(ip, bucket);
-  const count = Number(await redis("INCR", key));
-  if (count === 1) await redis("EXPIRE", key, String(windowS));
-  else if (count > limit) {
-    const ttl = Number(await redis("TTL", key).catch(() => windowS));
-    if (ttl === -1) await redis("EXPIRE", key, String(windowS));
+  let count;
+  try {
+    count = Number(await redis("INCR", key));
+  } catch {
+    // Best-effort limiter: a Redis timeout must not fail the request behind
+    // it. The signup still stores its row, and that call fails on its own if
+    // the backend is truly down. Callers log the degraded flag.
+    return { ok: true, count: 0, degraded: true };
+  }
+  try {
+    if (count === 1) await redis("EXPIRE", key, String(windowS));
+    else if (count > limit) {
+      const ttl = Number(await redis("TTL", key).catch(() => windowS));
+      if (ttl === -1) await redis("EXPIRE", key, String(windowS));
+    }
+  } catch {
+    // Lost expiry self-heals: the TTL check above re-applies it once the
+    // counter passes the limit, which is the same recovery as before.
   }
   return { ok: count <= limit, count };
 }
