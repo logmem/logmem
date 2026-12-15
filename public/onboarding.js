@@ -22,16 +22,17 @@
   function show(container, node) { container.textContent = ''; if (node) container.appendChild(node); }
 
   // ---- steps -----------------------------------------------------------------
+  var SELF_HOST = location.pathname.replace(/\/$/, '') === '/start';
   var STEPS = {
     choose: ['Choose your setup', 'Managed workspace or advanced Redis'],
     plan: ['What it’s for', 'Plans are on the pricing page'],
     detect: ['Find your AI tools', 'Local probe, read-only'],
     waitlist: ['Join the waitlist', 'Email and agent count'],
     space: ['Name your space', 'One walled-off memory'],
-    redis: ['Connect your Redis', 'Official Redis (rediss://) or a REST bridge'],
+    redis: ['Test your Redis', 'Three read-only commands'],
     acmi: ['Existing history', 'Optional · ACMI compatible'],
-    connect: ['Connect agents', 'A snippet per host'],
-    first: ['First entries', 'See the log fill'],
+    connect: ['Client configuration', 'Copy a snippet for your tool'],
+    first: ['Write your first note', 'Start a shift and record a note'],
     handoff: ['Second agent', 'Your first Handoff'],
     approver: ['Invite an approver', 'Preview']
   };
@@ -39,10 +40,11 @@
     entry: ['choose'],
     cloud: ['choose', 'plan', 'waitlist'],
     byo: ['choose', 'space', 'redis', 'connect'],
+    selfhost: ['connect', 'redis', 'first'],
     // The optional extras live here. A visitor opens them from the connect step; none blocks setup.
     'byo-full': ['choose', 'detect', 'space', 'redis', 'acmi', 'connect', 'first', 'handoff', 'approver']
   };
-  var state = { path: 'entry', i: 0, max: 0 };
+  var state = { path: SELF_HOST ? 'selfhost' : 'entry', i: 0, max: 0 };
 
   function steps() { return PATHS[state.path]; }
   function current() { return steps()[state.i]; }
@@ -68,6 +70,17 @@
     });
     $('#count').textContent = 'Step ' + (state.i + 1) + ' of ' + list.length;
     $('#rail-now').textContent = STEPS[current()][0];
+    var pct = Math.round(((state.i + 1) / Math.max(1, list.length)) * 100);
+    var fill = $('#ob-prog-fill');
+    var prog = $('#ob-prog');
+    var pctEl = $('#ob-pct');
+    if (fill) fill.style.width = pct + '%';
+    if (pctEl) pctEl.textContent = pct + '%';
+    if (prog) {
+      prog.setAttribute('aria-valuemax', String(list.length));
+      prog.setAttribute('aria-valuenow', String(state.i + 1));
+      prog.setAttribute('aria-valuetext', 'Step ' + (state.i + 1) + ' of ' + list.length);
+    }
     // P1-4: on phones the rail is one scrolling row; keep the current dot in view.
     var cur = ol.children[state.i];
     if (cur && ol.scrollWidth > ol.clientWidth) {
@@ -77,11 +90,23 @@
 
   function go(n, opts) {
     var list = steps();
+    var prevIdx = state.i;
     state.i = Math.min(list.length - 1, Math.max(0, n));
     state.max = Math.max(state.max, state.i);
     var id = current();
+    var dir = state.i >= prevIdx ? 'fwd' : 'back';
     document.body.setAttribute('data-ob-step', id);
-    $$('[data-step]').forEach(function (s) { s.hidden = s.getAttribute('data-step') !== id; });
+    $$('[data-step]').forEach(function (s) {
+      var active = s.getAttribute('data-step') === id;
+      s.hidden = !active;
+      if (active) s.setAttribute('data-dir', dir);
+      else s.removeAttribute('data-dir');
+    });
+    if (typeof window.lmTrack === 'function') window.lmTrack('onboarding_step', { step: id });
+    if (state.path === 'selfhost' && typeof window.lmTrack === 'function') {
+      window.lmTrack('setup_step', { flow: 'self_hosted', step: id, position: state.i + 1, total: steps().length });
+    }
+    document.dispatchEvent(new CustomEvent('logmem:setup-step', { detail: { flow: state.path, step: id, position: state.i + 1, total: steps().length } }));
     renderRail();
     onEnter(id);
     if (!opts || !opts.noFocus) {
@@ -502,7 +527,7 @@
     renderHosts();
     $('#tab-' + host).focus();
   });
-  $('#sim').addEventListener('click', function () { $('#waiting').hidden = true; $('#connected').hidden = false; });
+  if ($('#sim')) $('#sim').addEventListener('click', function () { $('#waiting').hidden = true; $('#connected').hidden = false; });
   ['#compat', '#mirror'].forEach(function (s) { $(s).addEventListener('change', function () { if (host) renderSnippet(); }); });
 
   // ---- copy ------------------------------------------------------------------------
@@ -535,18 +560,18 @@
     fetch('/api/onboarding/waitlist', {
       method: 'POST', cache: 'no-store',
       headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
-      body: JSON.stringify({ email: email, agents: Number.isFinite(agents) ? agents : null, plan: plan(), attribution: window.lmAttribution ? window.lmAttribution() : null })
+      body: JSON.stringify({ email: email, agents: Number.isFinite(agents) ? agents : null, plan: plan(), website: (($('#wl-website') || {}).value) || '', attribution: window.lmAttribution ? window.lmAttribution() : null })
     }).then(function (r) {
       return r.json().catch(function () { return {}; }).then(function (body) { return { status: r.status, body: body || {} }; });
     }).then(function (r) {
       var box = $('#wl-status');
       if (r.status === 200) {
-        show(box, alertBox('success', 'check', [el('strong', { text: 'You’re on the waitlist.' }), ' We’ll email ' + email + ' once, when you can try the hosted version. No account was created.']));
+        show(box, alertBox('success', 'check', [el('strong', { text: 'Check your email.' }), ' Confirm the link we sent to ' + email + '. After you confirm, you are on the waitlist. No account was created.']));
       } else if (r.status === 400) {
         err.hidden = false; err.textContent = 'Enter a valid email address.'; $('#wl-email').setAttribute('aria-invalid', 'true'); $('#wl-email').focus();
         show(box, null);
       } else if (r.status === 429) {
-        show(box, alertBox('warning', 'clock', ['Too many tries from this network. Wait a minute and try again.']));
+        show(box, alertBox('warning', 'clock', ['Too many tries from this network. Wait about ten minutes and try again.']));
       } else if (r.status === 503 && r.body.error === 'waitlist is full') {
         show(box, alertBox('warning', 'info', [el('strong', { text: 'The waitlist is full right now.' }), ' Nothing was saved.']));
       } else if (r.status === 503) {
@@ -589,8 +614,11 @@
   });
 
   renderPicks();
-  if (new URLSearchParams(location.search).get('intent') === 'request-invite') choose('cloud');
-  else go(0, { noFocus: true });
+  if (new URLSearchParams(location.search).get('intent') === 'request-invite') {
+    window.location.replace('/#early-access');
+  } else {
+    go(0, { noFocus: true });
+  }
   // Clerk's post-signup fallback can land here with an active session.
   // Do not interrupt a visitor who has already chosen an advanced setup path.
   fetch('/api/session', { credentials: 'same-origin', cache: 'no-store' })

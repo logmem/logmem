@@ -83,28 +83,39 @@ test('splitNeedsItems buckets decisions, tasks, and reviews', () => {
   assert.equal(out.reviews.length, 1);
 });
 
-test('extractFleetChips orders blocked -> active -> silent heartbeat and counts totals', () => {
+test('extractFleetChips orders blocked -> active -> silent -> idle and omits No current task', () => {
   const agents = [
     { id: 'agent:quiet', seen: { state: 'offline', since: '2d' }, last: { ts: NOW - 2 * DAY } },
+    { id: 'agent:idle', seen: { state: 'idle', since: '10m' }, now: {}, last: { ts: NOW - 10 * MIN } },
     { id: 'agent:active', seen: { state: 'active', since: '2m' }, now: { job: 'job:ship' }, last: { ts: NOW - 2 * MIN } },
     { id: 'agent:silent', seen: { state: 'active', since: '25m' }, now: { job: 'job:stuck' }, last: { ts: NOW - 25 * MIN } },
     { id: 'agent:blocked', seen: { state: 'active', since: '5m' }, now: { job: 'job:deploy', blocked: { note: 'needs key' } }, last: { ts: NOW - 5 * MIN } },
   ];
   const fleet = extractFleetChips(agents, NOW);
-  assert.equal(fleet.total, 4);
+  assert.equal(fleet.total, 5);
   assert.equal(fleet.blockedCount, 1);
   assert.equal(fleet.activeCount, 3);
   assert.deepEqual(
-    fleet.chips.map((c) => [c.name, c.status]),
+    fleet.chips.map((c) => [c.name, c.status, c.currentJob]),
     [
-      ['blocked', 'blocked'],
-      ['active', 'active'],
-      ['silent', 'silent'],
+      ['blocked', 'blocked', 'deploy'],
+      ['active', 'active', 'ship'],
+      ['silent', 'silent', 'stuck'],
+      ['idle', 'idle', ''],
     ],
   );
   const dashFleet = buildFleetChips(agents, NOW);
   assert.equal(dashFleet.blockedCount, 1);
   assert.equal(dashFleet.chips[0].status, 'blocked');
+  assert.deepEqual(
+    dashFleet.chips.map((c) => [c.name, c.status, c.job]),
+    [
+      ['blocked', 'blocked', 'deploy'],
+      ['active', 'active', 'ship'],
+      ['silent', 'silent', 'stuck'],
+      ['idle', 'idle', ''],
+    ],
+  );
 });
 
 test('extractArchiveEntries + filterArchive filter by query, agent, and date window', () => {
@@ -136,15 +147,19 @@ test('computeCockpitStats returns all 5 clickable stat tiles with accurate count
     now: NOW,
   });
   assert.deepEqual(
-    stats.map((s) => [s.id, s.value]),
+    stats.map((s) => [s.id, s.value, s.loading]),
     [
-      ['decisions', 1],
-      ['handoffs', 3],
-      ['reviews', 2],
-      ['overdue', 1],
-      ['blocked', 1],
+      ['decisions', 1, false],
+      ['handoffs', 3, false],
+      ['reviews', 2, false],
+      ['overdue', 1, false],
+      ['blocked', 1, false],
     ],
   );
+  const loadingStats = computeCockpitStats({
+    loading: { decisions: true, handoffs: true, reviews: true, overdue: true, blocked: true },
+  });
+  assert.equal(loadingStats.every((s) => s.loading === true), true);
 });
 
 test('buildAgentComboboxOptions deduplicates and sorts agent names, and isEditableTarget guards inputs', () => {

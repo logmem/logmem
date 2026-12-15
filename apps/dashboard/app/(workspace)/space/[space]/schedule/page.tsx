@@ -9,13 +9,14 @@ import {
   type ShiftTimelineRow,
   type ShiftTimelineSlot,
 } from '../components/schedule-timeline-view';
+import { PlannedRunsView } from '../components/planned-runs-view';
 
 export const dynamic = 'force-dynamic';
 
 export default async function SchedulePage({ params }: { params: Promise<{ space: string }> }) {
   const { space } = await params;
   await requireSpace(space, 'read');
-  const { shifts, upcoming, unavailable, now } = await getScheduleData(space);
+  const { shifts, upcoming, planned, unavailable, now } = await getScheduleData(space);
 
   if (unavailable) {
     return (
@@ -36,8 +37,23 @@ export default async function SchedulePage({ params }: { params: Promise<{ space
     <div className="space-y-6 font-sans">
       <PageHeader
         title="Schedule"
-        subtitle={`Recorded shifts and dated milestones in space:${space}.`}
+        subtitle={`Planned runs, recorded shifts and dated milestones in space:${space}.`}
       />
+
+      <section aria-labelledby="sched-planned-h" className="space-y-2">
+        <h2 id="sched-planned-h" className="font-heading text-lg font-semibold text-[var(--text)]">
+          Planned runs this week
+        </h2>
+        {planned ? (
+          <PlannedRunsView data={planned} />
+        ) : (
+          <StatePanel
+            variant="error"
+            title="Planned runs could not be read right now."
+            detail="Nothing is shown because a guess about which runs ran would be wrong. Reload to try again."
+          />
+        )}
+      </section>
 
       <section aria-labelledby="sched-timeline-h" className="space-y-2">
         <h2 id="sched-timeline-h" className="font-heading text-lg font-semibold text-[var(--text)]">

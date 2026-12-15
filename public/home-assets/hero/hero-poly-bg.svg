@@ -1,0 +1,60 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1440 1000" preserveAspectRatio="xMidYMid slice">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#f9faf8"/>
+      <stop offset="55%" stop-color="#eef3f0"/>
+      <stop offset="100%" stop-color="#dce8e2"/>
+    </linearGradient>
+    <linearGradient id="p1" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#d8e7e0" stop-opacity="0.85"/>
+      <stop offset="100%" stop-color="#bdd4ca" stop-opacity="0.55"/>
+    </linearGradient>
+    <linearGradient id="p2" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#b4d0c5" stop-opacity="0.72"/>
+      <stop offset="100%" stop-color="#87b2a3" stop-opacity="0.55"/>
+    </linearGradient>
+    <linearGradient id="p3" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#4e8a7d" stop-opacity="0.48"/>
+      <stop offset="100%" stop-color="#0f6e68" stop-opacity="0.62"/>
+    </linearGradient>
+    <linearGradient id="p4" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#1b4d4a" stop-opacity="0.75"/>
+      <stop offset="100%" stop-color="#0c2420" stop-opacity="0.88"/>
+    </linearGradient>
+    <radialGradient id="glow" cx="0.72" cy="0.18" r="0.55">
+      <stop offset="0%" stop-color="#fffbef" stop-opacity="0.9"/>
+      <stop offset="50%" stop-color="#e8f2ed" stop-opacity="0.25"/>
+      <stop offset="100%" stop-color="#e8f2ed" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <rect width="1440" height="1000" fill="url(#bg)"/>
+  <rect width="1440" height="1000" fill="url(#glow)"/>
+
+  <!-- Subtle architectural grid -->
+  <g stroke="#0f6e68" stroke-opacity="0.045" stroke-width="1">
+    <path d="M0 220H1440M0 440H1440M0 660H1440M240 0V1000M480 0V1000M720 0V1000M960 0V1000M1200 0V1000"/>
+  </g>
+
+  <!-- Far geometric facets -->
+  <polygon points="-40,720 260,540 560,640 890,480 1220,590 1480,470 1480,1000 -40,1000" fill="url(#p1)"/>
+  <polygon points="260,540 560,640 420,1000 -40,1000 -40,720" fill="#cfe1d9" fill-opacity="0.55"/>
+  <polygon points="890,480 1220,590 1050,1000 560,640" fill="#c3d9cf" fill-opacity="0.5"/>
+
+  <!-- Mid polygonal planes -->
+  <polygon points="-40,800 320,620 680,710 1040,560 1480,680 1480,1000 -40,1000" fill="url(#p2)"/>
+  <polygon points="320,620 680,710 510,1000 -40,800" fill="#9bc0b2" fill-opacity="0.45"/>
+  <polygon points="1040,560 1480,680 1480,1000 680,710" fill="#7aa898" fill-opacity="0.42"/>
+
+  <!-- Foreground teal polygons -->
+  <polygon points="-40,890 380,740 740,830 1120,690 1480,790 1480,1000 -40,1000" fill="url(#p3)"/>
+  <polygon points="-40,950 440,840 820,910 1200,810 1480,880 1480,1000 -40,1000" fill="url(#p4)"/>
+
+  <!-- Crisp facet edge highlights & subtle terracotta accent node -->
+  <g fill="none" stroke="#ffffff" stroke-opacity="0.45" stroke-width="1.2">
+    <polyline points="-40,720 260,540 560,640 890,480 1220,590 1480,470"/>
+    <polyline points="-40,800 320,620 680,710 1040,560 1480,680"/>
+    <polyline points="-40,890 380,740 740,830 1120,690 1480,790"/>
+  </g>
+  <circle cx="890" cy="480" r="3.5" fill="#d97757" fill-opacity="0.7"/>
+  <circle cx="1040" cy="560" r="3" fill="#0f6e68" fill-opacity="0.5"/>
+</svg>

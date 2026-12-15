@@ -1,0 +1,24 @@
+.early-access-section{max-width:1160px;margin:0 auto;padding:clamp(48px,8vw,104px) 24px;scroll-margin-top:96px}
+.early-access-card{display:grid;grid-template-columns:minmax(0,.8fr) minmax(0,1.2fr);gap:clamp(24px,5vw,72px);padding:clamp(24px,5vw,56px);border:1px solid var(--border);border-radius:var(--radius-lg,24px);background:var(--surface);box-shadow:var(--shadow-1)}
+.early-access-intro h2{margin:12px 0;font:600 clamp(30px,4vw,48px)/1.05 var(--font-display);color:var(--text)}
+.early-access-intro p,.early-access-success p{max-width:34ch;color:var(--text-muted);line-height:1.6}
+.early-access-form{display:grid;gap:18px}
+.audience-fieldset{min-width:0;margin:0;padding:0;border:0}
+.audience-fieldset legend{margin-bottom:10px;font-weight:600;color:var(--text)}
+.audience-options{display:flex;flex-wrap:wrap;gap:8px}
+.audience-chip{position:relative;cursor:pointer}
+.audience-chip input{position:absolute;width:1px;height:1px;opacity:0}
+.audience-chip span{display:block;padding:9px 13px;border:1px solid var(--border);border-radius:999px;background:var(--surface);color:var(--text-muted);font-size:14px;line-height:1.35}
+.audience-chip input:checked+span{border-color:var(--brand);background:var(--surface-sunken);color:var(--text);box-shadow:inset 0 0 0 1px var(--brand)}
+.audience-chip input:focus-visible+span{outline:2px solid var(--brand);outline-offset:2px}
+.early-access-fields{display:grid;grid-template-columns:minmax(0,1fr) minmax(120px,.55fr);gap:14px}
+.early-access-legal{margin:0;color:var(--text-subtle);font-size:13px;line-height:1.5}
+.early-access-form [hidden],.early-access-success[hidden]{display:none}
+.early-access-status{margin:0}
+.early-access-success{grid-column:2;align-self:center}
+.early-access-success h3{margin:0;color:var(--text);font:600 24px/1.2 var(--font-display)}
+.early-access-actions{display:flex;flex-wrap:wrap;gap:10px;margin-top:18px}
+.hero-actions{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.hero-actions .cta-secondary{border:1px solid var(--border);border-radius:999px;padding:10px 16px;color:var(--text);text-decoration:none}
+@media(max-width:760px){.early-access-card{grid-template-columns:1fr}.early-access-success{grid-column:1}.early-access-fields{grid-template-columns:1fr}}
+@media(prefers-reduced-motion:reduce){.early-access-card{scroll-behavior:auto}}

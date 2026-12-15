@@ -3,7 +3,7 @@ import {createLiveOrb} from './live-orb.js';
 const root=document.querySelector('[data-setup-companion]');
 if(root){
  const canvas=root.querySelector('canvas'),message=root.querySelector('[data-companion-message]');
- const words={choose:'Open your workspace, then connect your AI.',connect:'Connect one agent, then check its first entry.',first:'Read the example, then verify your own agent in the app.'};
+ const words={choose:'Choose a setup path.',connect:'Configure your client, then test Redis.',first:'Write your first setup note.'};
  const sync=()=>{message.textContent=words[document.body.dataset.obStep]||'Take one step at a time. Your setup stays in your control.';};
  let orb=null;
  const start=()=>{

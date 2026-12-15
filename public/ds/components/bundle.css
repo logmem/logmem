@@ -1310,3 +1310,4 @@ dialog.lm-inbox-sheet::backdrop { background: color-mix(in srgb, var(--text) 28%
 .lmx-pageheader:not(:has(.lmx-pageheader-links, .lmx-cockpit-links)) { margin: 0 !important; height: 0 !important; overflow: hidden; }
 .lmx-pageheader .lmx-pageheader-links, .lmx-pageheader .lmx-cockpit-links { margin: 0; display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-start; gap: 8px; }
 .lmx-worktabs { margin: 0 0 10px !important; }
+.lm-hp{position:absolute;left:-9999px;width:1px;height:1px;overflow:hidden}

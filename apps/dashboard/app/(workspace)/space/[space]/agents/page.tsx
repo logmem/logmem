@@ -4,6 +4,7 @@ import { agentCounts } from '../../../../../lib/agents-model.mjs';
 import { PageHeader, StatTile, StatePanel } from '../../../../../components/ui';
 import { AgentsTableView } from '../components/agents-table-view';
 import { ImportBanner } from '../components/import-banner';
+import UserTable from '@/components/ui/user-table';
 
 export const dynamic = 'force-dynamic';
 export const maxDuration = 60;
@@ -45,6 +46,18 @@ export default async function AgentsPage({ params }: { params: Promise<{ space: 
       </section>
 
       <AgentsTableView space={space} agents={agents} now={now} />
+
+      <UserTable
+        caption={`Agents in space:${space}`}
+        users={agents.map((a: any) => ({
+          id: `${space}:${a.id}`,
+          name: a.name || a.id,
+          email: `agent:${a.id}@logmem.si`,
+          role: a.role || 'Agent',
+          status: a.status || 'active',
+          lastSeen: a.lastSeenAt ? new Date(a.lastSeenAt).toLocaleDateString('en-US', { month: 'short', day: 'numeric' }) : 'Recent',
+        }))}
+      />
     </div>
   );
 }

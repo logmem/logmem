@@ -27,6 +27,10 @@ export const KEYS = {
   waitlistLog: "lm:onboard:waitlist:log",
   // Was the waitlist cap lock. Nothing takes it now. A stale holder expires by EX.
   waitlistLock: "lm:onboard:lock:waitlist",
+  // Confirm-link lookup: sha256(token) -> waitlist entry field (email hash).
+  waitlistConfirm: (tokenHash) => `lm:onboard:waitlist:confirm:${tokenHash}`,
+  // One confirm-link mail per address per cooldown window (SET NX EX).
+  waitlistConfirmSent: (field) => `lm:onboard:waitlist:confirm-sent:${field}`,
 };
 
 /**
@@ -45,8 +49,9 @@ export async function sweepIndex(redis, indexKey, nowSec) {
 
 export const RATE_LIMIT = 10; // requests
 export const RATE_WINDOW_S = 60; // per window
-/** The waitlist has no lock or cap, so it allows more per IP than the default. */
-export const WAITLIST_RATE_LIMIT = 30;
+/** Waitlist abuse budget: few tries per IP, longer window than the default. */
+export const WAITLIST_RATE_LIMIT = 5;
+export const WAITLIST_RATE_WINDOW_S = 600;
 
 /**
  * Client-facing 429 for a busy cap lock. Kept apart from the per-IP limiter's
@@ -195,11 +200,24 @@ export function clientIp(req) {
  */
 export async function rateLimit(redis, ip, { bucket = "", limit = RATE_LIMIT, windowS = RATE_WINDOW_S } = {}) {
   const key = KEYS.rate(ip, bucket);
-  const count = Number(await redis("INCR", key));
-  if (count === 1) await redis("EXPIRE", key, String(windowS));
-  else if (count > limit) {
-    const ttl = Number(await redis("TTL", key).catch(() => windowS));
-    if (ttl === -1) await redis("EXPIRE", key, String(windowS));
+  let count;
+  try {
+    count = Number(await redis("INCR", key));
+  } catch {
+    // Best-effort limiter: a Redis timeout must not fail the request behind
+    // it. The signup still stores its row, and that call fails on its own if
+    // the backend is truly down. Callers log the degraded flag.
+    return { ok: true, count: 0, degraded: true };
+  }
+  try {
+    if (count === 1) await redis("EXPIRE", key, String(windowS));
+    else if (count > limit) {
+      const ttl = Number(await redis("TTL", key).catch(() => windowS));
+      if (ttl === -1) await redis("EXPIRE", key, String(windowS));
+    }
+  } catch {
+    // Lost expiry self-heals: the TTL check above re-applies it once the
+    // counter passes the limit, which is the same recovery as before.
   }
   return { ok: count <= limit, count };
 }

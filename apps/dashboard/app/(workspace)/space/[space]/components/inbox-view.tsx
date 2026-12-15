@@ -534,11 +534,11 @@ export function InboxView({
   };
 
   return (
-    <div className="space-y-5 font-sans text-[var(--text)]">
-      {/* Header row — no eyebrow above H1 */}
-      <header className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex flex-wrap items-baseline gap-3">
-          <h1 className="font-heading text-2xl font-bold tracking-tight text-[var(--text)]">
+    <div className="space-y-3.5 font-sans text-[var(--text)]">
+      {/* Header row — compact, no eyebrow above H1 */}
+      <header className="flex flex-wrap items-center justify-between gap-2.5">
+        <div className="flex flex-wrap items-baseline gap-2.5">
+          <h1 className="font-heading text-lg font-bold tracking-tight text-[var(--text)]">
             Inbox
           </h1>
           <span className="hidden items-center gap-1 font-mono text-xs text-[var(--text-subtle)] sm:inline-flex">
@@ -748,11 +748,11 @@ export function InboxView({
                 <li key={c.id} className="max-w-full">
                   <Link
                     href={`/space/${space}/agents/${encodeURIComponent(c.id)}`}
-                    title={`${c.name} — ${c.job} · ${c.lastWrite}`}
+                    title={`${c.name}${c.job ? ` — ${c.job}` : ''} · ${c.lastWrite}`}
                     className={`inline-flex max-w-full flex-wrap items-center gap-1.5 rounded-[var(--radius-md)] border px-2.5 py-1.5 text-xs transition-colors ${FOCUS} ${
                       c.status === 'blocked'
                         ? 'border-[var(--danger)] bg-[var(--danger-subtle)] text-[var(--text)]'
-                        : c.status === 'silent'
+                        : c.status === 'idle' || c.status === 'silent'
                           ? 'border-[var(--warning)] bg-[var(--warning-subtle)] text-[var(--text)]'
                           : 'border-[var(--border)] bg-[var(--surface-sunken)] text-[var(--text)] hover:border-[var(--border-strong)]'
                     }`}
@@ -764,13 +764,13 @@ export function InboxView({
                           ? 'bg-[var(--success)]'
                           : c.status === 'blocked'
                             ? 'bg-[var(--danger)]'
-                            : c.status === 'silent'
+                            : c.status === 'idle' || c.status === 'silent'
                               ? 'bg-[var(--warning)]'
                               : 'bg-[var(--text-subtle)]'
                       }`}
                     />
                     <span className="font-semibold">{c.name}</span>
-                    <span className="break-words text-[var(--text-muted)]">{c.job}</span>
+                    {c.job ? <span className="break-words text-[var(--text-muted)]">{c.job}</span> : null}
                     <span className="font-mono text-[11px] text-[var(--text-subtle)]">
                       {c.lastWrite}
                     </span>
@@ -822,6 +822,8 @@ export function InboxView({
               ageLabel: relativeTime(d.ts, now),
               whereLabel: d.where ? d.where.replace(/^job:/, '') : undefined,
               action: d.payload?.action,
+              touches: d.where ? d.where.replace(/^job:/, '') : undefined,
+              blockedAgent: d.payload?.reversible !== true ? shortName(d.by) : undefined,
               irreversible: d.payload?.reversible !== true,
               deferred: Boolean(d.deferred),
             }))}
@@ -1074,7 +1076,7 @@ export function InboxView({
                   <div className="flex flex-wrap items-center gap-2 text-xs text-[var(--text-muted)]">
                     {item.owner && <span>owner {shortName(item.owner)}</span>}
                     {item.plan && (
-                      <span className="rounded-full border border-[var(--border)] bg-[var(--surface-sunken)] px-2 py-0.5 font-mono text-[11px]">
+                      <span className="shrink-0 break-all rounded-full border border-[var(--border)] bg-[var(--surface-sunken)] px-2 py-0.5 font-mono text-[11px]">
                         {item.plan}
                       </span>
                     )}
