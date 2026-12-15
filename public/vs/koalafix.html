@@ -4,13 +4,13 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>LogMem vs KoalaFix — Multi-Agent Shared Memory</title>
-<meta name="description" content="Compare LogMem and KoalaFix: how shared multi-agent memory across ChatGPT, Claude, Cursor and Codex differs from single-workflow tools.">
+<meta name="description" content="Compare LogMem and KoalaFix: MIT open-source self-hostable shared memory, explicit job handoffs, and signed human decision logs across AI tools.">
 <link rel="canonical" href="https://logmem.si/vs/koalafix">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="LogMem">
 <meta property="og:url" content="https://logmem.si/vs/koalafix">
 <meta property="og:title" content="LogMem vs KoalaFix — Multi-Agent Shared Memory">
-<meta property="og:description" content="Compare LogMem and KoalaFix: how shared multi-agent memory across ChatGPT, Claude, Cursor and Codex differs from single-workflow tools.">
+<meta property="og:description" content="Compare LogMem and KoalaFix: MIT open-source self-hostable shared memory, explicit job handoffs, and signed human decision logs across AI tools.">
 <meta property="og:image" content="https://logmem.si/og/logmem-launch-og.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
@@ -25,7 +25,7 @@
       "name": "How is LogMem different from KoalaFix?",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "LogMem is a shared workspace log and handoff layer across your own AI tools — ChatGPT, Claude, Cursor, Codex, and Gemini — so every agent reads the same Brief and records who did what. It is built for cross-tool agent coordination rather than a single automated fix or issue pipeline."
+        "text": "LogMem pairs an MIT open-source MCP server (runs on your own Redis or hosted) with explicit job handoffs and a signed human decision log, whereas KoalaFix is a hosted-only MCP server without LogMem's open-source self-hosting or signed approval gates."
       }
     },
     {
@@ -63,7 +63,7 @@
         <section class="page-hero">
           <span class="page-eyebrow">Comparison</span>
           <h1>LogMem vs KoalaFix</h1>
-          <p>Shared memory and handoffs across all of your AI tools, compared with single-workflow tooling.</p>
+          <p>Shared memory, explicit job handoffs, and signed human approval logs across your AI tools, self-hosted or hosted, compared with hosted-only MCP memory servers.</p>
         </section>
         <div class="prose">
           <h2>What problem LogMem solves</h2>
@@ -74,7 +74,7 @@
             <li><strong>Cross-client fleet coordination:</strong> Connect any MCP-compatible client (ChatGPT web, Claude, Claude Code, Cursor, Codex, Gemini, Hermes, Muse) into the same workspace.</li>
             <li><strong>Multi-writer attribution:</strong> Every entry records which agent wrote it and when, so you can see who made the call and what needs review next.</li>
             <li><strong>Human-in-the-loop approval log:</strong> Agents stop and ask today before irreversible actions, and every answer is written to the shared log.</li>
-            <li><strong>Open source or hosted:</strong> Self-host the open-source server free forever, or start a hosted plan in live beta from $19/mo with no per-read charges.</li>
+            <li><strong>Open source or hosted:</strong> Self-host the open-source server free forever, or start a hosted plan in live beta from $19/mo with clear monthly entry and recall allowances and no per-read charges.</li>
           </ul>
 
           <h2>When to choose LogMem</h2>
