@@ -142,6 +142,12 @@ export function createHandler({
         limit: WAITLIST_RATE_LIMIT,
         windowS: WAITLIST_RATE_WINDOW_S,
       });
+      if (rl.degraded) {
+        logRequest(
+          { route: ROUTE, method: req.method, ok: true, status: "degraded", reason: "rate_limit_degraded" },
+          log ? { sink: log } : {},
+        );
+      }
       if (!rl.ok) {
         res.setHeader("Retry-After", String(WAITLIST_RATE_WINDOW_S));
         return done(429, { error: "too many requests" });
