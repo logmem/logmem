@@ -167,7 +167,7 @@ test("homepage: shared-space examples, honest access, safe prompts and self-cont
   const js = readFileSync(new URL("../public/home.js", import.meta.url), "utf8");
   const css = readFileSync(new URL("../public/home.css", import.meta.url), "utf8");
   assert.match(html, /<title>LogMem:/);
-  assert.match(html, /One shared memory for your AI agents\./);
+  assert.match(html, /One shared memory for your agent fleet\./);
   assert.doesNotMatch(html + js, /Field Notes|fieldnotes|quill|atlas|tally|issue 14/i);
   assert.match(html, /Live beta is open/);
   assert.doesNotMatch(html, /Hosted access is waitlist only/);

@@ -31,7 +31,9 @@
   var badge = $('floo-badge');
   var h1El = $('floo-h1');
   var h1s = h1El ? [].slice.call(h1El.children) : [];
-  var cta = $('floo-cta');
+  var cta = $('floo-actions') || $('floo-cta');
+  var sub = $('floo-sub');
+  var owner = $('floo-owner');
   var hint = $('floo-hint');
   var crm = $('floo-crm');
   var cur = $('floo-cur');
@@ -93,7 +95,9 @@
     blur(h1s[0], eo(p(t, 1.1, 1.65)), 14, lift, out);
     blur(h1s[1], eo(p(t, 1.32, 1.87)), 14, lift * .9, out);
     blur(h1s[2], eo(p(t, 1.55, 2.1)), 14, lift * .8, out);
+    blur(sub, eo(p(t, 1.6, 2.05)), 14, lift * .8, out);
     blur(cta, eo(p(t, 1.85, 2.25)), 14, lift * .7, out);
+    blur(owner, eo(p(t, 2, 2.4)), 14, lift * .65, out);
 
     var up = eo(p(t, 1.3, 2.05));
     var climb = eio(p(s, .02, .13));
