@@ -957,7 +957,12 @@ small {
   border-top: 1px solid #f1eeea;
   transition: opacity 0.3s;
 }
-.agent-row > img {
+.agent-row > picture {
+  display: flex;
+  flex: 0 0 auto;
+}
+.agent-row > img,
+.agent-row > picture > img {
   width: 37px;
   height: 37px;
   object-fit: contain;
