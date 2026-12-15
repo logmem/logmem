@@ -39,9 +39,17 @@
   };
   var isDarkTheme = function () {
     var r = document.documentElement;
-    return r.dataset.theme === "dark" || r.classList.contains("dark");
+    return r.dataset.theme === "dark" || r.dataset.theme === "midnight" || r.dataset.appTheme === "midnight" || r.classList.contains("dark");
   };
   var PALETTE = isDarkTheme() ? DARK_PALETTE : LIGHT_PALETTE;
+  function syncThemeVars(el) {
+    var dark = isDarkTheme();
+    el.style.setProperty("--mrf-ink", dark ? "#eef3f0" : "#141715");
+    el.style.setProperty("--mrf-sub", dark ? "#a9bbb4" : "#3f4a45");
+    el.style.setProperty("--mrf-pill", dark ? "#eef3f0" : "#141715");
+    el.style.setProperty("--mrf-pill-ink", dark ? "#081411" : "#ffffff");
+    el.style.setProperty("--mrf-ground", dark ? "#081411" : "#0c2420");
+  }
 
   function rng(seed) {
     var a = (seed | 0) ^ 0x9e3779b9;
@@ -202,6 +210,8 @@
     var root = document.getElementById("lm-meadow-footer");
     if (!root || root.dataset.mrfReady === "1") return;
     root.dataset.mrfReady = "1";
+    PALETTE = isDarkTheme() ? DARK_PALETTE : LIGHT_PALETTE;
+    syncThemeVars(root);
 
     var year = new Date().getFullYear();
     root.innerHTML =
@@ -499,13 +509,10 @@
         var nextP = isDarkTheme() ? DARK_PALETTE : LIGHT_PALETTE;
         if (nextP === PALETTE) return;
         PALETTE = nextP;
-        root.style.setProperty("--mrf-ink", isDarkTheme() ? "#eef3f0" : "#141715");
-        root.style.setProperty("--mrf-sub", isDarkTheme() ? "#a9bbb4" : "#3f4a45");
-        root.style.setProperty("--mrf-pill", isDarkTheme() ? "#eef3f0" : "#141715");
-        root.style.setProperty("--mrf-pill-ink", isDarkTheme() ? "#081411" : "#ffffff");
-        root.style.setProperty("--mrf-ground", isDarkTheme() ? "#081411" : "#0c2420");
+        syncThemeVars(root);
         builtFor = "";
         measure();
+        draw(performance.now());
         wake();
       }).observe(document.documentElement, { attributes: true, attributeFilter: ["class", "data-theme", "data-app-theme"] });
     }
