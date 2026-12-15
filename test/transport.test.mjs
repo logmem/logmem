@@ -21,8 +21,10 @@ test("stdio clean room: a fresh MCP client runs logmem start quill, notes, hands
   try {
     assert.match(client.getInstructions() || "", /logmem start \[agent\]/);
     const names = (await client.listTools()).tools.map((t) => t.name);
-    assert.equal(names.length, 26);
+    assert.equal(names.length, 28);
     assert.ok(names.every((n) => n.startsWith("logmem_")));
+    assert.ok(names.includes("logmem_draft_ask"));
+    assert.ok(names.includes("logmem_draft_note"));
 
     const sc = async (name, args) => (await client.callTool({ name, arguments: args })).structuredContent;
     const start = await sc("logmem_start", { agent: "quill" });
