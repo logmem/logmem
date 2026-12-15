@@ -19,7 +19,12 @@ export const cleanName = n => {
   if (typeof n!=='string' || /[\x00-\x1f\x7f]/.test(n) || !n.trim() || n.trim().length>80) failWorkspace('invalid_name');
   return n.trim();
 };
-export function checkUser(u) { if (!validUser(u)) failWorkspace('invalid_user'); }
+export function checkUser(u) {
+  // Admin console writes commit with the break-glass actor when no Clerk
+  // session is live (admin billing plan changes hit this path). Every other
+  // id must still be a Clerk user id.
+  if (!validUser(u) && u !== "break-glass") failWorkspace("invalid_user");
+}
 export function requestKey(u, operation, requestId) {
   checkUser(u);
   if(typeof requestId!=='string' || !/^[a-zA-Z0-9_-]{8,128}$/.test(requestId)) failWorkspace('invalid_request_id');
