@@ -110,6 +110,31 @@ export function billingPanel(ctx) {
     }
   };
 
+  let checkoutInterval = 'monthly';
+  const startCheckout = async (planId, interval = checkoutInterval) => {
+    if (!['dev', 'pro', 'team', 'scale'].includes(planId)) return requestPlan(planId);
+    try {
+      const res = await postJSON('/api/billing/square/checkout', {
+        workspaceId: ws.id,
+        plan: planId,
+        interval,
+        email: billing.email || undefined,
+        requestId: crypto.randomUUID(),
+      });
+      if (res.__status === 200 && res.url) {
+        window.location.href = res.url;
+        return;
+      }
+      if (res.__status === 503) {
+        await requestPlan(planId);
+        return;
+      }
+      throw new Error(res.message || res.error || 'Checkout failed');
+    } catch (ex) {
+      toast(ex.message || 'Checkout failed', true);
+    }
+  };
+
   return html`
     <section class="lm-panel lmx-account-form">
       <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-start;gap:12px">
@@ -128,7 +153,13 @@ export function billingPanel(ctx) {
     </section>
 
     <section class="lm-panel lmx-account-form">
-      <h2>Available Plans</h2>
+      <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px">
+        <h2 style="margin:0">Available Plans</h2>
+        <div style="display:flex;gap:6px">
+          <button type="button" class="lm-btn lm-btn--primary small" @click=${(e) => { checkoutInterval = 'monthly'; e.currentTarget.nextElementSibling?.classList.replace('lm-btn--primary', 'lm-btn--secondary'); e.currentTarget.classList.replace('lm-btn--secondary', 'lm-btn--primary'); }}>Monthly</button>
+          <button type="button" class="lm-btn lm-btn--secondary small" @click=${(e) => { checkoutInterval = 'annual'; e.currentTarget.previousElementSibling?.classList.replace('lm-btn--primary', 'lm-btn--secondary'); e.currentTarget.classList.replace('lm-btn--secondary', 'lm-btn--primary'); }}>Annual (~17% off)</button>
+        </div>
+      </div>
       <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px">
         ${(catalog?.plans || []).map((t) => html`
           <div class="lm-panel" style="padding:12px;border-color:${t.id === plan.id ? 'var(--brand)' : 'var(--border)'}">
@@ -143,7 +174,7 @@ export function billingPanel(ctx) {
             ${t.id === plan.id
               ? html`<span class="lm-badge">Current</span>`
               : canManage
-                ? html`<button type="button" class="lm-btn lm-btn--secondary" @click=${() => requestPlan(t.id)}>Request ${t.name}</button>`
+                ? html`<button type="button" class="lm-btn lm-btn--secondary" @click=${() => startCheckout(t.id)}>${['dev', 'pro', 'team', 'scale'].includes(t.id) ? `Upgrade to ${t.name}` : `Request ${t.name}`}</button>`
                 : nothing}
           </div>
         `)}

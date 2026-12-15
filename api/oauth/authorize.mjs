@@ -39,7 +39,7 @@ import { accountFor } from "../../src/http/accounts.mjs";
 import { customerRedis } from "../../src/http/jail.mjs";
 import { serverRedis } from "../../src/http/onboarding.mjs";
 import { checkAgentId } from "../../src/core/keys.mjs";
-import { issuerFor, bindResource, normalizeScope, SCOPE_WRITE } from "../../src/http/issuer.mjs";
+import { issuerFor, bindResource, normalizeScope, SCOPE_READ, SCOPE_WRITE } from "../../src/http/issuer.mjs";
 import { isAdmin } from "../../src/http/admin-auth.mjs";
 import { keySpaces } from "../../src/http/agent-keys.mjs";
 
@@ -351,14 +351,35 @@ export function defaultAgentFor(clientName) {
   }
 }
 
+function connectBlockReason(error) {
+  if (error?.code === 'space_archived') return 'This space is archived.';
+  if (error?.status === 403 || error?.code === 'forbidden') return 'You have view-only access. Ask a workspace owner for editor access.';
+  return 'You cannot connect an app to this space.';
+}
+
 function infoPage(res, status, title, detail) {
   htmlHeaders(res, status, ERROR_CSP);
   res.end(renderErrorPage(title, detail));
 }
 
+function spaceChoiceMarkup(spaces) {
+  if (!spaces.length) return "";
+  const options = spaces.map((s) => {
+    const blocked = s.connectable === false;
+    const note = blocked ? ` — ${s.reason || "You cannot connect an app to this space."}` : s.readOnly ? " — read-only" : "";
+    return `<option value="${htmlEscape(s.workspaceId)}/${htmlEscape(s.id)}"${blocked ? " disabled" : ""}>${htmlEscape(`${s.workspaceName} / ${s.name}${note}`)}</option>`;
+  }).join("");
+  const notice = spaces.some((s) => s.connectable !== false && s.readOnly)
+    ? `<p>A view-only space connects as read-only. This app cannot write there.</p>`
+    : "";
+  return `<label for="spaceChoice">Workspace and space</label><select id="spaceChoice" name="spaceChoice">${options}</select>${notice}`;
+}
+
 function renderManagedConsent({ params, appName, agent, email, error, scope, spaces = [] }) {
-  const verbs = String(scope || "").split(" ").includes(SCOPE_WRITE) ? "read and write" : "read";
+  const readOnlyOnly = spaces.some((s) => s.readOnly) && spaces.every((s) => s.connectable === false || s.readOnly);
+  const verbs = readOnlyOnly || !String(scope || "").split(" ").includes(SCOPE_WRITE) ? "read" : "read and write";
   const hidden = [...BOUND_PARAMS, "csrf_token"].map((k) => `<input type="hidden" name="${k}" value="${htmlEscape(params[k] || "")}">`).join("");
+  const connectLocked = spaces.length > 0 && spaces.every((s) => s.connectable === false);
   return `<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Connect LogMem</title>
@@ -373,8 +394,8 @@ details{font-size:13px;color:#666}input[type=text]{width:100%;padding:8px 10px;m
 <p>Signed in as ${htmlEscape(email)}. ${htmlEscape(appName)} will ${verbs} your LogMem memory as the agent <b>${htmlEscape(agent)}</b>.</p>
 ${error ? `<p class="err" role="alert">${htmlEscape(error)}</p>` : ""}
 ${hidden}
-${spaces.length ? `<label for="spaceChoice">Workspace and space</label><select id="spaceChoice" name="spaceChoice">${spaces.map(s=>`<option value="${htmlEscape(s.workspaceId)}/${htmlEscape(s.id)}">${htmlEscape(s.workspaceName)} / ${htmlEscape(s.name)}</option>`).join('')}</select>` : ''}
-<button class="go" type="submit" name="action" value="approve">Allow ${htmlEscape(appName)} to use your LogMem memory</button>
+${spaceChoiceMarkup(spaces)}
+<button class="go" type="submit" name="action" value="approve"${connectLocked ? " disabled" : ""}>Allow ${htmlEscape(appName)} to use your LogMem memory</button>
 <details><summary>Use a different agent name</summary><input type="text" name="agent" placeholder="${htmlEscape(agent)}" maxlength="64" autocomplete="off" spellcheck="false" aria-label="Agent name"></details>
 <button class="no" type="submit" name="action" value="deny">Cancel</button>
 <p>You can disconnect ${htmlEscape(appName)} at any time from logmem.si/app.</p>
@@ -494,9 +515,19 @@ async function managedAccount(req, res, url, { onSignedOut }) {
   if (process.env.LOGMEM_CUSTOMER_DASHBOARD === '1') {
     const workspaces = await listWorkspaces({userId:s.userId},{redis}), spaces=[];
     for (const w of workspaces) for (const space of await listSpaces({userId:s.userId,workspaceId:w.id},{redis})) {
-      try { await authorizeSpace({userId:s.userId,workspaceId:w.id,spaceId:space.id,action:'manage-connections'},{redis}); spaces.push({...space,workspaceName:w.name}); } catch {}
+      let connectable = true, readOnly = false, reason = '';
+      try {
+        const granted = await authorizeSpace({userId:s.userId,workspaceId:w.id,spaceId:space.id,action:'connect-agent'},{redis});
+        readOnly = granted.permissions.write !== true;
+        if (readOnly) reason = 'This connection will be read-only.';
+      } catch (e) { connectable = false; reason = connectBlockReason(e); }
+      spaces.push({...space,workspaceName:w.name,connectable,readOnly,reason});
     }
-    if (!spaces.length) { infoPage(res,403,'Create a LogMem workspace first','Open logmem.si/app, create a workspace and space, then connect this app again.'); return null; }
+    if (!spaces.length) {
+      if (workspaces.length) infoPage(res,403,'You need editor access to connect','Ask a workspace owner for editor access to a space, then connect this app again.');
+      else infoPage(res,403,'Create a LogMem workspace first','Open logmem.si/app, create a workspace and space, then connect this app again.');
+      return null;
+    }
     return {session:s, spaces, redis};
   }
   const acct = await accountFor({ clerkUserId: s.userId, email: s.email }, { redis, waitlistRedis: d.waitlistRedis ? d.waitlistRedis() : null });
@@ -542,22 +573,25 @@ async function managedApprove(req, res, body, v) {
       agent = checkAgentId(wanted);
     } catch (e) {
       const nonce = readCookie(req, CSRF_COOKIE);
-      return sendManagedConsent(res, 400, { ...body, client_name: v.client.client_name }, nonce, { appName, agent: defaultAgentFor(v.client.client_name), email: got.session.email, scope: v.scope, error: `Agent name: ${e.message}` });
+      return sendManagedConsent(res, 400, { ...body, client_name: v.client.client_name }, nonce, { appName, agent: defaultAgentFor(v.client.client_name), email: got.session.email, scope: v.scope, spaces: got.spaces, error: `Agent name: ${e.message}` });
     }
   }
   let target = got.acct;
   if (got.spaces) {
     const selected = got.spaces.find(s=>`${s.workspaceId}/${s.id}` === body.spaceChoice);
     if (!selected) return infoPage(res,400,'Choose an authorized space','Go back and select a workspace and space. Nothing was shared.');
-    const granted = await authorizeSpace({userId:got.session.userId,workspaceId:selected.workspaceId,spaceId:selected.id,action:'manage-connections'},{redis:got.redis});
-    target = {tenant:granted.workspace.tenantId,space:granted.space.namespace,workspaceId:selected.workspaceId,spaceId:selected.id};
+    if (selected.connectable === false) return infoPage(res,403,'You cannot connect this space', selected.reason || 'You have view-only access. Ask a workspace owner for editor access.');
+    let granted;
+    try { granted = await authorizeSpace({userId:got.session.userId,workspaceId:selected.workspaceId,spaceId:selected.id,action:'connect-agent'},{redis:got.redis}); }
+    catch (e) { return infoPage(res, e.status || 403, 'You cannot connect this space', connectBlockReason(e)); }
+    target = {tenant:granted.workspace.tenantId,space:granted.space.namespace,workspaceId:selected.workspaceId,spaceId:selected.id,readOnly:granted.permissions.write!==true};
   }
   const code = await saveAuthCode({
     client_id: body.client_id,
     redirect_uri: body.redirect_uri,
     code_challenge: body.code_challenge,
     code_challenge_method: body.code_challenge_method,
-    scope: v.scope,
+    scope: target.readOnly ? SCOPE_READ : v.scope,
     resource: v.resource,
     upstash_url: null,
     upstash_token: null,

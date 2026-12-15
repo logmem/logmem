@@ -16,7 +16,7 @@ test('member grants restrict sibling spaces and separate edits from approvals',a
 });
 test('admins cannot grant owner or approval powers and viewers cannot edit',async()=>{
  const {deps,workspace:w,space:s}=await setup();
- await setMembership({actorId:owner,workspaceId:w.id,userId:member,role:'admin',spaces:{},requestId:'member-001'},deps);
+ await setMembership({actorId:owner,workspaceId:w.id,userId:member,role:'admin',spaces:{},allSpaces:true,requestId:'member-001'},deps);
  for(const patch of [{role:'owner',spaces:{}},{role:'member',spaces:{[s.id]:{role:'editor',canApprove:true}}}]) await assert.rejects(setMembership({actorId:member,workspaceId:w.id,userId:other,requestId:'escalate-1',...patch},deps),{status:403});
  await assert.rejects(authorizeSpace({userId:member,workspaceId:w.id,spaceId:s.id,action:'approve'},deps),{status:403});
  await setMembership({actorId:owner,workspaceId:w.id,userId:other,role:'viewer',spaces:{[s.id]:{role:'viewer',canApprove:false}},requestId:'viewer-001'},deps);

@@ -97,10 +97,20 @@
     const icon = a.querySelector("i");
     if (icon) icon.replaceWith(agentLogo(a.dataset.agent));
   });
+  function heroSummary() {
+    if (selected.name === "ChatGPT") {
+      return audience === "human"
+        ? "Set up LogMem on ChatGPT web first (logmem.si/plugin) — click Copy for full steps."
+        : "Agent: require ChatGPT web setup first (logmem.si/plugin) — click Copy for full prompt.";
+    }
+    return audience === "human"
+      ? "Connect " + selected.name + " to https://logmem.si/mcp — click Copy for the full setup prompt."
+      : "Agent: read logmem skills and connect https://logmem.si/mcp — click Copy for full prompt.";
+  }
   function refresh() {
-    ["#hero-prompt", "#setup-prompt", "#footer-prompt"].forEach(
-      (s) => ($(s).textContent = prompt()),
-    );
+    var hp = $("#hero-prompt");
+    if (hp) hp.textContent = heroSummary();
+    $("#setup-prompt").textContent = prompt();
     $("#full-prompt").textContent = prompt();
     $("#preview-prompt").textContent = prompt();
     $("#preview-agent").textContent = "Your " + selected.name;
@@ -114,7 +124,8 @@
     $("#preview-note").textContent = selected.name === "ChatGPT"
       ? "ChatGPT setup requires web. Install the LogMem connection before starting a Work chat."
       : "Connect " + selected.name + " to your workspace before pasting this prompt.";
-    $("#chatgpt-setup-callout").hidden = selected.name !== "ChatGPT";
+    var csc = $("#chatgpt-setup-callout");
+    if (csc) csc.hidden = selected.name !== "ChatGPT";
     $$(".copy-label").forEach((label) => {
       label.textContent = selected.name === "ChatGPT" ? "Copy setup note" : "Copy";
     });
@@ -374,28 +385,33 @@
     }),
   );
   function pauseButton() {
-    $("#pause-example").textContent = paused ? "▷" : "Ⅱ";
-    $("#pause-example").setAttribute(
+    var btn = $("#pause-example");
+    var heroEl = $(".hero");
+    if (!btn) return;
+    btn.textContent = paused ? "▷" : "Ⅱ";
+    btn.setAttribute(
       "aria-label",
       paused ? "Play animation" : "Pause animation",
     );
-    $(".hero").classList.toggle("motion-paused", paused);
+    if (heroEl) heroEl.classList.toggle("motion-paused", paused);
   }
-  $("#pause-example").addEventListener("click", () => {
-    paused = !paused;
-    pauseButton();
-  });
-  if (!reduce)
+  if ($("#pause-example")) {
+    $("#pause-example").addEventListener("click", () => {
+      paused = !paused;
+      pauseButton();
+    });
+  }
+  if (!reduce && $("#rotating"))
     setInterval(() => {
       if (paused || document.hidden) return;
       tick++;
-      if (tick % 4 === 0) {
+      if (tick % 4 === 0 && $("#pod-messages")) {
         const order = Object.keys(scenarios);
         renderScenario(order[(order.indexOf(scenario) + 1) % order.length]);
       }
       const a = agents[++rotation % agents.length];
-      $("#rotating-name").textContent = a.name + ".";
-      $("#rotating-icon").replaceChildren(agentLogo(a.name));
+      if ($("#rotating-name")) $("#rotating-name").textContent = a.name + ".";
+      if ($("#rotating-icon")) $("#rotating-icon").replaceChildren(agentLogo(a.name));
       $("#rotating").classList.remove("change");
       requestAnimationFrame(() =>
         requestAnimationFrame(() => $("#rotating").classList.add("change")),
@@ -512,9 +528,14 @@
   ];
   function renderCase(i) {
     const sample = dashboardSamples[i];
-    $("#dashboard-shot").src = `/home-assets/screenshots/${sample.file}.jpg`;
-    $("#dashboard-shot").alt =
-      `Actual LogMem dashboard: ${sample.title}, synthetic sample space`;
+    const shotEl = $("#dashboard-shot");
+    if (shotEl) {
+      shotEl.src = `/home-assets/screenshots/${sample.file}.jpg`;
+      shotEl.alt = `Actual LogMem dashboard: ${sample.title}, synthetic sample space`;
+    }
+    if (typeof window.setBrowserShowcaseFile === "function") {
+      window.setBrowserShowcaseFile(sample.file);
+    }
     $("#dashboard-title").textContent = sample.title;
     $("#dashboard-detail").textContent =
       `${sample.id} · Real jobs, handoffs, blockers, and a pending decision. Synthetic data.`;
@@ -702,12 +723,33 @@
     );
   }
   refresh();
-  $("#rotating-icon").replaceChildren(agentLogo("Claude"));
+  if ($("#rotating-icon")) $("#rotating-icon").replaceChildren(agentLogo("Claude"));
   $$(".agents-card .agent-row").forEach((row, i) => {
     const names = ["ChatGPT", "Claude", "Gemini"];
     row.firstElementChild.replaceWith(agentLogo(names[i]));
   });
-  renderScenario("sales");
+  if ($("#pod-messages")) renderScenario("sales");
   renderCase(0);
   pauseButton();
+
+  // Dynamic 3D scroll depth on #dashboard-preview
+  var showcase = $("#dashboard-preview");
+  if (showcase && !reduce) {
+    var updateShowcaseDepth = function () {
+      var rect = showcase.getBoundingClientRect();
+      var vh = window.innerHeight || 900;
+      var progress = Math.max(0, Math.min(1, (vh - rect.top) / (vh * 0.65)));
+      var rotX = (1 - progress) * 7;
+      var scale = 0.95 + progress * 0.05;
+      showcase.style.transform = "perspective(1200px) rotateX(" + rotX.toFixed(2) + "deg) scale(" + scale.toFixed(4) + ")";
+    };
+    window.addEventListener("scroll", function () { requestAnimationFrame(updateShowcaseDepth); }, { passive: true });
+    updateShowcaseDepth();
+  }
+  document.addEventListener("click", (e) => {
+    const a = e.target.closest?.(".workspace-actions a, .nav a.lm-btn, .final-cta a.lm-btn, .dev-start a, .setup-split a.lm-btn");
+    if (a && typeof window.lmTrack === "function") {
+      window.lmTrack("cta_click", { label: a.textContent.trim().slice(0, 60), href: a.getAttribute("href") || "" });
+    }
+  });
 })();

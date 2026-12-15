@@ -18,7 +18,7 @@ function errText(err) {
 }
 
 /** Build the log record (exported for tests). Undefined fields are dropped. */
-export function requestRecord({ route, method, tool, ms, ok, status, err, ref, space_guard } = {}, now = () => new Date()) {
+export function requestRecord({ route, method, tool, ms, ok, status, err, ref, reason, space_guard } = {}, now = () => new Date()) {
   const rec = {
     ts: now().toISOString(),
     level: ok === false || (Number(status) >= 500) ? "error" : "info",
@@ -30,6 +30,7 @@ export function requestRecord({ route, method, tool, ms, ok, status, err, ref, s
     status,
     err: errText(err),
     ref,
+    reason: typeof reason === "string" && /^[a-z0-9_]{1,64}$/.test(reason) ? reason : undefined,
     space_guard: space_guard && typeof space_guard === "object" ? {
       mode: space_guard.mode,
       outcome: space_guard.outcome,

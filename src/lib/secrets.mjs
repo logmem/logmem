@@ -42,6 +42,8 @@ export const REGISTRY = Object.freeze({
   LOGMEM_REST_TOKEN: { source: "env", rotated: null },
   RESEND_API_KEY: { source: "env", rotated: null },
   RESEND_FROM: { source: "env", rotated: null },
+  SQUARE_ACCESS_TOKEN: { source: "env", rotated: null },
+  SQUARE_WEBHOOK_SIGNATURE_KEY: { source: "env", rotated: null },
   UPSTASH_REDIS_REST_TOKEN: { source: "env", rotated: null },
 });
 

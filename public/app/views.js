@@ -38,6 +38,7 @@ import { agentDispatchPrompt } from './dispatch-model.js';
 import { initials } from './dashboard-model.js';
 import { agentIcon, savedAgentIcon } from './agent-icons.js';
 import { activityTimelineGroup, agentRosterCards, agentsRosterTable, shiftTimelineSection } from './ui-21st.js';
+import { workspacePulseDeck, workVelocityStrip, healthAuditChart } from './analytics-cards.js';
 import {seedCard} from './seed-components.js';
 import {blockerClusters} from './flow-model.js';
 import {ticketPrompt,jobDispatchPrompt,isStaleTicket} from './dispatch-model.js';
@@ -79,6 +80,7 @@ pages.home = async () => {
     ${promiseStrip({ needs, review })}
     ${statTiles({ needs, queue: q, agents: d.agents, plans: d.plans }, () => openDrawer('needs', 'all'))}
     ${setupStrip({data:d,space:state.space,refresh:()=>pages.home()})}
+    ${workspacePulseDeck({ jobs: d.blocked || [], recent: d.recent || [], agents: d.agents || [], plans: d.plans || [], space: state.space, redraw: () => pages.home() })}
     <div class="lmx-brief-grid">
       ${agentsList(d.agents || [])}
       <div class="lmx-stack">${handoffCard(q ? handoffInFlight(q.items) : null)}${recentFeed(d.recent || [])}</div>
@@ -152,7 +154,7 @@ function drawJobs() {
   const map=blockerMap({jobs:base,space:state.space,sel:f.blocker||'',kind:f.bkind||'',setKind:k=>{f.bkind=k;f.blocker='';saveFilt();drawJobs();},pick:k=>{f.blocker=f.blocker===k?'':k;saveFilt();drawJobs();},copy});
   const hasWorkFilter = Boolean(f.plan || f.track || f.owner || f.q || f.blocker || f.bkind);
   const clearWorkFilters = () => { f.plan = f.track = f.owner = f.q = f.blocker = f.bkind = ''; saveFilt(); drawJobs(); };
-  renderView('work', ['Work'], html`${head('Work', 'Priorities, owners, and the next step.')}<div class="lmx-work-map-top" data-map-page="work">${map||emptyState('No blocker groups in loaded work.','The map shows recorded blockers. Clear blockers or add details to create groups.')}</div><div class="lmx-work-detail"><div class="lmx-work-toolbar"><div class="lmx-tabsbar" role="group" aria-label="Work layout"><button type="button" aria-pressed=${layout === 'list'} @click=${setLayout('list')}>List</button><button type="button" aria-pressed=${layout === 'board'} @click=${setLayout('board')}>Board</button><a href="#/plans" class="lmx-tabslink">Plans</a></div><div class="lmx-work-links"><a href="#/queue" class="lm-btn lm-btn--secondary" style="text-decoration:none">Inbox</a></div></div>
+  renderView('work', ['Work'], html`${head('Work', 'Priorities, owners, and the next step.')}<div class="lmx-work-map-top" data-map-page="work">${map||emptyState('No blocker groups in loaded work.','The map shows recorded blockers. Clear blockers or add details to create groups.')}</div><div class="lmx-work-detail">${workVelocityStrip({ list: base, counts })}<div class="lmx-work-toolbar"><div class="lmx-tabsbar" role="group" aria-label="Work layout"><button type="button" aria-pressed=${layout === 'list'} @click=${setLayout('list')}>List</button><button type="button" aria-pressed=${layout === 'board'} @click=${setLayout('board')}>Board</button><a href="#/plans" class="lmx-tabslink">Plans</a></div><div class="lmx-work-links"><a href="#/queue" class="lm-btn lm-btn--secondary" style="text-decoration:none">Inbox</a></div></div>
     <div class="lm-ftbar lmx-filters" role="region" aria-label="Filter work">${selectBox(R, 'plan', 'Plan', uniq(all.map(j=>j.plan)), drawJobs)}${selectBox(R, 'track', 'Track', tracks, drawJobs)}${selectBox(R, 'owner', 'Owner', uniq(all.map(j=>agentName(j.owner))), drawJobs)}${searchBox(R, 'Title or last entry', drawJobs)}${hasWorkFilter ? html`<button type="button" class="lm-ftbar-clear" @click=${clearWorkFilters}>Clear</button>` : nothing}</div>
     ${layout === 'board' ? html`<div class="lmx-filter" role="group" aria-label="Filter the board">${BOARD_FILTERS.map(([k, l]) => html`<button type="button" class="lmx-typepill" aria-pressed=${String(bmode === k)} @click=${setBoardMode(k)}>${l} (${bcounts[k]})</button>`)}</div>` : nothing}
     ${layout === 'list' ? html`<div class="lmx-filter" role="group" aria-label="Filter by status">${WORK_MODES.map(([k, l]) => html`<button type="button" class="lmx-typepill" data-kind=${k} aria-pressed=${String(mode === k)} @click=${setMode(k)}>${l} (${counts[k]})</button>`)}${shared.size ? html`<button type="button" class="lmx-typepill lmx-typepill--toggle" aria-pressed=${String(f.group === 'blocker')} @click=${toggleGroup}>Group by blocker</button>` : nothing}</div>` : nothing}
@@ -653,6 +655,7 @@ async function auditPage(route = 'audit') {
                 <span class="mono subtle" style="font-size:12px">job:${(d.deliverable || {}).job || ''}</span>
               </div>
             </section>
+            ${(d.days || []).length ? healthAuditChart({ days: d.days }) : nothing}
             <div class="lm-ftbar" id="health-history">
               <div class="lm-ftbar-pills" role="group" aria-label="Audit failure filters">
                 ${[['all', 'All days'], ['mirror', 'Missing copies'], ['unanswered', 'Unanswered'], ['degraded', 'Degraded']].map(([value, label]) => html`<button type="button" class="lm-ftbar-pill" aria-pressed=${String((pf.auditFilter || 'all') === value)} @click=${() => selectAudit(value)}>${label} <span>${auditDays(d.days || [], value).length}</span></button>`)}

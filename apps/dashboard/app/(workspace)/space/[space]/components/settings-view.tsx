@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { useEffect, useState } from 'react';
+import { Fragment, useEffect, useState } from 'react';
 import {
   Check,
   Copy,
@@ -104,6 +104,17 @@ export function SpaceSettingsView({
   const [inviteResult, setInviteResult] = useState<{ link: string; note: string } | null>(null);
   const [inviteError, setInviteError] = useState('');
   const [copiedLink, setCopiedLink] = useState(false);
+  // Invite scope: only the ticked spaces, or the entire workspace (every space, including later ones).
+  const workspaceSpaces = initial.workspaceSpaces || [];
+  const [inviteScope, setInviteScope] = useState<'selected' | 'all'>('selected');
+  const [inviteSpaces, setInviteSpaces] = useState<string[]>([initial.spaceId]);
+
+  // Access editor: the admin view to grant or revoke spaces for an existing member.
+  const [editingUser, setEditingUser] = useState<string | null>(null);
+  const [editAll, setEditAll] = useState(false);
+  const [editSpaces, setEditSpaces] = useState<string[]>([]);
+  const [savingAccess, setSavingAccess] = useState(false);
+  const [accessError, setAccessError] = useState('');
 
   // Export state
   const [exportMode, setExportMode] = useState<'blueprint' | 'full'>('full');
@@ -415,6 +426,11 @@ export function SpaceSettingsView({
     setInviteResult(null);
     try {
       const preset = presetById(invitePreset);
+      const grant = { role: preset.spaceRole, canApprove: preset.canApprove };
+      const allSpaces = inviteScope === 'all';
+      // An entire-workspace invite still names the current space to open first.
+      const chosen = allSpaces ? [initial.spaceId] : inviteSpaces;
+      if (!chosen.length) throw new Error('Tick at least one space, or choose Entire workspace.');
       const res = await fetch(`/api/space/${initial.spaceId}/members`, {
         method: 'POST',
         headers: { 'content-type': 'application/json' },
@@ -422,9 +438,8 @@ export function SpaceSettingsView({
           action: 'invite',
           email: inviteEmail.trim(),
           role: preset.workspaceRole,
-          spaces: {
-            [initial.spaceId]: { role: preset.spaceRole, canApprove: preset.canApprove },
-          },
+          spaces: Object.fromEntries(chosen.map((sid) => [sid, grant])),
+          allSpaces,
           requestId: crypto.randomUUID(),
         }),
       });
@@ -448,6 +463,8 @@ export function SpaceSettingsView({
             expiresAt: data.expiresAt || Date.now() + 7 * 86400e3,
             spaceRole: preset.spaceRole as 'editor' | 'viewer',
             canApprove: preset.canApprove,
+            allSpaces,
+            spaceCount: chosen.length,
           },
         ]);
       }
@@ -496,6 +513,56 @@ export function SpaceSettingsView({
       }
     } catch {
       // ignore
+    }
+  }
+
+  function startEditAccess(m: (typeof members)[number]) {
+    setEditingUser(m.userId);
+    setEditAll(Boolean(m.allSpaces));
+    setEditSpaces(Object.keys(m.spaces || {}));
+    setAccessError('');
+  }
+
+  async function handleSaveAccess(m: (typeof members)[number]) {
+    if (savingAccess) return;
+    setSavingAccess(true);
+    setAccessError('');
+    try {
+      const fresh = { role: m.role === 'viewer' ? 'viewer' : 'editor', canApprove: false };
+      // Keep the existing grant (and its approve right) on every space that stays ticked.
+      const spaces = Object.fromEntries(editSpaces.map((sid) => [sid, m.spaces?.[sid] || fresh]));
+      const res = await fetch(`/api/space/${initial.spaceId}/members`, {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({
+          action: 'set',
+          userId: m.userId,
+          role: m.role,
+          spaces,
+          allSpaces: editAll,
+          requestId: crypto.randomUUID(),
+        }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.error || 'Could not save access.');
+      setMembers((prev) =>
+        prev.map((x) =>
+          x.userId === m.userId
+            ? {
+                ...x,
+                allSpaces: editAll,
+                spaces: spaces as typeof x.spaces,
+                spaceRole: (spaces[initial.spaceId]?.role as 'editor' | 'viewer') || (editAll ? (fresh.role as 'editor' | 'viewer') : null),
+              }
+            : x,
+        ),
+      );
+      setEditingUser(null);
+      router.refresh();
+    } catch (err: any) {
+      setAccessError(err?.message || 'Could not save access.');
+    } finally {
+      setSavingAccess(false);
     }
   }
 
@@ -656,6 +723,47 @@ export function SpaceSettingsView({
                     <span>{inviting ? 'Sending…' : 'Invite'}</span>
                   </button>
                 </div>
+                <fieldset className="space-y-2 md:col-span-12">
+                  <legend className="text-xs font-medium text-[var(--text-muted)]">Which spaces can they see?</legend>
+                  <label className="flex items-center gap-2 text-xs text-[var(--text)]">
+                    <input
+                      type="radio"
+                      name="invite-scope"
+                      checked={inviteScope === 'selected'}
+                      onChange={() => setInviteScope('selected')}
+                    />
+                    Only the spaces I tick
+                  </label>
+                  {inviteScope === 'selected' ? (
+                    <div className="flex flex-wrap gap-3 pl-6">
+                      {workspaceSpaces.map((sp) => (
+                        <label key={sp.id} className="flex items-center gap-1.5 text-xs text-[var(--text-muted)]">
+                          <input
+                            type="checkbox"
+                            checked={inviteSpaces.includes(sp.id)}
+                            onChange={(e) =>
+                              setInviteSpaces((prev) =>
+                                e.target.checked ? [...prev, sp.id] : prev.filter((x) => x !== sp.id),
+                              )
+                            }
+                          />
+                          {sp.name}
+                        </label>
+                      ))}
+                    </div>
+                  ) : null}
+                  {initial.viewerSeesAllSpaces ? (
+                    <label className="flex items-center gap-2 text-xs text-[var(--text)]">
+                      <input
+                        type="radio"
+                        name="invite-scope"
+                        checked={inviteScope === 'all'}
+                        onChange={() => setInviteScope('all')}
+                      />
+                      Entire workspace: every space, including spaces made later
+                    </label>
+                  ) : null}
+                </fieldset>
               </form>
               <p className="text-xs text-[var(--text-muted)]">{presetById(invitePreset).description}</p>
               {inviteError ? (
@@ -716,7 +824,8 @@ export function SpaceSettingsView({
                 </thead>
                 <tbody className="divide-y divide-[var(--border)]">
                   {members.map((m) => (
-                    <tr key={m.userId}>
+                    <Fragment key={m.userId}>
+                    <tr>
                       <td className="py-2.5 pr-3 font-medium text-[var(--text)]">
                         {m.label || m.userId}
                         {m.userId === initial.viewerUserId ? (
@@ -726,7 +835,9 @@ export function SpaceSettingsView({
                         ) : null}
                       </td>
                       <td className="py-2.5 pr-3 font-mono text-[var(--text-muted)]">{m.role}</td>
-                      <td className="py-2.5 pr-3 text-[var(--text-muted)]">{m.spaceRole || '—'}</td>
+                      <td className="py-2.5 pr-3 text-[var(--text-muted)]">
+                        {m.allSpaces ? 'Entire workspace' : m.spaceRole || '—'}
+                      </td>
                       <td className="py-2.5 pr-3">
                         {m.canApprove ? (
                           <span className="rounded-[var(--radius-pill)] bg-[var(--success-subtle)] px-2 py-0.5 text-[11px] font-semibold text-[var(--success)]">
@@ -739,6 +850,16 @@ export function SpaceSettingsView({
                       {canManage ? (
                         <td className="py-2.5 text-right">
                           {m.userId !== initial.viewerUserId && m.role !== 'owner' ? (
+                            <span className="inline-flex gap-2">
+                            <button
+                              type="button"
+                              onClick={() => (editingUser === m.userId ? setEditingUser(null) : startEditAccess(m))}
+                              aria-expanded={editingUser === m.userId}
+                              className={`inline-flex min-h-[32px] items-center gap-1 rounded-[var(--radius-sm)] border border-[var(--border)] px-2.5 text-[11px] text-[var(--text-muted)] hover:border-[var(--brand)] hover:text-[var(--text)] ${FOCUS}`}
+                            >
+                              <ShieldCheck className="h-3 w-3" aria-hidden="true" />
+                              <span>Edit access</span>
+                            </button>
                             <button
                               type="button"
                               onClick={() => handleRemoveMember(m.userId)}
@@ -747,12 +868,73 @@ export function SpaceSettingsView({
                               <Trash2 className="h-3 w-3" aria-hidden="true" />
                               <span>Remove</span>
                             </button>
+                            </span>
                           ) : (
                             <span className="text-[var(--text-subtle)]">—</span>
                           )}
                         </td>
                       ) : null}
                     </tr>
+                    {canManage && editingUser === m.userId ? (
+                      <tr>
+                        <td colSpan={5} className="pb-4">
+                          <div className="space-y-2 rounded-[var(--radius-md)] border border-[var(--border)] bg-[var(--surface-sunken)] p-3">
+                            <p className="text-xs font-semibold text-[var(--text)]">Spaces {m.label || m.userId} can see</p>
+                            <label className="flex items-center gap-2 text-xs text-[var(--text)]">
+                              <input
+                                type="checkbox"
+                                checked={editAll}
+                                disabled={!initial.viewerSeesAllSpaces && !m.allSpaces}
+                                onChange={(e) => setEditAll(e.target.checked)}
+                              />
+                              Entire workspace: every space, including spaces made later
+                            </label>
+                            <p className="text-[11px] text-[var(--text-muted)]">
+                              {editAll
+                                ? 'Untick to limit access to the spaces ticked below.'
+                                : 'Only the ticked spaces. Unticking a space removes access at once, and stops agent keys this person made for it.'}
+                            </p>
+                            <div className="flex flex-wrap gap-3">
+                              {workspaceSpaces.map((sp) => (
+                                <label key={sp.id} className="flex items-center gap-1.5 text-xs text-[var(--text-muted)]">
+                                  <input
+                                    type="checkbox"
+                                    checked={editSpaces.includes(sp.id)}
+                                    onChange={(e) =>
+                                      setEditSpaces((prev) =>
+                                        e.target.checked ? [...prev, sp.id] : prev.filter((x) => x !== sp.id),
+                                      )
+                                    }
+                                  />
+                                  {sp.name}
+                                </label>
+                              ))}
+                            </div>
+                            {accessError ? (
+                              <p role="alert" className="text-xs text-[var(--danger)]">{accessError}</p>
+                            ) : null}
+                            <div className="flex gap-2">
+                              <button
+                                type="button"
+                                disabled={savingAccess}
+                                onClick={() => handleSaveAccess(m)}
+                                className={`min-h-[32px] rounded-[var(--radius-sm)] bg-[var(--brand)] px-3 text-[11px] font-semibold text-[var(--surface)] disabled:opacity-50 ${FOCUS}`}
+                              >
+                                {savingAccess ? 'Saving…' : 'Save access'}
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => setEditingUser(null)}
+                                className={`min-h-[32px] rounded-[var(--radius-sm)] border border-[var(--border)] px-3 text-[11px] text-[var(--text-muted)] ${FOCUS}`}
+                              >
+                                Cancel
+                              </button>
+                            </div>
+                          </div>
+                        </td>
+                      </tr>
+                    ) : null}
+                    </Fragment>
                   ))}
                 </tbody>
               </table>
@@ -770,7 +952,7 @@ export function SpaceSettingsView({
                       className="flex flex-wrap items-center justify-between gap-2 rounded-[var(--radius-md)] border border-[var(--border)] bg-[var(--surface-sunken)] px-3 py-2 text-xs"
                     >
                       <span className="font-mono text-[var(--text)]">
-                        {inv.id.slice(0, 12)} · {inv.role}
+                        {inv.id.slice(0, 12)} · {inv.role} · {inv.allSpaces ? 'Entire workspace' : `${inv.spaceCount || 1} space(s)`}
                         {inv.canApprove ? ' · Approver' : ''}
                       </span>
                       <button

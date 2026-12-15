@@ -2,6 +2,7 @@ import { requireSpace } from '../../../../../lib/server/auth';
 import { getAccessData } from '../../../../../lib/server/access';
 import { PageHeader, ReadOnlyFlag, StatePanel } from '../../../../../components/ui';
 import { ConnectSnippetPanel } from '../components/access-view';
+import Integrations from '@/components/ui/integrations-02';
 
 export const dynamic = 'force-dynamic';
 
@@ -47,6 +48,8 @@ export default async function AccessPage({ params }: { params: Promise<{ space: 
       )}
 
       <ConnectSnippetPanel snippets={snippets} />
+
+      <Integrations />
     </div>
   );
 }
