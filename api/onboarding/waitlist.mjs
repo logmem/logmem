@@ -47,6 +47,10 @@ export const AUDIENCES = ["agent_fleet", "business_ai", "agency_clients"];
 export const WAITLIST_MAX = 10000;
 export const WAITLIST_TTL_S = 180 * 24 * 60 * 60;
 export const CONFIRM_TTL_S = 7 * 24 * 60 * 60;
+// A pending address gets at most one confirm-link mail per day, however many
+// times the form is sent for it. This is what stops repeat-submit bots from
+// spending the shared Resend daily quota.
+export const CONFIRM_RESEND_COOLDOWN_S = 24 * 60 * 60;
 const FIELD_RE = /^[0-9a-f]{64}$/;
 const EMAIL_RE = /^[^\s@<>()[\]\\,;:"]{1,64}@[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?(?:\.[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?)+$/;
 const GMAIL_DOMAINS = new Set(["gmail.com", "googlemail.com"]);
@@ -166,6 +170,27 @@ export function createHandler({
       const field = emailKey(email);
       if (!FIELD_RE.test(field)) return done(400, { error: "enter a valid email address" });
 
+      // Already confirmed: do not re-open pending or re-mail welcome here.
+      let statusNow = "pending";
+      try {
+        const prevRaw = await redis("GET", KEYS.waitlistEntry(field));
+        const prev = prevRaw ? JSON.parse(prevRaw) : null;
+        // Rows from before double opt-in have no status: they count as confirmed.
+        if (prev && prev.status !== "pending") statusNow = "confirmed";
+      } catch {
+        /* keep pending */
+      }
+
+      // A pending address gets one confirm-link mail per cooldown window.
+      let mayMail = false;
+      if (statusNow === "pending") {
+        try {
+          mayMail = (await redis("SET", KEYS.waitlistConfirmSent(field), "1", "NX", "EX", String(CONFIRM_RESEND_COOLDOWN_S))) === "OK";
+        } catch {
+          mayMail = false;
+        }
+      }
+
       const { token, tokenHash } = mintConfirmToken();
       const saved = await saveSignup(redis, {
         email,
@@ -175,23 +200,17 @@ export function createHandler({
         audience: AUDIENCES.includes(body.audience) ? body.audience : null,
         attribution: body.attribution,
         status: "pending",
-        confirmHash: tokenHash,
+        // Only a mailed token becomes the row's live link.
+        confirmHash: mayMail ? tokenHash : null,
         now: now(),
         blobPut: blobPut === undefined ? envBlobPut() : blobPut,
         log,
       });
-
-      // Already confirmed: do not re-open pending or re-mail welcome here.
-      const raw = await redis("GET", KEYS.waitlistEntry(field));
-      let statusNow = "pending";
-      try {
-        const parsed = raw ? JSON.parse(raw) : null;
-        if (parsed && (parsed.status === "confirmed" || parsed.status === "pending")) statusNow = parsed.status;
-      } catch {
-        /* keep pending */
+      if (statusNow === "pending" && !mayMail) {
+        logRequest({ route: ROUTE, ok: true, event: "waitlist_confirm_cooldown", created: saved.created }, log ? { sink: log } : {});
       }
 
-      if (statusNow === "pending") {
+      if (mayMail) {
         try {
           await saveConfirmToken(redis, { tokenHash, emailHash: field, ttlS: CONFIRM_TTL_S });
         } catch {
@@ -204,7 +223,7 @@ export function createHandler({
         } catch {
           logRequest({ route: ROUTE, ok: false, err: "waitlist confirm request failed" }, log ? { sink: log } : {});
         }
-      } else {
+      } else if (statusNow !== "pending") {
         // Confirmed repeat: no new welcome mail on this path.
         logRequest({ route: ROUTE, ok: true, event: "waitlist_already_confirmed", created: saved.created }, log ? { sink: log } : {});
       }
