@@ -158,7 +158,11 @@ export function createAgentNoteHandler({
         return reject(res, 429, `This key wrote ${NOTES_PER_HOUR} notes in the last hour. Try again later.`, "rate_limited");
       }
 
-      const rpc = { jsonrpc: "2.0", id: 1, method: "tools/call", params: { name: "logmem_note", arguments: checked.args } };
+      // Bound space comes from the key. Strict space-guard writes need targetSpace.
+      const noteArguments = auth.space
+        ? { ...checked.args, targetSpace: auth.space }
+        : checked.args;
+      const rpc = { jsonrpc: "2.0", id: 1, method: "tools/call", params: { name: "logmem_note", arguments: noteArguments } };
       const headers = { ...req.headers, accept: "application/json", "content-type": "application/json", "x-logmem-surface": SURFACE };
       delete headers["mcp-session-id"];
       const fwd = { method: "POST", url: "/api/mcp", query: {}, headers, body: rpc };

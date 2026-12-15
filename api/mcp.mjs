@@ -284,7 +284,12 @@ export default async function handler(req, res) {
 
 async function workspaceRunner(redis, auth) {
   // OAuth grants follow connect-agent. An lmw_ key carries connectionId and stays on manage-connections.
-  const action = auth.connectionId ? 'manage-connections' : 'connect-agent';
+  // Viewers / read-only scopes authorize as read so resolveViewer does not forbid them.
+  const action = auth.connectionId
+    ? 'manage-connections'
+    : (auth.readOnly === true || (Array.isArray(auth.scopes) && !auth.scopes.includes(SCOPE_WRITE)))
+      ? 'read'
+      : 'connect-agent';
   const context = await resolveViewer({headers:{}}, {workspaceId:auth.workspaceId,spaceId:auth.spaceId,action}, {redis, session:async()=>({status:'signed-in',userId:auth.issuedBy})});
   return async (...cmd) => {
     if(auth.connectionId) {

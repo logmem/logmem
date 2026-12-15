@@ -186,7 +186,7 @@ async function bearerAuth(req, env, out, defaultSpace, opts = {}) {
             // A viewer grant stays read-only even when the stored token asked for write.
             if (!context.permissions.write) { scopes = [SCOPE_READ]; readOnly = true; }
           }
-          return out({ kind: "redis", uri }, "managed", { ...tok.backend, space: tok.space, sub: tok.sub, agent: tok.backend.agent, tenant: tok.backend.tenant, keyId: `mf_${tok.fid || "x"}`, connectionId: tok.backend.connectionId || `mf_${tok.fid || "x"}`, scopes, readOnly });
+          return out({ kind: "redis", uri }, "managed", { ...tok.backend, space: tok.space, sub: tok.sub, agent: tok.backend.agent, tenant: tok.backend.tenant, keyId: `mf_${tok.fid || "x"}`, scopes, readOnly, ...(tok.backend.connectionId ? { connectionId: tok.backend.connectionId } : {}) });
         }
         // Fleet sign-in (an admin picked a deploy space on the consent page): the
         // deploy's own backend, pinned to the token's space and locked to its
