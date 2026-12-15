@@ -117,7 +117,7 @@ Bootstrap exception: the first seed of Who + Now may be a one-shot supervised ru
 
 - Fixed: 9 AM, 1 PM, 5 PM America/New_York.
 - Optional: manual refresh when Mikey asks.
-- Trail id form: `fleetTruth-YYYYMMDD-<slot>` where slot is `morning` \| `midday` \| `closeout` \| `manual`.
+- Trail id form (updated 2026-11-29): a scheduled slot writes `fleet-truth-<HHMM>-refresh-YYYYMMDD-<HHMM>` (HHMM is 0900, 1300 or 1700), the fleet schedule proof rule. A `manual` run keeps `fleetTruth-YYYYMMDD-manual`.
 
 ### Run order
 

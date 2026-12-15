@@ -1,37 +1,40 @@
-// apps/dashboard/app/(workspace)/select-space/page.tsx
-// Space selector destination for authenticated users across multiple spaces.
+// Lists only the spaces this person belongs to. One space goes straight to Today unless creating/importing.
+import { redirect } from 'next/navigation';
+import { listMySpaces, spacePath, validSpaceId } from '../../../lib/server/auth';
+import { SelectSpaceClient, type SelectableSpace, type SelectableWorkspace } from './select-space-client';
 
 export const dynamic = 'force-dynamic';
 
-export default function SelectSpacePage() {
+export default async function SelectSpacePage({
+  searchParams,
+}: {
+  searchParams?: Promise<{ create?: string; import?: string }>;
+}) {
+  const sp = (await searchParams) || {};
+  const initialMode = sp.import === '1' ? 'import' : sp.create === '1' ? 'create' : null;
+  const workspaces = await listMySpaces('/select-space');
+  const wsList: SelectableWorkspace[] = workspaces.map((w: any) => ({
+    id: w.id,
+    name: w.name,
+    role: w.role || 'member',
+  }));
+  const spaces: SelectableSpace[] = workspaces.flatMap((w: any) =>
+    w.spaces
+      .filter((s: any) => validSpaceId(s.id))
+      .map((s: any) => ({
+        id: s.id,
+        name: s.name,
+        workspaceId: w.id,
+        workspaceName: w.name,
+        role: w.role || (s.permissions?.write ? 'editor' : 'viewer'),
+        canApprove: Boolean(s.permissions?.approve),
+      })),
+  );
+  if (spaces.length === 1 && !initialMode) redirect(spacePath(spaces[0].id, 'today'));
+
   return (
-    <main className="min-h-screen flex items-center justify-center bg-[var(--color-bg)] text-[var(--color-fg)] p-4">
-      <div className="w-full max-w-lg p-8 border border-[var(--color-border)] rounded-lg bg-[var(--color-surface)] shadow-sm">
-        <h1 className="text-xl font-serif font-bold text-[var(--color-brand)] mb-2">Select a Space</h1>
-        <p className="text-sm text-[var(--color-muted)] mb-6">Choose an authorized workspace and space to enter.</p>
-
-        <div id="space-list" className="space-y-3 mb-6">
-          {/* Populated client-side from /api/session or server component stream */}
-          <div className="p-4 border border-[var(--color-border-subtle)] rounded bg-[var(--color-surface-elevated)] text-sm">
-            Loading your spaces...
-          </div>
-        </div>
-
-        <div className="pt-4 border-t border-[var(--color-border)] flex justify-between items-center">
-          <a
-            href="/app"
-            className="text-xs text-[var(--color-muted)] hover:underline"
-          >
-            ← Return to Dashboard
-          </a>
-          <a
-            href="/app?create=space"
-            className="px-3 py-1.5 text-xs font-medium rounded bg-[var(--color-button-primary-bg)] text-[var(--color-button-primary-fg)] hover:opacity-90 transition-opacity"
-          >
-            + Create Space
-          </a>
-        </div>
-      </div>
+    <main className="flex min-h-screen items-center justify-center bg-[var(--bg)] p-4 text-[var(--text)] font-sans antialiased">
+      <SelectSpaceClient workspaces={wsList} spaces={spaces} initialMode={initialMode} />
     </main>
   );
 }

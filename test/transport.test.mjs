@@ -13,7 +13,7 @@ test("stdio clean room: a fresh MCP client runs logmem start quill, notes, hands
   const transport = new StdioClientTransport({
     command: process.execPath,
     args: [entry],
-    env: { PATH: process.env.PATH, LOGMEM_SPACE: "cleanroom" }, // no backend -> in-memory
+    env: { PATH: process.env.PATH, LOGMEM_SPACE: "cleanroom", LOGMEM_ALLOW_DEGRADED_WRITES: "1" }, // disposable in-memory transport test
     stderr: "pipe",
   });
   const client = new Client({ name: "cleanroom-agent", version: "0.0.1" });
@@ -117,7 +117,8 @@ test("stdio --help and -h print usage and exit 0 without starting the server", a
     const r = await runBin([flag]);
     assert.equal(r.code, 0, flag);
     assert.match(r.stdout, /Usage:/);
-    assert.match(r.stdout, /npx -y github:logmem\/logmem/);
+    assert.match(r.stdout, /npx -y @logmem\/mcp/);
+    assert.doesNotMatch(r.stdout, /github:logmem\/logmem/);
     assert.match(r.stdout, /https:\/\/logmem\.si/);
     assert.doesNotMatch(r.stderr, /ready:/);
     assert.doesNotMatch(r.stderr, /LOGMEM_SPACE is not set/);

@@ -30,7 +30,24 @@ export function etDate(nowMs, timeZone = "America/New_York") {
   return `${year}-${month}-${day}`;
 }
 
+const SLOT_HHMM = { morning: "0900", midday: "1300", closeout: "1700" };
+
+/** The schedule run id for a slot, as muse defined it on job scheduler-ms-ui-read. */
+export function runIdFor(slot) {
+  const hhmm = SLOT_HHMM[slot];
+  if (!hhmm) throw new Error(`unknown fleet-truth slot: ${slot}`);
+  return `fleet-truth-${hhmm}-refresh`;
+}
+
+/**
+ * Trail for one fleet-truth run.
+ * A scheduled slot uses the fleet schedule proof rule <run-id>-YYYYMMDD-HHMM,
+ * for example fleet-truth-1300-refresh-20261128-1300.
+ * Any other slot (such as a manual run) keeps fleetTruth-YYYYMMDD-<slot>,
+ * so it never counts as a scheduled run.
+ */
 export function trailId(dateEt, slot) {
   const compact = String(dateEt).replaceAll("-", "");
+  if (SLOT_HHMM[slot]) return `${runIdFor(slot)}-${compact}-${SLOT_HHMM[slot]}`;
   return `fleetTruth-${compact}-${slot}`;
 }

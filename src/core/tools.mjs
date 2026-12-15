@@ -48,7 +48,6 @@ const KIND_WORDS = Object.keys(KINDS);
 const NOTE_KINDS = KIND_WORDS.filter((k) => !["decided", "accepted", "handoff"].includes(k));
 
 const clock = (ctx) => (ctx.now || Date.now)();
-const WEEK_MS = 7 * 86400e3;
 
 // ─── Write limits (S7) ───────────────────────────────────────────────────
 export const LIMITS = { summary: 1000, action: 4000, payload: 16 * 1024, trail: 200 };
@@ -86,7 +85,7 @@ export const isAskKind = (kind) => kind != null && normalizeKind(String(kind).tr
 /** Asks only come from logmem_ask, so their trail is always fresh and unguessable (never a reused or chosen one). */
 export const ASK_ONLY = "approval entries are written by logmem_ask, which picks a fresh trail; call logmem_ask instead";
 export const HANDOFF_ONLY =
-  "accepted entries and declined feedback are written by logmem_accept (pass decline=true to refuse a handoff); call logmem_accept";
+  "accepted entries and declined feedback are written by logmem_accept (pass decline=true to refuse a handoff); call logmem_accept. Withdrawn feedback is written by logmem_withdraw. Closed feedback is written by logmem_close";
 export const HANDOFF_WRITE_ONLY = "handoff entries are written by logmem_handoff; call logmem_handoff";
 
 /**
@@ -96,6 +95,181 @@ export const HANDOFF_WRITE_ONLY = "handoff entries are written by logmem_handoff
  */
 export function isDeclined(payload) {
   return payload != null && payload.declined === true;
+}
+
+/**
+ * A withdrawal is the sender taking back an open Inbox item (logmem_withdraw).
+ * Like a decline it settles a handoff, so only that tool can write it.
+ */
+export function isWithdrawn(payload) {
+  return payload != null && payload.withdrawn === true;
+}
+
+/**
+ * A close is a recipient or a coordinator ending one handoff part (logmem_close).
+ * Only boolean true counts, same rule as a decline.
+ */
+export function isClosed(payload) {
+  return payload != null && payload.closed === true;
+}
+
+/**
+ * Agent ids named by a handoff `to` field.
+ * One recipient is a string (`avery` or `agent:avery`).
+ * Several recipients are an array of those strings, or the JSON text of that array.
+ * A person (`human:<id>`) is not an agent recipient.
+ */
+export function handoffRecipients(to) {
+  let raw = to;
+  if (typeof raw === "string") {
+    const trimmed = raw.trim();
+    if (trimmed.startsWith("[")) {
+      try {
+        const parsed = JSON.parse(trimmed);
+        if (Array.isArray(parsed)) raw = parsed;
+      } catch {
+        /* one recipient string that happens to start with [ */
+      }
+    }
+  }
+  const list = Array.isArray(raw) ? raw : raw == null || raw === "" ? [] : [raw];
+  const out = [];
+  for (const item of list) {
+    if (item == null) continue;
+    const text = String(item).trim();
+    if (!text || text.startsWith("human:")) continue;
+    const id = text.replace(/^agent:/, "");
+    if (!id || out.includes(id)) continue;
+    out.push(id);
+  }
+  return out;
+}
+
+/** True when `agent` is one recipient of this handoff `to` field. */
+export function handoffAddresses(to, agent) {
+  if (agent == null || agent === "") return false;
+  return handoffRecipients(to).includes(agentId(agent));
+}
+
+/**
+ * Coordinators who may close a stale or answered handoff part.
+ * Unset or blank uses chief-of-staff. A comma-separated list or an array
+ * replaces that default. An explicit empty array means no coordinators.
+ */
+export function coordinatorList(source) {
+  if (source == null) return ["chief-of-staff"];
+  const parts = Array.isArray(source) ? source : String(source).split(",");
+  if (!Array.isArray(source) && String(source).trim() === "") return ["chief-of-staff"];
+  const ids = [];
+  for (const part of parts) {
+    const id = agentId(String(part).trim());
+    if (id && !ids.includes(id)) ids.push(id);
+  }
+  return ids;
+}
+
+function isCoordinator(ctx, agent) {
+  const list = Array.isArray(ctx.coordinators) ? ctx.coordinators : coordinatorList(undefined);
+  const names = new Set(list.map((id) => agentId(id)));
+  if (agent != null && agent !== "" && names.has(agentId(agent))) return true;
+  const surface = String(ctx?.surface || "").trim();
+  return surface !== "" && names.has(agentId(surface));
+}
+
+/**
+ * The handoff part owed by `agent`.
+ * Looks on that agent's log first. `to` may be one agent or a list.
+ * If the copy lives only on the shared job or channel, the per-recipient
+ * Inbox item still points at it. Returns the agent's own log either way,
+ * so a settlement written there stays that agent's part.
+ *
+ * The log is read whole, with no limit: a handoff older than any read
+ * window is still owed to this agent, so a windowed read would make it
+ * invisible here and leave it impossible to accept or decline.
+ */
+async function resolveHandoffPart(ctx, trail, agent) {
+  const log = await ctx.store.readLog("agent", agent, { reverse: true });
+  const onLog = log.filter((e) => e.kind === "handoff" && e.trail === trail);
+  const own = onLog.find((e) => handoffAddresses(e.to, agent));
+  if (own) return { ho: own, log };
+  if (onLog.length) return { ho: null, log };
+  let ho = null;
+  try {
+    const items = await listCoordItemsForTrail(ctx.store, ctx.store.space, trail);
+    const mine = items.find((it) => (it.type || "handoff") === "handoff" && agentId(it.to) === agentId(agent));
+    if (mine?.where) {
+      const { ns, id } = parseRef(mine.where);
+      const whereLog = await ctx.store.readLog(ns, id, { reverse: true });
+      ho = whereLog.find((e) => e.kind === "handoff" && e.trail === trail && handoffAddresses(e.to, agent)) || null;
+    }
+    if (!ho && mine) {
+      ho = {
+        kind: "handoff",
+        trail,
+        to: mine.to,
+        summary: mine.summary,
+        job: mine.where || undefined,
+        by: mine.from,
+      };
+    }
+  } catch {
+    /* a missing index still leaves the log result */
+  }
+  return { ho, log };
+}
+
+/** Inbox item ids are ci_ plus 24 hex chars from computeItemId. */
+const ITEM_ID_RE = /^ci_[0-9a-f]{24}$/;
+
+/**
+ * Recipients named on an Inbox item.
+ * A handoff, a request, or a group mention may store `to` as one agent, a list,
+ * a JSON list, or a comma-separated list. A missing sender does not matter here.
+ */
+function inboxRecipients(to) {
+  const out = [];
+  const push = (id) => {
+    const bare = agentId(String(id || "").trim());
+    if (!bare || bare === "unknown" || out.includes(bare)) return;
+    if (bare.includes(",")) {
+      for (const part of bare.split(",")) push(part);
+      return;
+    }
+    out.push(bare);
+  };
+  for (const id of handoffRecipients(to)) push(id);
+  if (!out.length && to != null && String(to).trim()) push(to);
+  return out;
+}
+
+/** The recipient string settleCoordItem compares with the stored `to`. */
+function settleRecipientOf(storedTo, fallback) {
+  const raw = String(storedTo || "").trim();
+  if (!raw) return agentId(fallback || "");
+  return raw.replace(/^agent:/, "");
+}
+
+/**
+ * An agent's whole log, newest first. Read without a limit: this feeds the
+ * settlement lookups (a prior close on the same trail), and a settlement
+ * written long ago must still be found.
+ */
+async function readAgentLog(ctx, agent) {
+  if (!agent) return [];
+  try {
+    return await ctx.store.readLog("agent", agent, { reverse: true });
+  } catch {
+    return [];
+  }
+}
+
+async function coordItemsForTrail(ctx, trail) {
+  if (!trail) return [];
+  try {
+    return await listCoordItemsForTrail(ctx.store, ctx.store.space, trail);
+  } catch {
+    return [];
+  }
 }
 
 /** Shown when a write carries payload.declined that is not a boolean. */
@@ -109,11 +283,32 @@ export function assertDeclinedType(payload) {
   if (typeof payload.declined !== "boolean") throw new Error(DECLINED_TYPE);
 }
 
+/**
+ * Settle the coordination item of a handoff the agent accepted or declined.
+ * One retry on a thrown backend error: the CAS is idempotent, so a retry after
+ * a write that did land returns already_settled, never a double settle.
+ * Status: ok | already_settled | not_found (handoff predates items) |
+ * wrong_recipient | error (both attempts threw).
+ */
+async function settleHandoffItem(ctx, { trail, agent, declined, settledAt, settlementTrail, disposition }) {
+  const id = computeItemId(ctx.store.space, "handoff", trail, agent);
+  for (let attempt = 0; attempt < 2; attempt++) {
+    try {
+      const res = await settleCoordItem(ctx.store, {
+        space: ctx.store.space, id, recipient: agent, response: declined ? "declined" : "answered",
+        settledBy: agentRef(agent), settledAt, settlementTrail, disposition,
+      });
+      return { id, status: res.status };
+    } catch (_) { /* retry once, then report */ }
+  }
+  return { id, status: "error" };
+}
+
 /** True when this kind/payload would settle a handoff (accepted, or feedback marked declined). */
 export function handoffSettlement(kind, payload) {
   const word = normalizeKind(kind == null || String(kind).trim() === "" ? "memo" : String(kind).trim().toLowerCase()).kind;
   if (word === "accepted") return true;
-  if (word === "feedback" && isDeclined(payload)) return true;
+  if (word === "feedback" && (isDeclined(payload) || isWithdrawn(payload) || isClosed(payload))) return true;
   return false;
 }
 
@@ -454,23 +649,23 @@ async function brief(ctx, agent, opts = {}) {
   const s = ctx.store;
   const mode = opts.mode || "quiet";
   const nowMs = clock(ctx);
-  const [who, now, log, recap, follows, shifts, week] = await Promise.all([
+  // Pending asks and handoffs are durable; keep the full log for their projection.
+  const [who, now, log, recap, follows, shifts] = await Promise.all([
     s.getWho("agent", a),
     s.getNow("agent", a),
-    s.readLog("agent", a, { reverse: true, limit: 200 }),
+    s.readLog("agent", a, { reverse: true }),
     s.getRecap(a),
     s.follows(a),
     s.recentShifts(a, 5),
-    s.readLog("agent", a, { reverse: true, sinceMs: nowMs - WEEK_MS, limit: 2000 }),
   ]);
   const settled = new Set(
-    log.filter((e) => e.origin && (e.kind === "accepted" || (e.kind === "feedback" && isDeclined(e.payload)))).map((e) => e.origin),
+    log.filter((e) => e.origin && handoffSettlement(e.kind, e.payload)).map((e) => e.origin),
   );
-  let waiting = log.filter((e) => e.kind === "handoff" && e.to === agentRef(a) && !settled.has(e.trail));
+  let waiting = log.filter((e) => e.kind === "handoff" && handoffAddresses(e.to, a) && !settled.has(e.trail));
   try {
     const openItems = await listOpenCoordItemsForAgent(s, s.space, a);
     if (openItems && openItems.length > 0) {
-      const indexWaiting = openItems.map((item) => ({
+      const indexWaiting = openItems.filter((item) => !settled.has(item.request_trail)).map((item) => ({
         kind: "handoff",
         summary: item.summary,
         trail: item.request_trail,
@@ -486,13 +681,17 @@ async function brief(ctx, agent, opts = {}) {
     }
   } catch (_) {}
   const verify = { secret: decideSecret(ctx), space: s.space };
-  const state = await askState(s, week);
-  // No signing key here (a local agent): ask the trusted server which decisions verify.
-  if (!usableSecret(verify.secret) && ctx.verifyUrl) {
-    verify.remote = await remoteVerified([...week, ...log.slice(0, 20), ...state.claims.values()], { space: s.space, url: ctx.verifyUrl, fetchImpl: ctx.fetchImpl });
+  const state = await askState(s, log);
+  // A local signing key can be stale after rotation. Ask the trusted server
+  // about rows it rejects, as well as when this process has no signing key.
+  const decisions = [...log, ...state.claims.values()];
+  const needsRemote = !usableSecret(verify.secret) || decisions.some((e) =>
+    e?.kind === "decided" && !verifyDecision(e, { secret: verify.secret, space: s.space }));
+  if (needsRemote && ctx.verifyUrl) {
+    verify.remote = await remoteVerified(decisions, { space: s.space, url: ctx.verifyUrl, fetchImpl: ctx.fetchImpl });
   }
   const tasks = await blockersFrom(s, agentRef(a));
-  const asks = asksOf(a, week, { ...verify, ...state });
+  const asks = asksOf(a, log, { ...verify, ...state });
   // A brief is a briefing, not a snapshot: say what changed, what is stale, and what to do first.
   const boundary = sinceLastShift(shifts, nowMs);
   const [delta, stale] = await Promise.all([sinceDelta(s, a, follows, log, boundary), staleNow(s, a, now)]);
@@ -507,7 +706,7 @@ async function brief(ctx, agent, opts = {}) {
     recap,
     follows,
     // A decided row that does not verify against its canonical ask is still shown, marked unverified: it is not an answer.
-    log: annotateDecisions(log.slice(0, 20), { ...verify, canon: canonicalAsks(week, state.registry) }),
+    log: annotateDecisions(log.slice(0, 20), { ...verify, canon: canonicalAsks(log, state.registry) }),
     handoffs_to_me: waiting,
     needs_people: await needsPeople(s, tasks, asks.pending_asks),
     // Kept one release for older clients; needs_people replaces it.
@@ -794,9 +993,9 @@ export const TOOLS = [
     name: "logmem_handoff",
     title: "Handoff",
     description:
-      "Pass work to another agent, or to a person. To an agent: writes a Handoff entry on the job (or channel) and on the receiver's log, and makes the receiver follow it. The receiver must already be in the roster; a typo is refused with close matches (pass create_agent=true to hand off to a brand-new agent). The receiver takes it with logmem_accept. To a person (to='human:<id>'): a task. It needs where='job:<id>' (the job it belongs to) and takes an optional walkthrough (steps, time, place, done_when, reply, due). The job is blocked until the person marks it done or says they can't. Their progress shows in your Brief under needs_people.",
+      "Pass work to another agent, or to a person. To an agent: writes a Handoff entry on the job (or channel) and on the receiver's log, and makes the receiver follow it. Pass a list of agents to give each one its own part. Accepting or closing one part leaves the others open. The receiver must already be in the roster; a typo is refused with close matches (pass create_agent=true to hand off to a brand-new agent). The receiver takes it with logmem_accept. To a person (to='human:<id>'): a task. It needs where='job:<id>' (the job it belongs to) and takes an optional walkthrough (steps, time, place, done_when, reply, due). The job is blocked until the person marks it done or says they can't. Their progress shows in your Brief under needs_people.",
     params: params({
-      to: { type: "string", desc: "Agent receiving the work, e.g. 'atlas', or a person as 'human:<id>'" },
+      to: { type: "stringOrStrings", desc: "Agent receiving the work, e.g. 'atlas', a list of agents, or a person as 'human:<id>'" },
       summary: { type: "string", desc: "What is being handed over and what 'done' looks like" },
       where: { type: "string", desc: "Job or channel the work lives in, e.g. 'job:issue-14'", optional: true },
       trail: { type: "string", desc: "Trail id (auto if omitted). Refused when that trail is already used on the receiver", optional: true },
@@ -808,56 +1007,79 @@ export const TOOLS = [
     async run({ to, summary, where: whereRef, trail, origin, create_agent, walkthrough }, ctx) {
       if (typeof to === "string" && to.startsWith("human:")) return personHandoff({ to, summary, whereRef, trail, origin, walkthrough }, ctx);
       if (walkthrough !== undefined) return { ok: false, error: "walkthrough is only for handoffs to a person (to='human:<id>')" };
-      const receiver = checkAgentId(to, "to");
+      if (Array.isArray(to) && to.some((x) => typeof x === "string" && x.startsWith("human:"))) {
+        return { ok: false, error: "a handoff to a person is one recipient: to='human:<id>'" };
+      }
+      const receivers = [];
+      for (const item of Array.isArray(to) ? to : [to]) {
+        const id = checkAgentId(item, "to");
+        if (!receivers.includes(id)) receivers.push(id);
+      }
+      if (!receivers.length) return { ok: false, error: "name an agent in to" };
       capEntry({ summary, trail, origin });
       const roster = await ctx.store.list("agent");
-      if (!roster.includes(receiver) && create_agent !== true) {
-        const suggestions = closeMatches(receiver, roster);
-        return {
-          ok: false,
-          error: `no agent '${receiver}' in this space${suggestions.length ? `; did you mean ${suggestions.map((x) => `'${x}'`).join(", ")}?` : "."} Pass create_agent=true to hand off to a new agent.`,
-          suggestions,
-        };
+      if (create_agent !== true) {
+        for (const receiver of receivers) {
+          if (!roster.includes(receiver)) {
+            const suggestions = closeMatches(receiver, roster);
+            return {
+              ok: false,
+              error: `no agent '${receiver}' in this space${suggestions.length ? `; did you mean ${suggestions.map((x) => `'${x}'`).join(", ")}?` : "."} Pass create_agent=true to hand off to a new agent.`,
+              suggestions,
+            };
+          }
+        }
       }
       const where = whereRef ? parseRef(whereRef, "job") : null;
       if (trail) {
-        const prior = await ctx.store.readLog("agent", receiver);
-        if (prior.some((e) => e.trail === trail)) {
-          return { ok: false, error: `trail '${trail}' is already used on ${receiver}; omit trail and LogMem will mint a fresh one` };
+        for (const receiver of receivers) {
+          const prior = await ctx.store.readLog("agent", receiver);
+          if (prior.some((e) => e.trail === trail)) {
+            return { ok: false, error: `trail '${trail}' is already used on ${receiver}; omit trail and LogMem will mint a fresh one` };
+          }
         }
       }
       const t = clock(ctx);
-      const tr = trail || makeTrail("handoff", where ? where.id : receiver, t);
-      const extra = { to: agentRef(receiver), ...(where ? { job: `${where.ns}:${where.id}` } : {}) };
+      const tr = trail || makeTrail("handoff", where ? where.id : receivers[0], t);
+      // One recipient keeps a string `to`. Several recipients keep the full list on every copy.
+      const toField = receivers.length === 1 ? agentRef(receivers[0]) : receivers.map(agentRef);
+      const extra = { to: toField, ...(where ? { job: `${where.ns}:${where.id}` } : {}) };
       const entries = [];
       if (where) entries.push(await write(ctx, where.ns, where.id, { kind: "handoff", summary, trail: tr, origin, ts: t, extra, handoff: true }));
-      entries.push(await write(ctx, "agent", receiver, { kind: "handoff", summary, trail: tr, origin, ts: t, extra, handoff: true }));
-      if (where) {
-        await ctx.store.follow(receiver, `${where.ns}:${where.id}`, { role: "owner", joined_at: t, via: "handoff", trail: tr });
-        if (where.ns === "job") await ctx.store.setNow("job", where.id, { owner: agentRef(receiver), handoff_trail: tr });
+      for (const receiver of receivers) {
+        entries.push(await write(ctx, "agent", receiver, { kind: "handoff", summary, trail: tr, origin, ts: t, extra, handoff: true }));
       }
-      let itemId = null;
-      try {
-        const coordRes = await createCoordItem(ctx.store, {
-          space: ctx.store.space,
-          type: "handoff",
-          requestTrail: tr,
-          from: agentRef(me(ctx)),
-          to: agentRef(receiver),
-          where: where ? `${where.ns}:${where.id}` : "",
-          summary,
-          createdAt: t,
-        });
-        if (coordRes && coordRes.id) itemId = coordRes.id;
-      } catch (_) {}
-      return { ok: true, trail: tr, to: agentRef(receiver), item_id: itemId || undefined, entries };
+      if (where) {
+        for (const receiver of receivers) {
+          await ctx.store.follow(receiver, `${where.ns}:${where.id}`, { role: "owner", joined_at: t, via: "handoff", trail: tr });
+        }
+        if (receivers.length === 1 && where.ns === "job") await ctx.store.setNow("job", where.id, { owner: agentRef(receivers[0]), handoff_trail: tr });
+      }
+      const itemIds = [];
+      for (const receiver of receivers) {
+        try {
+          const coordRes = await createCoordItem(ctx.store, {
+            space: ctx.store.space,
+            type: "handoff",
+            requestTrail: tr,
+            from: agentRef(me(ctx)),
+            to: agentRef(receiver),
+            where: where ? `${where.ns}:${where.id}` : "",
+            summary,
+            createdAt: t,
+          });
+          if (coordRes && coordRes.id) itemIds.push(coordRes.id);
+        } catch (_) {}
+      }
+      if (receivers.length === 1) return { ok: true, trail: tr, to: agentRef(receivers[0]), item_id: itemIds[0] || undefined, entries };
+      return { ok: true, trail: tr, to: toField, item_ids: itemIds, entries };
     },
   },
   {
     name: "logmem_accept",
     title: "Accept",
     description:
-      "Take on a handoff that was passed to you, or decline it with a reason. Writes an Accepted entry (or, for decline=true, a Feedback entry marked declined) on the job or channel the work lives in and on your own log, so your Brief stops listing it. A decline is also written to the sender's log.",
+      "Take on a handoff that was passed to you, or decline it with a reason. Writes an Accepted entry (or, for decline=true, a Feedback entry marked declined) on the job or channel the work lives in and on your own log, so your Brief stops listing it. A decline is also written to the sender's log. When the handoff names several agents, this settles only your part. Calling it again on a handoff you already answered settles its Inbox item if that item is still open.",
     params: params({
       trail: { type: "string", desc: "Trail of the handoff, from handoffs_to_me in your Brief" },
       decline: { type: "boolean", desc: "true to turn the work down (default false = accept)", optional: true },
@@ -868,11 +1090,31 @@ export const TOOLS = [
       const a = me(ctx);
       capText("trail", trail, LIMITS.trail);
       capText("reason", reason);
-      const log = await ctx.store.readLog("agent", a, { reverse: true, limit: 500 });
-      const ho = log.find((e) => e.kind === "handoff" && e.trail === trail && e.to === agentRef(a));
+      const { ho, log } = await resolveHandoffPart(ctx, trail, a);
       if (!ho) return { ok: false, error: `no handoff with trail '${trail}' was passed to ${a}; check handoffs_to_me in your Brief` };
-      const done = log.find((e) => e.origin === trail && (e.kind === "accepted" || (e.kind === "feedback" && isDeclined(e.payload))));
-      if (done) return { ok: false, error: `you already ${done.kind === "accepted" ? "accepted" : "declined"} this handoff`, entry: done };
+      const done = log.find((e) => e.origin === trail && handoffSettlement(e.kind, e.payload));
+      if (done && done.kind === "feedback" && isWithdrawn(done.payload)) {
+        return { ok: false, error: `the sender withdrew this handoff: ${done.payload.reason || "no reason given"}`, entry: done };
+      }
+      if (done && isClosed(done.payload)) {
+        const who = agentId(done.payload.closed_by || done.by || "someone");
+        return { ok: false, error: `this handoff was closed by ${who}: ${done.payload.reason || "no reason given"}`, entry: done };
+      }
+      if (done) {
+        // The entry landed but its coordination item can still be open: the
+        // settle after the write failed (a transient backend error). Re-running
+        // accept repairs it from the entry already written, so Inbox and sync
+        // counts stop listing work that was answered.
+        const declinedBefore = done.kind !== "accepted";
+        const repair = await settleHandoffItem(ctx, {
+          trail, agent: a, declined: declinedBefore, settledAt: Number(done.ts) || clock(ctx), settlementTrail: done.trail,
+          disposition: declinedBefore ? (done.payload?.reason || "declined") : "accepted",
+        });
+        if (repair.status === "ok") {
+          return { ok: true, repaired: true, origin: trail, trail: done.trail, item_id: repair.id, declined: declinedBefore, entry: done };
+        }
+        return { ok: false, error: `you already ${declinedBefore ? "declined" : "accepted"} this handoff`, entry: done, item_id: repair.id, item_status: repair.status };
+      }
 
       const where = ho.job ? parseRef(ho.job) : null;
       const t = clock(ctx);
@@ -886,7 +1128,9 @@ export const TOOLS = [
       if (where) logs.push([where.ns, where.id]);
       logs.push(["agent", a]);
       const sender = String(ho.by || "").startsWith("agent:") ? agentId(ho.by) : null;
-      if (decline && sender && sender !== a) logs.push(["agent", sender]);
+      // A decline notice on the sender's log uses this trail as origin. Skip it
+      // when the sender is also a recipient, or it would settle their part too.
+      if (decline && sender && sender !== a && !handoffAddresses(ho.to, sender)) logs.push(["agent", sender]);
       const seenLogs = new Set();
       const entries = [];
       for (const [ns, id] of logs) {
@@ -894,21 +1138,236 @@ export const TOOLS = [
         seenLogs.add(`${ns}:${id}`);
         entries.push(await write(ctx, ns, id, { ...one, settle: true }));
       }
-      let itemId = null;
-      try {
-        itemId = computeItemId(ctx.store.space, "handoff", trail, a);
-        await settleCoordItem(ctx.store, {
-          space: ctx.store.space,
-          id: itemId,
-          recipient: a,
-          response: decline ? "declined" : "answered",
-          settledBy: agentRef(a),
-          settledAt: t,
-          settlementTrail: tr,
-          disposition: decline ? (reason || "declined") : "accepted",
+      const settled = await settleHandoffItem(ctx, {
+        trail, agent: a, declined: !!decline, settledAt: t, settlementTrail: tr,
+        disposition: decline ? (reason || "declined") : "accepted",
+      });
+      const out = { ok: true, trail: tr, origin: trail, item_id: settled.id, item_status: settled.status, declined: !!decline, where: where ? `${where.ns}:${where.id}` : null, entries };
+      if (settled.status === "error") out.warning = "The entry is written but its Inbox item is still open. Call logmem_accept again with the same trail to settle it.";
+      return out;
+    },
+  },
+  {
+    name: "logmem_withdraw",
+    title: "Withdraw",
+    description:
+      "Take back an open Inbox item you sent: a handoff, a directed request or a huddle seat that is stale, done another way, or sent to an agent that no longer works. A reason is required. Writes a Feedback entry marked withdrawn where the work lives, on the recipient's log and on your own log, and settles the item so it leaves the recipient's Inbox and sync counts. Only the sender can withdraw. A person can resolve any item from the Inbox page.",
+    params: params({
+      item: { type: "string", desc: "Item id to withdraw, e.g. 'ci_...' (from logmem_sync)" },
+      reason: { type: "string", desc: "Why, in one line (shown to the recipient), e.g. 'stale: done in PR 299'" },
+    }),
+    annotations: WRITE,
+    async run({ item, reason }, ctx) {
+      const a = me(ctx);
+      capText("item", item, LIMITS.trail);
+      capText("reason", reason);
+      const why = String(reason || "").trim();
+      if (!why) return { ok: false, error: "reason is required: say in one line why you withdraw this item" };
+      const it = await getCoordItem(ctx.store, ctx.store.space, item);
+      if (!it) return { ok: false, error: `coordination item '${item}' not found` };
+      // Sender check: `from` is the agent who created the item. The recipient
+      // and every other agent are refused, before any entry is written.
+      const sender = String(it.from || "").replace(/^agent:/, "");
+      if (!sender || sender !== a) return { ok: false, error: `only the sender ('${sender || "unknown"}') can withdraw item '${item}' (you are ${a})` };
+      if (it.response !== "open") return { ok: false, error: `item '${item}' is already settled (${it.response})` };
+      const to = String(it.to || "").replace(/^agent:/, "");
+      let where = null;
+      if (it.where) { try { where = parseRef(it.where); } catch (_) { where = null; } }
+      const t = clock(ctx);
+      const tr = makeTrail("withdrawn", where ? where.id : to, t);
+      const one = {
+        kind: "feedback",
+        summary: `Withdrawn ${it.type} for ${to}: ${why}`.slice(0, LIMITS.summary),
+        trail: tr,
+        origin: it.request_trail,
+        payload: { withdrawn: true, reason: why, item: it.id, type: it.type, to: agentRef(to) },
+        ts: t,
+      };
+      const logs = [];
+      if (where) logs.push([where.ns, where.id]);
+      if (to) logs.push(["agent", to]);
+      logs.push(["agent", a]);
+      const seen = new Set();
+      const entries = [];
+      for (const [ns, id] of logs) {
+        if (seen.has(`${ns}:${id}`)) continue;
+        seen.add(`${ns}:${id}`);
+        entries.push(await write(ctx, ns, id, { ...one, settle: true }));
+      }
+      const res = await settleCoordItem(ctx.store, {
+        space: ctx.store.space, id: it.id, recipient: to, response: "declined",
+        settledBy: agentRef(a), settledAt: t, settlementTrail: tr, disposition: `withdrawn: ${why}`.slice(0, LIMITS.summary),
+      });
+      return { ok: res.ok, item_id: it.id, item_status: res.status, trail: tr, to: agentRef(to), where: where ? `${where.ns}:${where.id}` : null, entries,
+        ...(res.ok ? {} : { error: `entries written but the item did not settle (${res.status}); call logmem_withdraw again` }) };
+    },
+  },
+  {
+    name: "logmem_close",
+    title: "Close",
+    description:
+      "Close your part of a handoff, or an Inbox item, that is stale or already answered. Pass item (an id like ci_...) or a trail. item also closes a mention or request that has no handoff entry and no sender. A coordinator (chief-of-staff, unless LOGMEM_COORDINATORS names others) can close any part, including an agent that cannot answer. A reason is required. Writes a Feedback entry marked closed on that item's log and names who closed it. Other recipients' parts stay open. Anyone else is refused.",
+    params: params({
+      trail: { type: "string", desc: "Trail of the handoff or mention. A ci_ id here is the Inbox item", optional: true },
+      item: { type: "string", desc: "Inbox item id to close, e.g. 'ci_...' (from logmem_sync). Use this for a mention or request that has no handoff", optional: true },
+      reason: { type: "string", desc: "Why, in one line (required). Recorded with your name" },
+      to: { type: "string", desc: "Whose part to close, e.g. 'avery'. Default: you, when the item was passed to you. A coordinator names the recipient when closing someone else's part", optional: true },
+    }),
+    annotations: WRITE,
+    async run({ trail, item, reason, to }, ctx) {
+      const caller = me(ctx);
+      capText("trail", trail, LIMITS.trail);
+      capText("item", item, LIMITS.trail);
+      capText("reason", reason);
+      capText("to", to, LIMITS.trail);
+      const why = String(reason || "").trim();
+      if (!why) return { ok: false, error: "reason is required: say in one line why you close this handoff" };
+      const coordNames = (Array.isArray(ctx.coordinators) ? ctx.coordinators : coordinatorList(undefined)).join(", ") || "none";
+      const forbidden = (target, label = "handoff") => ({
+        ok: false,
+        error: target
+          ? `forbidden: only ${target} or a coordinator (${coordNames}) can close this ${label} (you are ${caller})`
+          : `forbidden: only a recipient or a coordinator (${coordNames}) can close ${label} '${trail || item || ""}' (you are ${caller})`,
+      });
+
+      // A ci_ id is one Inbox part. Mentions are request items, not handoffs, so
+      // searching the agent log for kind "handoff" never finds them.
+      const explicitItem = String(item || "").trim() || (ITEM_ID_RE.test(String(trail || "").trim()) ? String(trail).trim() : "");
+      let record = null;
+      if (explicitItem) {
+        if (!ITEM_ID_RE.test(explicitItem)) return { ok: false, error: `coordination item '${explicitItem}' not found` };
+        record = await getCoordItem(ctx.store, ctx.store.space, explicitItem);
+        if (!record) return { ok: false, error: `coordination item '${explicitItem}' not found` };
+      }
+
+      let target = caller;
+      if (to != null && String(to).trim() !== "") target = checkAgentId(to, "to");
+      const requestTrail = record?.request_trail || (explicitItem ? "" : String(trail || ""));
+      if (!record && !requestTrail) return { ok: false, error: "pass a trail or an Inbox item id (ci_...)" };
+
+      let ho = null;
+      let log = [];
+      if (record && explicitItem) {
+        const recipients = inboxRecipients(record.to);
+        const named = to != null && String(to).trim() !== "" ? agentId(target) : null;
+        if (named && recipients.length && !recipients.includes(named)) {
+          return { ok: false, error: `coordination item '${record.id}' was not passed to ${named}` };
+        }
+        let part = named || (recipients.includes(agentId(caller)) ? agentId(caller) : null);
+        if (!part && recipients.length === 1) part = recipients[0];
+        if (!part && recipients.length > 1) return { ok: false, error: "name the recipient in to: this item has more than one part" };
+        const allowed = isCoordinator(ctx, caller) || (part && part === agentId(caller) && recipients.includes(agentId(caller)));
+        const allowedEmpty = !recipients.length && isCoordinator(ctx, caller);
+        if (!allowed && !allowedEmpty) return forbidden(part || named || agentId(caller), record.type || "item");
+        target = part || agentId(caller);
+        log = await readAgentLog(ctx, target);
+      } else {
+        let resolved = await resolveHandoffPart(ctx, requestTrail, target);
+        ho = resolved.ho;
+        log = resolved.log;
+        const parts = await coordItemsForTrail(ctx, requestTrail);
+        if (!ho && (to == null || String(to).trim() === "") && isCoordinator(ctx, caller)) {
+          const mine = parts.find((it) => inboxRecipients(it.to).includes(agentId(caller)));
+          if (mine) {
+            target = agentId(caller);
+            record = mine;
+          } else if (parts.length === 1) {
+            const only = inboxRecipients(parts[0].to)[0] || agentId(parts[0].to);
+            if (only) {
+              target = only;
+              record = parts[0];
+            }
+          } else if (parts.length > 1) {
+            return { ok: false, error: "name the recipient in to: this handoff has more than one part" };
+          }
+          if (record && target) {
+            resolved = await resolveHandoffPart(ctx, requestTrail, target);
+            ho = resolved.ho;
+            log = resolved.log;
+          }
+        }
+        if (!record) record = parts.find((it) => inboxRecipients(it.to).includes(agentId(target))) || null;
+        if (record && !log.length) log = await readAgentLog(ctx, target);
+        if (!ho && !record) {
+          if (!isCoordinator(ctx, caller) && agentId(target) !== agentId(caller)) return forbidden(target);
+          if (parts.length && !isCoordinator(ctx, caller) && !parts.some((it) => inboxRecipients(it.to).includes(agentId(caller)))) return forbidden();
+          return { ok: false, error: `no handoff with trail '${requestTrail}' was passed to ${target}` };
+        }
+        const recipients = inboxRecipients(record?.to ?? ho?.to);
+        if (!isCoordinator(ctx, caller) && agentId(target) !== agentId(caller)) return forbidden(target, record?.type || "handoff");
+        if (!isCoordinator(ctx, caller) && recipients.length && !recipients.includes(agentId(caller))) return forbidden(target, record?.type || "handoff");
+      }
+
+      const requestOrigin = record?.request_trail || requestTrail;
+      const itemId = record?.id || computeItemId(ctx.store.space, "handoff", requestOrigin, target);
+      // Settle the stored item. A request id is not the handoff id for the same trail.
+      const settleWho = record ? settleRecipientOf(record.to, target) : target;
+      const prior = (log || []).find((e) => e.origin === requestOrigin && isClosed(e.payload) && (!e.payload.item || e.payload.item === itemId));
+      if (prior) {
+        const res = await settleCoordItem(ctx.store, {
+          space: ctx.store.space, id: itemId, recipient: settleWho, response: "declined",
+          settledBy: prior.payload.closed_by || prior.by || agentRef(caller),
+          settledAt: Number(prior.ts) || clock(ctx),
+          settlementTrail: prior.trail,
+          disposition: `closed: ${prior.payload.reason || why}`.slice(0, LIMITS.summary),
         });
-      } catch (_) {}
-      return { ok: true, trail: tr, origin: trail, item_id: itemId || undefined, declined: !!decline, where: where ? `${where.ns}:${where.id}` : null, entries };
+        if (res.ok) return { ok: true, repaired: true, item_id: itemId, item_status: res.status, trail: prior.trail, origin: requestOrigin, to: agentRef(target), closed_by: prior.payload.closed_by || prior.by };
+        return { ok: false, error: `this handoff is already closed: ${prior.payload.reason || "no reason given"}`, entry: prior, item_id: itemId, item_status: res.status };
+      }
+
+      const whereRef = ho?.job || record?.where || "";
+      let where = null;
+      if (whereRef) {
+        try { where = parseRef(whereRef); } catch { where = null; }
+      }
+      const t = clock(ctx);
+      const tr = makeTrail("closed", where ? where.id : (target || "item"), t);
+      const kindWord = record?.type && record.type !== "handoff" ? record.type : "handoff";
+      const one = {
+        kind: "feedback",
+        summary: `${caller} closed the ${kindWord} for ${target}: ${why}`.slice(0, LIMITS.summary),
+        trail: tr,
+        origin: requestOrigin,
+        payload: {
+          closed: true,
+          reason: why,
+          closed_by: agentRef(caller),
+          to: target ? agentRef(target) : "",
+          ...(record ? { item: record.id, type: record.type || "" } : {}),
+        },
+        ts: t,
+      };
+      const addressed = inboxRecipients(record?.to ?? ho?.to);
+      const logs = [];
+      if (where) logs.push([where.ns, where.id]);
+      if (target) logs.push(["agent", target]);
+      // The closer's own log gets a copy only when they do not hold this part.
+      if (target && agentId(caller) !== agentId(target) && !addressed.includes(agentId(caller))) logs.push(["agent", caller]);
+      const seen = new Set();
+      const entries = [];
+      for (const [ns, id] of logs) {
+        if (!id || seen.has(`${ns}:${id}`)) continue;
+        seen.add(`${ns}:${id}`);
+        entries.push(await write(ctx, ns, id, { ...one, settle: true }));
+      }
+      const res = await settleCoordItem(ctx.store, {
+        space: ctx.store.space, id: itemId, recipient: settleWho, response: "declined",
+        settledBy: agentRef(caller), settledAt: t, settlementTrail: tr,
+        disposition: `closed: ${why}`.slice(0, LIMITS.summary),
+      });
+      const settledOk = res.ok || res.status === "already_settled" || res.status === "not_found";
+      return {
+        ok: settledOk,
+        item_id: itemId,
+        item_status: res.status,
+        trail: tr,
+        origin: requestOrigin,
+        to: target ? agentRef(target) : "",
+        closed_by: agentRef(caller),
+        where: where ? `${where.ns}:${where.id}` : null,
+        entries,
+        ...(settledOk ? {} : { error: `entries written but the item did not settle (${res.status}); call logmem_close again` }),
+      };
     },
   },
   {
@@ -1294,6 +1753,9 @@ export const TOOLS = [
     }),
     annotations: SET,
     async run({ job, stage, note, blocked_on }, ctx) {
+      // The params enum is advisory to clients; re-check here so a free-text
+      // stage never lands in Now and drops the job out of every stage count.
+      if (!STAGES.includes(stage)) return { ok: false, error: `stage must be one of ${STAGES.join(", ")}; got ${JSON.stringify(stage)}` };
       capText("note", note);
       const { id } = parseRef(job, "job");
       let reason = null;
@@ -1634,8 +2096,8 @@ const wireDecision = (e) => ({ origin: e.origin, ask_hash: e.payload?.ask_hash ?
 /** Decisions per request: the endpoint refuses more. */
 export const REMOTE_VERIFY_MAX = 200;
 /**
- * Decisions per Brief: the Brief reads at most 2,000 entries for the week, so
- * this covers every one in at most 10 requests, sent at the same time.
+ * Bound verifier work to 2,000 candidate decisions per Brief, in at most 10
+ * requests of 200 decisions each.
  */
 export const REMOTE_VERIFY_TOTAL = 2000;
 export const REMOTE_VERIFY_TIMEOUT_MS = 4000;
@@ -1721,16 +2183,16 @@ export function verifyDecision(e, { secret, space, ask, remote } = {}) {
     if (ask_hash != null && ask_hash !== want) return false;
     ask_hash = want;
   }
-  if (!usableSecret(secret)) {
-    // No key here: only a decision the trusted server verified, field for field, counts.
-    return remote instanceof Set && e.payload?.ask_hash != null && e.payload.ask_hash === ask_hash && remote.has(remoteKey(e, space));
+  if (usableSecret(secret)) {
+    const want = createHmac("sha256", secret)
+      .update(decisionMessage({ space, origin: e.origin, ask_hash, verdict: e.payload?.verdict, note: e.payload?.note, by: e.by, ts: e.ts }))
+      .digest();
+    const got = Buffer.from(sig, "hex");
+    if (got.length === want.length && timingSafeEqual(want, got)) return true;
   }
-  const want = createHmac("sha256", secret)
-    .update(decisionMessage({ space, origin: e.origin, ask_hash, verdict: e.payload?.verdict, note: e.payload?.note, by: e.by, ts: e.ts }))
-    .digest();
-  const got = Buffer.from(sig, "hex");
-  if (got.length !== want.length) return false;
-  return timingSafeEqual(want, got);
+  // A successful local check is enough. Otherwise, trust only the configured
+  // verifier's field-bound response, including when this process has a stale key.
+  return remote instanceof Set && e.payload?.ask_hash != null && e.payload.ask_hash === ask_hash && remote.has(remoteKey(e, space));
 }
 const VERDICT_LABEL = { approve: "Approved", reject: "Rejected", defer: "Deferred" };
 
@@ -2013,11 +2475,40 @@ export async function writeDecision(store, askTrail, { verdict, note, by, via = 
   return { ok: true, entry: final, asker, where: `${w.ns}:${w.id}`, settled: settles, waiting_on_cleared: cleared, reclaimed: priorRaw != null, ...(job ? { job: { id: w.id, stage: job.stage } } : {}), ...(reconciled ? { reconciled: true } : {}) };
 }
 
-/** Keyword recall over this space's logs. Bounded to listed ids and recent entries. */
+const RECALL_STOPWORDS = new Set([
+  "the", "and", "for", "that", "this", "with", "from", "was", "were", "are",
+  "been", "being", "have", "has", "had", "does", "did", "will", "would", "could",
+  "should", "can", "may", "might", "what", "when", "where", "who", "whom",
+  "which", "why", "how", "about", "into", "over", "after", "before", "between",
+  "she", "her", "hers", "him", "his", "they", "them", "their", "you", "your",
+  "our", "its", "not", "but", "all", "any", "some", "one", "two", "also",
+]);
+
+function stemToken(w) {
+  if (w.length <= 3) return w;
+  if (w.endsWith("ies") && w.length > 4) return w.slice(0, -3) + "y";
+  if (w.endsWith("ing") && w.length > 5) return w.slice(0, -3);
+  if (w.endsWith("ed") && w.length > 4) return w.slice(0, -2);
+  if (w.endsWith("es") && w.length > 4) return w.slice(0, -2);
+  if (w.endsWith("s") && !w.endsWith("ss") && w.length > 3) return w.slice(0, -1);
+  return w;
+}
+
+function tokenizeRecall(text, keepStopwords = false) {
+  const raw = String(text).toLowerCase().split(/[^a-z0-9]+/).filter((w) => w.length > 1);
+  const filtered = keepStopwords ? raw : raw.filter((w) => !RECALL_STOPWORDS.has(w));
+  return filtered.map(stemToken);
+}
+
+/** BM25 + light stemming + bigram keyword recall over this space's logs. Bounded to listed ids and recent entries. */
 export async function keywordRecall(store, query, limit) {
-  const words = String(query).toLowerCase().split(/\W+/).filter((w) => w.length > 2);
-  if (!words.length) return { mode: "keyword", results: [] };
-  const hits = [];
+  let qTokens = tokenizeRecall(query, false);
+  if (!qTokens.length) qTokens = tokenizeRecall(query, true);
+  if (!qTokens.length) return { mode: "keyword", results: [] };
+  const qBigrams = [];
+  for (let i = 0; i < qTokens.length - 1; i++) qBigrams.push(`${qTokens[i]}_${qTokens[i + 1]}`);
+
+  const docs = [];
   const read_warnings = [];
   for (const ns of ["channel", "job", "agent"]) {
     for (const id of (await store.list(ns)).slice(0, 200)) {
@@ -2030,14 +2521,61 @@ export async function keywordRecall(store, query, limit) {
         continue;
       }
       for (const e of log) {
-        const text = `${e.summary || ""} ${JSON.stringify(e.payload ?? "")}`.toLowerCase();
-        const score = words.filter((w) => text.includes(w)).length / words.length;
-        if (score > 0) hits.push({ relevance: score, from: `${ns}:${id}`, ts: e.ts, kind: e.kind, summary: e.summary, trail: e.trail });
+        const tokens = tokenizeRecall(`${e.summary || ""} ${JSON.stringify(e.payload ?? "")}`, true);
+        if (!tokens.length) continue;
+        const tf = new Map();
+        const bigrams = new Set();
+        for (let i = 0; i < tokens.length; i++) {
+          tf.set(tokens[i], (tf.get(tokens[i]) || 0) + 1);
+          if (i < tokens.length - 1) bigrams.add(`${tokens[i]}_${tokens[i + 1]}`);
+        }
+        docs.push({ entry: e, from: `${ns}:${id}`, len: tokens.length, tf, bigrams });
       }
     }
   }
-  hits.sort((a, b) => b.relevance - a.relevance || b.ts - a.ts);
-  const out = { mode: "keyword", results: hits.slice(0, limit) };
+
+  const N = docs.length;
+  if (!N) {
+    const out = { mode: "keyword", results: [] };
+    if (read_warnings.length) out.read_warnings = read_warnings;
+    return out;
+  }
+
+  const avgdl = docs.reduce((a, d) => a + d.len, 0) / N;
+  const df = new Map();
+  for (const qt of new Set(qTokens)) {
+    let c = 0;
+    for (const d of docs) if (d.tf.has(qt)) c++;
+    df.set(qt, c);
+  }
+
+  const k1 = 1.5;
+  const b = 0.75;
+  const hits = [];
+  let maxScore = 0;
+
+  for (const d of docs) {
+    let score = 0;
+    for (const qt of qTokens) {
+      const f = d.tf.get(qt) || 0;
+      if (!f) continue;
+      const nq = df.get(qt) || 0;
+      const idf = Math.log(1 + (N - nq + 0.5) / (nq + 0.5));
+      score += idf * ((f * (k1 + 1)) / (f + k1 * (1 - b + b * (d.len / avgdl))));
+    }
+    if (score > 0) {
+      for (const bg of qBigrams) if (d.bigrams.has(bg)) score += 0.75;
+      if (score > maxScore) maxScore = score;
+      hits.push({ relevance: score, from: d.from, ts: d.entry.ts, kind: d.entry.kind, summary: d.entry.summary, trail: d.entry.trail });
+    }
+  }
+
+  hits.sort((a, b2) => b2.relevance - a.relevance || b2.ts - a.ts);
+  const sliced = hits.slice(0, limit).map((h) => ({
+    ...h,
+    relevance: maxScore > 0 ? Math.round((h.relevance / maxScore) * 1000) / 1000 : h.relevance,
+  }));
+  const out = { mode: "keyword", results: sliced };
   if (read_warnings.length) out.read_warnings = read_warnings;
   return out;
 }

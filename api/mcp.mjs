@@ -12,7 +12,7 @@ import { readWorkspace } from '../src/http/workspaces.mjs';
 // auto Recap / persona switch) survive across stateless invocations.
 
 import { randomUUID, createHash } from "node:crypto";
-import { createLogmem, compatFromEnv, mirrorConfigFromEnv, toResult, toolError, SERVER_INFO, INSTRUCTIONS } from "../src/server.mjs";
+import { createLogmem, compatFromEnv, mirrorConfigFromEnv, verifyUrlFromEnv, toResult, toolError, SERVER_INFO, INSTRUCTIONS } from "../src/server.mjs";
 
 /** A failure building the server instance (backend, config) is never shown to the client verbatim. */
 const markUnexpected = (e) => {
@@ -26,7 +26,7 @@ const markUnexpected = (e) => {
 };
 import { fromDescriptor } from "../src/lib/backend.mjs";
 import { resolveAuth, decodeConfig, wwwAuthenticate, bearerOf } from "../src/http/auth.mjs";
-import { sendServerError } from "../src/http/log.mjs";
+import { sendServerError, logRequest } from "../src/http/log.mjs";
 import { touchManagedAppCall } from "./oauth/_lib/storage.mjs";
 import { createJail } from "../src/http/jail.mjs";
 import { createLimits } from "../src/http/limits.mjs";
@@ -114,6 +114,7 @@ export function buildInstance({ redis, kind, auth, sessionId, env = process.env 
     lockedAgent: auth.agent || null,
     mirror: mirrorConfigFromEnv(env),
     pureReads: true,
+    verifyUrl: verifyUrlFromEnv(env),
   });
 }
 
@@ -131,6 +132,23 @@ export function insufficientScope(auth, msg, toolDefs) {
   // Draft scope always includes read tools so an agent can gather context.
   if (auth.scopes.includes(SCOPE_DRAFT)) return !(readOk || draftOk);
   return !readOk;
+}
+
+/** 403 for a read-only credential calling a write tool. Returns true when the response was sent. */
+export function rejectInsufficientScope(res, req, auth, msg, toolDefs) {
+  if (!insufficientScope(auth, msg, toolDefs)) return false;
+  const viewerReadOnly = auth.readOnly === true;
+  if (viewerReadOnly) logRequest({ route: "/api/mcp", ok: false, status: 403, reason: "viewer_read_only" });
+  res.setHeader("WWW-Authenticate", wwwAuthenticate(req, { error: "insufficient_scope", scope: ALL_SCOPES }));
+  const hint = auth.source === "agent-key"
+    ? (Array.isArray(auth.scopes) && auth.scopes.includes("logmem:draft")
+      ? "This key can only draft. Mint a full-scope key to write to the live queue."
+      : "This key is read-only. Mint a full-scope key to write.")
+    : viewerReadOnly
+      ? "This connection is read-only. Ask a workspace owner for editor access to write."
+      : "This connection can only read. Reconnect and allow logmem:write to write.";
+  res.status(403).json({ error: "insufficient_scope", hint, ...(viewerReadOnly ? { reason: "viewer_read_only" } : {}) });
+  return true;
 }
 
 export async function dispatch(msg, { lmFactory, toolDefs }) {
@@ -197,7 +215,7 @@ export default async function handler(req, res) {
       const rateOk = await applyRateLimit(req, res, { routeClass: ROUTE_CLASSES.MCP, auth: null });
       if (!rateOk) return;
       res.setHeader("WWW-Authenticate", wwwAuthenticate(req, { error: auth.error }));
-      return res.status(401).json({ error: "authentication required", hint: "OAuth 2.1 + PKCE via /.well-known/oauth-authorization-server." });
+      return res.status(401).json({ error: "authentication required", hint: auth.hint || "OAuth 2.1 + PKCE via /.well-known/oauth-authorization-server.", ...(auth.reason ? { reason: auth.reason } : {}) });
     }
     const rateOk = await applyRateLimit(req, res, { redis: b.redis, routeClass: ROUTE_CLASSES.MCP, auth });
     if (!rateOk) return;
@@ -207,15 +225,7 @@ export default async function handler(req, res) {
     }
     // A read-only grant (logmem:read) may call read tools only. 403 lets the
     // client ask the person for logmem:write (MCP step-up authorization).
-    if (insufficientScope(auth, msg, toolDefs())) {
-      res.setHeader("WWW-Authenticate", wwwAuthenticate(req, { error: "insufficient_scope", scope: ALL_SCOPES }));
-      const hint = auth.source === "agent-key"
-        ? (Array.isArray(auth.scopes) && auth.scopes.includes("logmem:draft")
-          ? "This key can only draft. Mint a full-scope key to write to the live queue."
-          : "This key is read-only. Mint a full-scope key to write.")
-        : "This connection can only read. Reconnect and allow logmem:write to write.";
-      return res.status(403).json({ error: "insufficient_scope", hint });
-    }
+    if (rejectInsufficientScope(res, req, auth, msg, toolDefs())) return;
 
     const headers = { "X-LogMem-Cred-Source": auth.source, "X-LogMem-Space": auth.space };
     let sessionId = req.headers["mcp-session-id"];
@@ -245,7 +255,9 @@ export default async function handler(req, res) {
 }
 
 async function workspaceRunner(redis, auth) {
-  const context = await resolveViewer({headers:{}}, {workspaceId:auth.workspaceId,spaceId:auth.spaceId,action:'manage-connections'}, {redis, session:async()=>({status:'signed-in',userId:auth.issuedBy})});
+  // OAuth grants follow connect-agent. An lmw_ key carries connectionId and stays on manage-connections.
+  const action = auth.connectionId ? 'manage-connections' : 'connect-agent';
+  const context = await resolveViewer({headers:{}}, {workspaceId:auth.workspaceId,spaceId:auth.spaceId,action}, {redis, session:async()=>({status:'signed-in',userId:auth.issuedBy})});
   return async (...cmd) => {
     if(auth.connectionId) {
       const {w}=await readWorkspace(redis,auth.workspaceId),c=w.connections?.[auth.connectionId];

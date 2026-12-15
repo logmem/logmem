@@ -25,3 +25,7 @@
 :root[data-app-theme] .lm-btn--primary:hover{background:var(--cockpit-action-hover)}
 :root[data-app-theme] .lm-btn--secondary{border-color:var(--border)}
 :root[data-app-theme] .lm-btn{font-size:13px}
+:root[data-app-theme] .logo-l,:root[data-theme="light"] .logo-l{display:block!important}
+:root[data-app-theme] .logo-d,:root[data-theme="light"] .logo-d{display:none!important}
+:root[data-app-theme="midnight"] .logo-l,:root[data-theme="dark"] .logo-l,:root[data-theme="midnight"] .logo-l{display:none!important}
+:root[data-app-theme="midnight"] .logo-d,:root[data-theme="dark"] .logo-d,:root[data-theme="midnight"] .logo-d{display:block!important}

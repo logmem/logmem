@@ -18,10 +18,11 @@ export function spaceRows(spaceRecords, workspaceId, members = null) {
 }
 
 export function spaceAccessSummary(member, totalSpaces) {
+  if (member?.allSpaces === true) return 'Entire workspace';
   const n = Object.keys(member?.spaces || {}).length;
   if (!totalSpaces) return 'No spaces yet';
   if (n === 0) return 'No spaces';
-  return n === totalSpaces ? 'All spaces' : `${n} of ${totalSpaces} spaces`;
+  return n === totalSpaces ? `All ${n} current spaces` : `${n} of ${totalSpaces} spaces`;
 }
 
 export function memberRows(members, { userId, owner, totalSpaces }) {
@@ -38,7 +39,7 @@ export function memberRows(members, { userId, owner, totalSpaces }) {
 }
 
 export function inviteRows(invitations) {
-  return arr(invitations).map((i) => ({ id: str(i.id), roleText: roleLabel(i.role) }));
+  return arr(invitations).map((i) => ({ id: str(i.id), roleText: roleLabel(i.role), scope: i.allSpaces === true ? 'Entire workspace' : `${Object.keys(i.spaces || {}).length || 1} space(s)` }));
 }
 
 /** Why Rename is off. The backend has no rename action yet (admin plan, phase 6). */

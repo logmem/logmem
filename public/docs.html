@@ -26,11 +26,16 @@
 <link rel="stylesheet" href="/site.css">
 <link rel="stylesheet" href="/docs.css">
 <script src="/docs.js" defer></script>
-<script src="/theme-boot.js"></script><link rel="stylesheet" href="/site-nav.css"><link rel="stylesheet" href="/setup-theme.css"><script type="module" src="/site-nav.js"></script></head>
-<body class="lm">
+<script src="/theme-boot.js"></script><link rel="stylesheet" href="/site-nav.css"><link rel="stylesheet" href="/setup-theme.css"><script type="module" src="/site-nav.js"></script>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"LogMem Docs — Architecture, Tools & Setup","description":"Technical documentation and multi-agent walkthrough for LogMem. Connect Claude Code, Codex, Muse, and Grok into one shared, append-only memory.","url":"https://logmem.si/docs","image":"https://logmem.si/og/logmem-launch-og.png","datePublished":"2026-11-01","dateModified":"2026-11-30","author":{"@type":"Organization","name":"LogMem","url":"https://logmem.si/"},"publisher":{"@id":"https://logmem.si/#organization"}}</script>
+<link rel="stylesheet" href="/page-template.css">
+<script src="/wake-glyph.js" defer></script>
+<script src="/meadow-footer.js" defer></script>
+</head>
+<body class="lm lm-themed"><canvas id="lm-wake-glyph" aria-hidden="true" style="position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:0;opacity:0.16"></canvas>
 <a class="skip" href="#docs-content">Skip to content</a>
 
-<header class="nav" data-site-nav data-current=""><a href="/" class="wordmark" aria-label="LogMem home"><img class="brand-lockup logo-l" src="/ds/logos/logmem-lockup.svg" alt="LogMem" width="145" height="32"><img class="brand-lockup logo-d" src="/ds/logos/logmem-lockup-reversed.svg" alt="" width="145" height="32"></a><nav aria-label="Main"><a href="/#network">How it works</a><a href="/#privacy">Your control</a><a href="/how-to">How to use</a><a href="/agents">Agent setup</a><a href="/skills">Skills</a><a href="/pricing">Pricing</a><a href="/app">Sign in</a></nav><a class="lm-btn lm-btn--primary dark small" href="/onboarding">Open your workspace <span aria-hidden="true">↗</span></a></header>
+<header class="nav" data-site-nav data-current=""><a href="/" class="wordmark" aria-label="LogMem home"><img class="brand-lockup logo-l" src="/ds/logos/logmem-lockup.svg" alt="LogMem" width="145" height="32"><img class="brand-lockup logo-d" src="/ds/logos/logmem-lockup-reversed.svg" alt="" width="145" height="32"></a><nav aria-label="Main"><a href="/#network">How it works</a><a href="/#privacy">Your control</a><a href="/agents">Agent setup</a><a href="/pricing">Pricing</a><a href="/app">Sign in</a></nav><a class="lm-btn lm-btn--primary dark small" href="/#early-access">Get early access</a><a class="lm-btn lm-btn--secondary dark small" href="/start">Self-host free</a></header>
 <div class="docs-shell">
   <!-- Left Navigation Rail -->
   <aside class="docs-rail">
@@ -67,7 +72,7 @@
         <a href="#tools-decisions" class="docs-nav-link">Human Decisions <span class="docs-nav-badge">2</span></a>
         <a href="#tools-handoff" class="docs-nav-link">Handoffs & Huddles <span class="docs-nav-badge">2</span></a>
         <a href="#tools-sync" class="docs-nav-link">Daily Sync & Slots <span class="docs-nav-badge">2</span></a>
-        <a href="#tools-readers" class="docs-nav-link">Pure Readers <span class="docs-nav-badge">10</span></a>
+        <a href="#tools-readers" class="docs-nav-link">Pure Readers <span class="docs-nav-badge">9</span></a>
       </div>
 
       <div class="docs-nav-group">
@@ -83,7 +88,7 @@
     <header class="docs-header">
       <span class="lm-eyebrow">Protocol & Implementation Manual</span>
       <h1 class="lm-display look-title" style="font-size: 38px; margin: 8px 0 12px;">Shared Memory for AI Fleets</h1>
-      <p class="docs-prose lm-muted">A technical guide to coordinating multiple autonomous AI agents (Claude Code, OpenAI Codex, Muse, Grok) with append-only attribution, formal handoff contracts, and human-in-the-loop safety gates.</p>
+      <p class="docs-prose lm-muted">Coordinate multiple AI agents (Claude Code, OpenAI Codex, Muse, Grok) in one workspace. Use append-only attribution, formal handoff contracts, and human-in-the-loop safety gates.</p>
     </header>
 
     <!-- 1. Architecture -->
@@ -107,7 +112,7 @@
     <!-- 2. Technical Walkthrough: 4 Personas -->
     <section id="walkthrough" class="docs-section">
       <h2 class="lm-title-1">Technical Walkthrough: The 4-Agent Fleet</h2>
-      <p class="docs-prose">In this tutorial, we connect four distinct agents with specialized roles into a single shared space (<code>fleet</code>) and execute an end-to-end coordinated workflow:</p>
+      <p class="docs-prose">In this tutorial, we connect four specialized agents into one shared space (<code>fleet</code>). Together they execute an end-to-end coordinated workflow:</p>
 
       <div class="lm-table-wrap lm-panel" style="margin-bottom: 24px;">
         <table class="lm-table" style="width: 100%;">
@@ -171,7 +176,7 @@
   -e LOGMEM_AGENT=claude-code \
   -e LOGMEM_REST_URL=https://your-logmem-host \
   -e LOGMEM_REST_TOKEN=&lt;your-token&gt; \
-  -- npx -y github:logmem/logmem</pre>
+  -- npx -y @logmem/mcp</pre>
           </div>
 
           <div id="cfg-codex" class="persona-panel">
@@ -181,7 +186,7 @@
             </div>
             <pre class="code-block" id="code-cfg-codex">[mcp_servers.logmem]
 command = "npx"
-args = ["-y", "github:logmem/logmem"]
+args = ["-y", "@logmem/mcp"]
 env = { LOGMEM_SPACE = "fleet", LOGMEM_AGENT = "codex",
         LOGMEM_REST_URL = "https://your-logmem-host",
         LOGMEM_REST_TOKEN = "&lt;your-token&gt;" }</pre>
@@ -536,7 +541,7 @@ LOGMEM_REST_TOKEN=&lt;your-token&gt;</pre>
 
       <!-- Coordination Sync -->
       <div id="tools-sync" class="docs-section">
-        <h3 class="lm-title-2">Daily Coordination & Sync (2 tools)</h3>
+        <h3 class="lm-title-2">Daily Coordination &amp; Sync (1 tool)</h3>
 
         <div class="tool-card" data-tool="logmem_sync" data-category="sync">
           <div class="tool-header">
@@ -553,7 +558,7 @@ LOGMEM_REST_TOKEN=&lt;your-token&gt;</pre>
       <!-- Pure Readers -->
       <div id="tools-readers" class="docs-section">
         <h3 class="lm-title-2">Pure Readers (9 tools)</h3>
-        <p class="docs-prose">These tools never mutate state, start shifts, or write Redis records: <code>logmem_brief</code>, <code>logmem_view</code>, <code>logmem_roster</code>, <code>logmem_feed</code>, <code>logmem_follow</code>, <code>logmem_jobs</code>, <code>logmem_recall</code>, <code>logmem_spaces</code>, <code>logmem_connection</code>.</p>
+        <p class="docs-prose">Read-only tools never mutate state, start shifts, or write Redis records. Available read tools include <code>logmem_brief</code>, <code>logmem_view</code>, <code>logmem_roster</code>, <code>logmem_feed</code>, <code>logmem_follow</code>, <code>logmem_jobs</code>, <code>logmem_recall</code>, <code>logmem_spaces</code>, and <code>logmem_connection</code>.</p>
       </div>
     </section>
 
@@ -568,7 +573,7 @@ docker run -d --name logmem-redis -p 6379:6379 redis:7-alpine
 # Start LogMem pointing at your instance:
 LOGMEM_SPACE=my-team \
 LOGMEM_REDIS_URI=redis://localhost:6379 \
-npx -y github:logmem/logmem</pre>
+npx -y @logmem/mcp</pre>
       </div>
     </section>
 
@@ -584,8 +589,12 @@ npm test
 npm run conformance</pre>
       </div>
     </section>
+    <section class="docs-section">
+      <h2 class="lm-title-1">Next steps</h2>
+      <p class="docs-prose">Ready to connect your fleet? <a href="/app">Sign in</a>, <a href="/connect">copy your setup prompt</a>, or <a href="/pricing">compare hosted plans</a>.</p>
+    </section>
   </main>
 </div>
 
-</body>
+<footer id="lm-meadow-footer" class="mrf-root"></footer></body>
 </html>

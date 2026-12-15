@@ -4,19 +4,23 @@ import { html, nothing, svg } from '/vendor/lit-html-3.2.1/lit-html.js';
 import { live as liveDir } from '/vendor/lit-html-3.2.1/directives/live.js';
 import { repeat } from '/vendor/lit-html-3.2.1/directives/repeat.js';
 import { getJSON, live, state, num, ago, hhmm, agentName, filt, saveFilt, uniq, isLate } from './core.js';
+import { idChip, textWithIds } from './ui.js';
+import { filterActivity, dayGroups, KIND_GROUPS, placeLink, relTime, fullTime, clock24 } from './brief-model.js';
 import { icon, agent, seenTag, fresh, stage, decision, entries, emptyState, panel, kv, table, head, btn, laneBadge, waitsTag, dueTag } from './ui.js';
-import { jobCard, planCard, agentChip, boardCard, planRow, agentCard, laneCard, jobLink, askCard, copy } from './cards.js';
+import { jobCard, planCard, agentChip, boardCard, planRow, agentCard, jobLink, askCard, copy } from './cards.js';
 import { invite } from './actions.js';
-import {launchpad} from './launchpad.js';
+import {launchpad,setupStrip} from './launchpad.js';
 import {groupControl,logList,inspector,recallCard,recallExplainer} from './log-components.js';
-import {groupByMode,logRows,entryKey,matchTerms} from './log-model.js';
+import {groupByMode,logRows,entryKey,matchTerms,appendOlder,olderCursor} from './log-model.js';
 import {earliestPass} from './canvas-detail-model.js';
 import {moreGroups} from './nav-model.js';
 import {viewOnlyNote,riskNote,inviteAllConfirm,inviteAllLabel,SETTINGS_NOTE,AUDIT_NOTE,INVITE_RISK} from './admin-notes.js';
 import {healthQueueItems,auditDays,overdueRequest,unindexedRequest} from './health-model.js';
 import {healthRequestRow,auditBreakdownCard} from './health-components.js';
 import {observeTelemetry} from './telemetry-state.js';
-import {bentoTaskCard,planProgressTile,terminalActionBanner,waitingTeamCard} from './today-components.js';
+import {bentoTaskCard,waitingTeamCard} from './today-components.js';
+import {pageHeader,promiseStrip,statTiles,agentsList,handoffCard,recentFeed} from './brief-view.js';
+import {handoffInFlight} from './brief-model.js';
 import {workspaceAssistant} from './shell.js';
 import { renderView } from './shell.js';
 import { load } from './data.js';
@@ -29,10 +33,18 @@ import { agentProfile } from './profile-components.js';
 import { blockerKind } from './flow-model.js';
 
 import {agentDispatchButton,clusterBlockerGroup} from './dispatch-components.js';
+import {exportTabPanel,importTabPanel,importBannerStrip,rbacCheatsheetDetails} from './portability-view.js';
+import { agentDispatchPrompt } from './dispatch-model.js';
+import { initials } from './dashboard-model.js';
+import { agentIcon, savedAgentIcon } from './agent-icons.js';
+import { activityTimelineGroup, agentRosterCards, agentsRosterTable, shiftTimelineSection } from './ui-21st.js';
+import { workspacePulseDeck, workVelocityStrip, healthAuditChart } from './analytics-cards.js';
 import {seedCard} from './seed-components.js';
 import {blockerClusters} from './flow-model.js';
 import {ticketPrompt,jobDispatchPrompt,isStaleTicket} from './dispatch-model.js';
 import {queuePage} from './interactions.js';
+import {plansPage,setPlansOk} from './plans-view.js';
+import {STAGE_LABEL} from './labels.js';
 export const pages = {};
 pages.queue=queuePage;
 pages.discussion=async id=>{const existing=drawerState();if(existing?.kind==='discussion'&&existing.id===id)return;renderView('discussion',['Work','Discussion'],html`<p>Record comments and actions.</p><a href="#/work">Back to work</a>`);return openDrawer('discussion',id);};
@@ -42,112 +54,53 @@ const ok = (d) => okHook(d);
 const col = (cls, title, n, body) => html`<section class=${cls}><h2 class="lmx-colhead">${title}${n != null ? html` <b>${n}</b>` : nothing}</h2><div class="lmx-stack">${body}</div></section>`;
 const keyed = (list, key, tpl) => repeat(list, key, tpl);
 
-// ─── Today: decisions, waits, source updates, and compact priorities ───
+// ─── Brief: what needs you, the numbers, who is working, and what just happened ───
+// No hero. One header, the promise strip, an optional status strip (shell), four linked tiles, then work.
 pages.home = async () => {
+  // The Inbox tile reads the first queue page. A cold load learns the space from home first.
+  const readQueue = () => getJSON('/api/interactions?' + new URLSearchParams({ space: state.space || '', queue: '1' })).catch(() => null);
+  const early = state.space ? readQueue() : null;
   const d = await load('home');
   if (!ok(d)) return;
+  const queue = await (early || readQueue());
   live.needs = d.needs_count; live.home = d;
   observeTelemetry(state.space,{decisions:{value:Array.isArray(d.needs_items)?d.needs_items.filter(i=>i.type==='decision').length:null}});
   const b = briefFor(d), needs = d.needs_items || [];
-  const waits = d.blocked.filter(j => !['task', 'decision'].includes(j.blocked_on?.type));
-  const heading = b.decisions ? `${b.decisions === 1 ? 'One decision needs' : b.decisions + ' decisions need'} you.` : 'Your work,', sub = b.decisions ? 'Everything else is in view.' : 'in view.';
-  if(state.customer&&b.total===0&&!d.agents.length)return renderView('home',['Today'],html`<h1>Your space is ready.</h1>${launchpad({data:d,space:state.space,refresh:()=>pages.home()})}${seedCard({project:state.spaceRecords.find(s=>s.id===state.spaceId)?.name||state.space})}`);
+  const spaceLabel = state.customer ? state.spaceRecords.find(s=>s.id===state.spaceId)?.name || state.space : state.space;
+  // A workspace with no work at all shows the full setup; otherwise setup is one compact strip below the numbers.
+  if(state.customer&&b.total===0&&!d.agents.length)return renderView('home',['Brief'],html`${pageHeader('Space ' + spaceLabel, 'Brief')}<h2 class="lmx-section-title">Your space is ready.</h2>${launchpad({data:d,space:state.space,refresh:()=>pages.home()})}${seedCard({project:state.spaceRecords.find(s=>s.id===state.spaceId)?.name||state.space})}`);
+  const q = queue && queue.__status === 200 && Array.isArray(queue.items) ? queue : null;
   const review = i => i.type==='task' ? openDrawer('needs','tasks') : i.job ? openDrawer('job',i.job) : openDrawer('needs','all');
   const attention = i => bentoTaskCard({item:i,space:state.space,review:()=>review(i)});
-  const counts = attentionCounts(needs), pf = filt('home:'+state.space);
-  const draw = () => {
-  const shown = filterAttention(needs, pf.attn || 'all');
-  const plans = splitPlans(d.plans || []);
-  const setAttn = kind => () => { pf.attn = kind; saveFilt(); draw(); document.getElementById('today-board')?.scrollIntoView({ block: 'nearest' }); };
-  const pills = [['all', 'All'], ['decision', 'Decisions'], ['task', 'Tasks'], ['review', 'Reviews']];
-  renderView('home', ['Today'], html`
-    <div class="lmx-today-heading lmx-hero"><div><span class="lm-eyebrow">Your workspace · ${state.customer?state.spaceRecords.find(s=>s.id===state.spaceId)?.name:state.space}</span><h1>${heading}<span>${sub}</span></h1><p>Decide what needs you. Keep the next step in view.</p>
-      <div class="lmx-hero-note"><img src="/ds/logos/logmem-symbol.svg" alt="" width="34" height="24"><p>Counts describe the records loaded in this view. Open Inbox for unanswered coordination.</p></div></div>
-      <a class="lm-btn lm-btn--secondary" href="#/queue">Open Inbox</a></div>
-    ${launchpad({data:d,space:state.space,refresh:()=>pages.home()})}
-    <div class="lmx-triage-strip" role="group" aria-label="Workspace status filters">${[['decision',b.decisions,'Decisions'],['task',b.tasks,'Tasks'],['waiting',b.blocked,'Waiting'],['done',b.done,'Done']].map(([kind,value,label])=>html`<button type="button" aria-pressed=${String(pf.attn===kind)} @click=${setAttn(pf.attn===kind?'all':kind)}><strong>${value??'Unknown'}</strong><span>${label}${Number.isFinite(b.total)&&b.total>0&&Number.isFinite(value)?html`<small class="lmx-tile-sub">of ${b.total} items</small>`:nothing}</span></button>`)}<span class="lmx-meta">Loaded workspace records · ${d.generated_at?ago(d.generated_at):'this read'}</span></div>
-    ${terminalActionBanner({item:needs.find(i=>i.type==='decision'),space:state.space,review:()=>review(needs.find(i=>i.type==='decision'))})}
-    <details class="lmx-coverage"><summary>What this view covers</summary><p>This summary reads a bounded set of records. Open Inbox for unanswered coordination and Health for receipt coverage. Counts describe this view only.</p>
-      ${(d.coverage?.notes || []).map(n => html`<p>${n}</p>`)}${(d.coverage?.errors || []).map(e => html`<p role="alert">${e.source}: ${e.message}</p>`)}</details>
-    <div class="lmx-today-grid"><div class="lmx-stack">
-      <section id="today-board">${pf.attn==='waiting'?html`<h2 class="lmx-section-title">Waiting work <span>${d.blocked.length}</span></h2><div class="lmx-stack">${d.blocked.length?d.blocked.map(j=>jobCard(j,{route:'home'})):emptyState('No waiting work was returned.','This view covers loaded records only.')}</div>`:pf.attn==='done'?html`<h2 class="lmx-section-title">Completion by plan</h2><p class="lmx-meta">${b.done} of ${b.total} loaded work items are done. Open a plan for its completed work.</p><div class="lmx-stack">${(d.plans||[]).filter(p=>Number(p.done)>0).map(planProgressTile)}</div>`:html`<div class="lmx-board-head"><h2 class="lmx-section-title">Needs your attention <span>${needs.length}</span></h2><div class="lmx-filter" role="group" aria-label="Filter by type">${pills.map(([k, l]) => html`<button type="button" class="lmx-typepill" data-kind=${k} aria-pressed=${String((pf.attn || 'all') === k)} @click=${setAttn(k)}>${l} (${counts[k]})</button>`)}</div></div><div class="lmx-attention-grid">${shown.length ? keyed(shown, i => state.space + ':' + i.type + ':' + i.trail, attention) : needs.length ? emptyState('Nothing of this type.', 'Pick All to see every request.') : emptyState('No personal requests were returned.', 'The coordination backlog may contain other unanswered requests. See coverage above.') }</div>`}</section>
-      ${!pf.attn||pf.attn==='all'?html`<section id="today-waiting"><h2 class="lmx-section-title">Waiting on your team <span>${waits.length}</span></h2><div class="lmx-waiting-list">${waits.length ? keyed(waits, j => j.id, waitingTeamCard) : emptyState('No other blocked jobs were returned.', 'This is not a complete handoff backlog.')}</div></section>`:nothing}
-      <section id="today-updates"><h2 class="lmx-section-title">Recent job updates</h2><div class="lmx-card lmx-update-list">${groupUpdates(d.recent || []).groups.slice(0,6).map(g => g.entries[0]).map(e => html`<div class="lmx-update"><div class="lmx-update-source"><span class="lmx-update-agent">${agentName(e.by)}</span><time class="lmx-meta">${hhmm(e.ts)}</time><span class="lmx-chip">${e.kind}</span></div><p>${e.summary}</p><a href=${'#/job/' + encodeURIComponent(e.where.replace(/^job:/,''))}>Open work →</a></div>`)}${!d.recent?.length ? html`<p class="lmx-meta">No recent job updates were returned. See coverage above.</p>` : nothing}</div><a href="#/activity" class="lmx-text-link">View Activity →</a></section>
-    </div><details class="lmx-operations" ?open=${pf.operations!==false} @toggle=${e=>{pf.operations=e.currentTarget.open;saveFilt();}}><summary><strong>Operations</strong><span>Plans, team and workspace guidance</span></summary><div class="lmx-operations-body"><section><h2 class="lmx-section-title">Current priorities</h2><div class="lmx-stack">${keyed(plans.active, p => p.id, p => planProgressTile(p))}</div>${plans.empty.length ? html`<details class="lmx-parked-plans"><summary>Show ${plans.empty.length} parked ${plans.empty.length === 1 ? 'plan' : 'plans'}</summary><div class="lmx-stack">${keyed(plans.empty, p => p.id, p => planProgressTile(p))}</div></details>` : nothing}<a href="#/work" class="lmx-text-link">Open all work →</a></section>
-      <p class="lmx-meta">${d.agents.length} agents have records. Reporting activity does not prove a running process. <a href="#/agents">Review team →</a></p><details class="lmx-operations-assistant"><summary>Workspace guidance</summary>${workspaceAssistant('home')}</details></div></details></div>`);
-  };
-  draw();
+  const waits = d.blocked.filter(j => !['task', 'decision'].includes(j.blocked_on?.type));
+  const errors = d.coverage?.errors || [];
+  renderView('home', ['Brief'], html`
+    ${pageHeader('Space ' + spaceLabel, 'Brief')}
+    ${importBannerStrip({ space: state.space, receipt: d.import_receipt, accessHref: '#/access', onDismiss: () => pages.home() })}
+    ${promiseStrip({ needs, review })}
+    ${statTiles({ needs, queue: q, agents: d.agents, plans: d.plans }, () => openDrawer('needs', 'all'))}
+    ${setupStrip({data:d,space:state.space,refresh:()=>pages.home()})}
+    ${workspacePulseDeck({ jobs: d.blocked || [], recent: d.recent || [], agents: d.agents || [], plans: d.plans || [], space: state.space, redraw: () => pages.home() })}
+    <div class="lmx-brief-grid">
+      ${agentsList(d.agents || [])}
+      <div class="lmx-stack">${handoffCard(q ? handoffInFlight(q.items) : null)}${recentFeed(d.recent || [])}</div>
+    </div>
+    ${needs.length ? html`<section id="today-board"><h2 class="lmx-section-title">Needs your attention <span>${needs.length}</span></h2><div class="lmx-attention-grid">${keyed(needs, i => state.space + ':' + i.type + ':' + i.trail, attention)}</div></section>` : nothing}
+    ${waits.length ? html`<section id="today-waiting"><h2 class="lmx-section-title">Waiting on your team <span>${waits.length}</span></h2><div class="lmx-waiting-list">${keyed(waits, j => j.id, waitingTeamCard)}</div></section>` : nothing}
+    <details class="lmx-coverage lmx-coverage--quiet"><summary>About these numbers</summary><p>Counts come from the records loaded for this view${d.generated_at ? ', read ' + ago(d.generated_at) : ''}. The Inbox tile reads its first page.</p>${(d.coverage?.notes || []).map(n => html`<p>${n}</p>`)}${errors.map(e => html`<p role="alert">${e.source}: ${e.message}</p>`)}</details>`);
 };
 pages.overview = pages.home;
+pages.brief = pages.home;
+pages.needs = async () => { location.replace('#/home'); openDrawer('needs', 'all'); };
 pages.decisions = async () => { location.replace('#/home'); openDrawer('needs', 'decisions'); };
 pages.blockers = async () => { location.replace('#/home'); openDrawer('needs', 'tasks'); };
 
-// ─── Lanes: every plan as a lane, P0 first ──────────────────────────
-pages.lanes = async () => {
-  const d = await load('lanes');
-  if (!ok(d)) return;
-  const R = 'lanes';
-  const by = (st) => d.lanes.filter((l) => (l.lane ? l.lane.status : null) === st && l.id !== 'general');
-  const p0 = by('p0'), act = by('active'), park = by('parked'), none = d.lanes.filter((l) => !l.lane || !l.lane.status || l.id === 'general');
-  const sec = (title, n, body) => html`<section><h2 class="lmx-colhead">${title} <b>${n}</b></h2>${body}</section>`;
-  const grid = (ls) => html`<div class="lmx-grid">${keyed(ls, (l) => l.id, (l) => laneCard(l, false, R))}</div>`;
-  renderView(R, ['Lanes'], html`
-    ${p0.length ? laneCard(p0[0], true, R) : html`<div class="lm-alert lm-alert--warning">${icon('alert')}<div>No P0 lane is set. Pick one below with <b>Make P0</b>.</div></div>`}
-    ${sec('Active', act.length, act.length ? grid(act) : html`<p class="lmx-meta">No other active lanes.</p>`)}
-    ${sec('Parked', park.length, park.length ? grid(park) : html`<p class="lmx-meta">Nothing parked.</p>`)}
-    ${none.length ? sec('No lane set', none.length, grid(none)) : nothing}`);
-};
-
-// ─── Plans: one lane in detail ───────────────────────────────────────
-pages.plan = async (name) => {
-  const d = await load('plan', name ? { id: name } : {});
-  if (!ok(d)) return;
-  if (!d.plan) { renderView('plan', ['Lanes'], html`${emptyState('No plans yet.', 'Agents open jobs in a plan with logmem_assign and details.plan.')}${seedCard({project:state.customer?state.spaceRecords.find(s=>s.id===state.spaceId)?.name||state.space:state.space})}`); return; }
-  const items = (d.tracks || []).reduce((a, t) => a.concat(t.items || []), []);
-  const lateFn = (i) => isLate(i.due, i.stage);
-  const done = items.filter((i) => i.stage === 'done').length;
-  const late = items.filter(lateFn);
-  const blocked = items.filter((i) => i.stage === 'blocked').length;
-  const waiting = items.filter((i) => planMatch(i, 'waiting'));
-  const toward = (m) => items.filter((i) => i.milestone && (i.milestone === m.id || String(m.title).indexOf(i.milestone + ':') === 0));
-  const msName = (k) => { const m = (d.milestones || []).find((x) => x.id === k); return m ? m.title + (m.date ? ' · ' + m.date : '') : k; };
-  const tracks = mergeTracks(d.tracks || []), counts = planCounts(items, lateFn), pf = filt('plan:' + d.plan);
-  const draw = () => {
-    const mode = pf.mode || 'all', ms = (d.milestones || []).find((m) => m.id === pf.ms);
-    const inMs = ms ? new Set(toward(ms).map((i) => i.id)) : null;
-    const plain = mode === 'all' && !inMs;
-    const keep = (i) => planMatch(i, mode, lateFn) && (!inMs || inMs.has(i.id));
-    const setMode = (k) => () => { pf.mode = k; saveFilt(); draw(); };
-    const pickMs = (m) => () => { pf.ms = pf.ms === m.id ? '' : m.id; saveFilt(); draw(); };
-    const slide = (dir) => () => { const el = document.getElementById('plan-ms-track'); if (el) el.scrollBy({ left: dir * Math.max(240, el.clientWidth * 0.8), behavior: 'smooth' }); };
-    const fade = (e) => { const el = e.currentTarget; el.parentElement.toggleAttribute('data-end', el.scrollLeft + el.clientWidth >= el.scrollWidth - 4); };
-    const group = (list) => { const groups = {}; list.forEach((i) => { const k = i.milestone || 'No milestone'; (groups[k] = groups[k] || []).push(i); });
-      const keys = Object.keys(groups).sort((a, b) => (a === 'No milestone') - (b === 'No milestone') || a.localeCompare(b));
-      return keys.map((k) => html`<div class="lmx-pgroup"><div class="lmx-colhead" style="margin:10px 0 4px">${msName(k)}</div>${groups[k].map(planRow)}</div>`); };
-    const trackCard = (t) => {
-      const shown = t.items.filter(keep);
-      if (!shown.length) return nothing;
-      const doneRows = plain ? shown.filter((i) => i.stage === 'done') : [], liveRows = plain ? shown.filter((i) => i.stage !== 'done') : shown;
-      const head = html`<h3>${t.title}</h3><span class="lmx-meta">${t.done}/${t.items.length} · ${num(t.percent)}%</span>`;
-      if (plain && t.items.length && t.done === t.items.length) return html`<details class="lmx-card lmx-track lmx-track--done" data-key=${'track:' + t.title}><summary>${head}</summary>${group(doneRows)}</details>`;
-      return html`<section class="lmx-card lmx-track" data-key=${'track:' + t.title}><div class="lmx-planhead">${head}</div><div class="lmx-bar"><i style=${`width:${num(t.percent)}%`}></i></div>
-        ${group(liveRows)}${doneRows.length ? html`<details class="lmx-donejobs"><summary>+ ${doneRows.length} completed ${doneRows.length === 1 ? 'job' : 'jobs'} (Show ▾)</summary>${group(doneRows)}</details>` : nothing}</section>`;
-    };
-    renderView('plan', [html`<a href="#/lanes">Lanes</a>`, d.title || d.plan], html`
-    <div class="lmx-stagechips">${d.plans.map((p) => html`<a href=${'#/plan/' + encodeURIComponent(p)} role="tab" aria-selected=${p === d.plan}>${p}</a>`)}</div>
-    <section class="lmx-card"><div class="lmx-planhead"><h3 style="font-size:18px">${laneBadge(d.lane)}${d.title || d.plan}</h3><span class="lmx-planhead-r"><a class="lmx-chiplink" href=${'#/discussion/plan/' + encodeURIComponent(d.plan)}>Plan comments</a><span class="lmx-pct">${num(d.percent)}%</span></span></div>
-      <div class="lmx-bar"><i style=${`width:${num(d.percent)}%`}></i></div>
-      <div class="lmx-meta">${done} of ${items.length} done${blocked ? html` · <b style="color:var(--warning)">${blocked} blocked</b>` : nothing}${late.length ? html` · <b style="color:var(--danger)">${late.length} late</b>` : nothing}</div>
-      <div class="lmx-filter" role="group" aria-label="Filter jobs">${PLAN_MODES.map(([k, l]) => html`<button type="button" class="lmx-typepill" data-kind=${k} aria-pressed=${String(mode === k)} @click=${setMode(k)}>${l} (${counts[k]})</button>`)}</div></section>
-    ${d.milestones.length ? html`<section aria-label="Milestones"><div class="lmx-ms-head"><h2 class="lmx-section-title">Milestones <span>${d.milestones.length}</span></h2><div class="lmx-ms-nav"><button type="button" aria-label="Scroll milestones left" @click=${slide(-1)}>‹</button><button type="button" aria-label="Scroll milestones right" @click=${slide(1)}>›</button></div></div>
-      <div class="lmx-ms-wrap" ?data-few=${d.milestones.length <= 4}><div class="lmx-rail-ms" id="plan-ms-track" @scroll=${fade}>${d.milestones.map((m) => { const mine = toward(m), md = mine.filter((i) => i.stage === 'done').length; return html`<button type="button" class="lmx-card lmx-ms" data-key=${'ms:' + m.id} ?data-done=${m.stage === 'done'} aria-pressed=${String(pf.ms === m.id)} title=${m.criteria || ''} @click=${pickMs(m)}><span class="lmx-ms-top"><span class="lmx-meta mono">${m.date || 'no date'}</span><strong class="lmx-ms-title">${m.title}</strong><span class="lmx-why lmx-ms-why">${m.criteria}</span></span><span class="lmx-meta">${stage(m.stage)}${mine.length ? ` · ${md}/${mine.length} jobs` : ''}</span></button>`; })}</div></div></section>` : nothing}
-    ${ms ? html`<p class="lmx-meta">Showing jobs toward ${ms.title}. <button type="button" class="ob-linkbtn lmx-clearms" @click=${pickMs(ms)}>Clear milestone filter</button></p>` : nothing}
-    ${plain && late.length ? html`<section class="lmx-card lmx-hot" data-tone="late"><h3>Late <span class="lmx-meta">${late.length}</span></h3>${late.map(planRow)}</section>` : nothing}
-    ${plain && waiting.length ? html`<section class="lmx-card lmx-hot"><h3>Waiting on a person <span class="lmx-meta">${waiting.length}</span></h3>${waiting.map(planRow)}</section>` : nothing}
-    <div class="lmx-stack">${tracks.map(trackCard)}</div>`);
-  };
-  draw();
-};
+// ─── Plans: every plan with its priority, progress and milestones (plans-view.js) ───
+// #/lanes and #/plan/<id> stay as aliases so old links and bookmarks keep working.
+setPlansOk((d) => ok(d));
+pages.plans = plansPage;
+pages.lanes = pages.plans;
+pages.plan = pages.plans;
 
 // ─── Filters (Jobs and Log) ──────────────────────────────────────────
 function selectBox(view, key, label, values, redraw) {
@@ -162,7 +115,7 @@ function searchBox(view, ph, redraw) {
 }
 
 // ─── Jobs: "Where is a given piece of work?" ────────────────────────
-const BOARD = [['open', 'Open'], ['active', 'Active'], ['blocked', 'Blocked'], ['done', 'Done, last 7 days']];
+const BOARD = [['open', STAGE_LABEL.open], ['active', STAGE_LABEL.active], ['blocked', STAGE_LABEL.blocked], ['done', STAGE_LABEL.done + ', last 7 days']];
 const BOARD_MAIN = BOARD.slice(0, 3);
 function drawJobs() {
   const R = workFilterKey(state.space);
@@ -199,8 +152,10 @@ function drawJobs() {
   const unknown = list.filter(j => !BOARD.some(b => b[0] === j.stage));
   const doneList = list.filter(j => j.stage === 'done');
   const map=blockerMap({jobs:base,space:state.space,sel:f.blocker||'',kind:f.bkind||'',setKind:k=>{f.bkind=k;f.blocker='';saveFilt();drawJobs();},pick:k=>{f.blocker=f.blocker===k?'':k;saveFilt();drawJobs();},copy});
-  renderView('work', ['Work'], html`${head('Work', 'Priorities, owners, and the next step.')}<div class="lmx-work-map-top" data-map-page="work">${map||emptyState('No blocker groups in loaded work.','The map shows recorded blockers. Clear blockers or add details to create groups.')}</div><div class="lmx-work-detail"><div class="lmx-work-toolbar"><div class="lmx-tabsbar" role="group" aria-label="Work layout"><button type="button" aria-pressed=${layout === 'list'} @click=${setLayout('list')}>List</button><button type="button" aria-pressed=${layout === 'board'} @click=${setLayout('board')}>Board</button></div><div class="lmx-work-links"><a href="#/lanes" class="lm-btn lm-btn--secondary">Plans and milestones</a><a href="#/queue" class="lm-btn lm-btn--secondary">Coordination queue</a></div></div>
-    <div class="lmx-filters">${selectBox(R, 'plan', 'Plan', uniq(all.map(j=>j.plan)), drawJobs)}${selectBox(R, 'track', 'Track', tracks, drawJobs)}${selectBox(R, 'owner', 'Owner', uniq(all.map(j=>agentName(j.owner))), drawJobs)}${searchBox(R, 'Title or last entry', drawJobs)}</div>
+  const hasWorkFilter = Boolean(f.plan || f.track || f.owner || f.q || f.blocker || f.bkind);
+  const clearWorkFilters = () => { f.plan = f.track = f.owner = f.q = f.blocker = f.bkind = ''; saveFilt(); drawJobs(); };
+  renderView('work', ['Work'], html`${head('Work', 'Priorities, owners, and the next step.')}<div class="lmx-work-map-top" data-map-page="work">${map||emptyState('No blocker groups in loaded work.','The map shows recorded blockers. Clear blockers or add details to create groups.')}</div><div class="lmx-work-detail">${workVelocityStrip({ list: base, counts })}<div class="lmx-work-toolbar"><div class="lmx-tabsbar" role="group" aria-label="Work layout"><button type="button" aria-pressed=${layout === 'list'} @click=${setLayout('list')}>List</button><button type="button" aria-pressed=${layout === 'board'} @click=${setLayout('board')}>Board</button><a href="#/plans" class="lmx-tabslink">Plans</a></div><div class="lmx-work-links"><a href="#/queue" class="lm-btn lm-btn--secondary" style="text-decoration:none">Inbox</a></div></div>
+    <div class="lm-ftbar lmx-filters" role="region" aria-label="Filter work">${selectBox(R, 'plan', 'Plan', uniq(all.map(j=>j.plan)), drawJobs)}${selectBox(R, 'track', 'Track', tracks, drawJobs)}${selectBox(R, 'owner', 'Owner', uniq(all.map(j=>agentName(j.owner))), drawJobs)}${searchBox(R, 'Title or last entry', drawJobs)}${hasWorkFilter ? html`<button type="button" class="lm-ftbar-clear" @click=${clearWorkFilters}>Clear</button>` : nothing}</div>
     ${layout === 'board' ? html`<div class="lmx-filter" role="group" aria-label="Filter the board">${BOARD_FILTERS.map(([k, l]) => html`<button type="button" class="lmx-typepill" aria-pressed=${String(bmode === k)} @click=${setBoardMode(k)}>${l} (${bcounts[k]})</button>`)}</div>` : nothing}
     ${layout === 'list' ? html`<div class="lmx-filter" role="group" aria-label="Filter by status">${WORK_MODES.map(([k, l]) => html`<button type="button" class="lmx-typepill" data-kind=${k} aria-pressed=${String(mode === k)} @click=${setMode(k)}>${l} (${counts[k]})</button>`)}${shared.size ? html`<button type="button" class="lmx-typepill lmx-typepill--toggle" aria-pressed=${String(f.group === 'blocker')} @click=${toggleGroup}>Group by blocker</button>` : nothing}</div>` : nothing}
     ${layout === 'list' ? html`<div class="lmx-work-list">${list.length ? (f.group === 'blocker' && shared.size ? grouped() : keyed(list, j=>j.id, row)) : emptyState('No work matches these filters.', 'Clear a filter or pick another status.')}</div>` : html`
@@ -208,10 +163,11 @@ function drawJobs() {
       <div class="lmx-board lmx-board--3">${BOARD_MAIN.map(b=>{ const mine=list.filter(j=>j.stage===b[0]); return html`<section class="lmx-boardcol" data-stage=${b[0]} ?data-pick=${pick===b[0]}><h2 class="lmx-colhead">${b[1]} <b>${mine.length}</b></h2><div class="lmx-stack">${keyed(mine,j=>j.id,j=>boardCard(j,'work',{space:state.space}))}${!mine.length ? html`<p class="lmx-meta">None.</p>` : nothing}</div></section>`; })}</div>
       <details class="lmx-donedrawer" ?open=${!!f.doneOpen} @toggle=${e=>{ if(e.target===e.currentTarget && f.doneOpen!==e.target.open){ f.doneOpen=e.target.open; saveFilt(); } }}><summary>Done, last 7 days <b>${doneList.length}</b></summary><div class="lmx-donegrid">${keyed(doneList,j=>j.id,j=>boardCard(j,'work',{space:state.space}))}${!doneList.length ? html`<p class="lmx-meta">None.</p>` : nothing}</div></details>
       ${unknown.length ? html`<section><h2 class="lmx-section-title">Unrecognized stages</h2>${unknown.map(row)}</section>` : nothing}`}
-    <p class="lmx-meta">${list.length} matching work items. Milestones are listed under Plans and milestones. Done work from the last seven days appears here.</p></div>`);
+    <p class="lmx-meta">${list.length} matching work items. Milestones are on the Plans tab. Done work from the last seven days appears here.</p></div>`);
 }
 pages.jobs = async () => { const d = await load('jobs'); if (!ok(d)) return false; live.jobs = d.jobs || []; drawJobs(); return true; };
-pages.work = pages.jobs;
+// #/work/list and #/work/board open Work in that layout (the Plans page links back this way).
+pages.work = async (layout) => { if (layout === 'list' || layout === 'board') { const f = filt(workFilterKey(state.space)); f.layout = layout; saveFilt(); history.replaceState(null, '', '#/work'); } return pages.jobs(); };
 // Signed out, the sign-in form shows and no panel opens over it.
 pages.job = async (id) => { if (!(await pages.jobs())) return; const ds = drawerState(); if (!ds || ds.id !== id) openDrawer('job', id); };
 
@@ -224,18 +180,63 @@ pages.agents = async () => {
   const [d, lg] = await Promise.all([load('agents'), load('log').catch(() => null)]);
   if (!ok(d)) return;
   const pulseEntries = lg && Array.isArray(lg.entries) ? lg.entries : [];
-  const liveN = (d.agents || []).filter((a) => a.seen?.state === 'active').length;
-  const pf = filt('agents:' + state.space), counts = agentCounts(d.agents), open = (pf.open = pf.open || {});
+  const allAgents = d.agents || [];
+  const liveN = allAgents.filter((a) => a.seen?.state === 'active').length;
+  const quietN = allAgents.filter((a) => a.seen?.state !== 'active').length;
+  const noNowN = allAgents.filter((a) => !a.now?.doing).length;
+  const pf = filt('agents:' + state.space), counts = agentCounts(allAgents);
+  if (pf.selected === undefined && allAgents[0]) pf.selected = allAgents[0].id;
   const draw = () => {
-    const mode = AGENT_MODES.some(([k]) => k === pf.mode) ? pf.mode : 'fleet';
-    const shown = d.agents.filter((a) => agentMatch(a, mode)), tucked = mode === 'fleet' ? d.agents.filter((a) => agentMatch(a, 'hidden')) : [];
-    const setMode = (k) => () => { pf.mode = k; saveFilt(); draw(); };
-    const card = (a) => agentCard(a, { open: !!open[a.id], space: state.space, toggle: () => { open[a.id] = !open[a.id]; saveFilt(); draw(); } });
-    renderView('agents', ['Agents'], html`${head('Team', 'Who is doing what, and whether they report.')}<div class="lmx-map-layout" data-map-page="agents"><div class="lmx-map-canvas">${fleetPulse({ entries: pulseEntries, agents: d.agents.map((a) => a.id), win: pf.win === 6 ? 6 : 24, sel: pf.lane || '', show: ['active', 'live', 'quiet', 'all'].includes(pf.show) ? pf.show : 'active', setShow: (k) => { pf.show = k; saveFilt(); draw(); }, setWin: (h) => { pf.win = h; saveFilt(); draw(); }, pick: (s) => { pf.lane = s; saveFilt(); draw(); } })}</div><div class="lmx-map-detail"><div class="lmx-filters"><span class="lmx-meta">${liveN} of ${d.agents.length} wrote in the last 15 minutes. This is reporting activity, not runtime presence.</span><span class="lm-spacer"></span><a href="#/slots" class="lm-btn lm-btn--secondary">Daily slots</a><a href="/keys" class="lm-btn lm-btn--secondary" style="text-decoration:none">Agent keys</a></div>
-    <div class="lmx-filter" role="group" aria-label="Filter the roster">${AGENT_MODES.map(([k, l]) => html`<button type="button" class="lmx-typepill" data-kind=${k} aria-pressed=${String(mode === k)} @click=${setMode(k)}>${l} (${counts[k]})</button>`)}</div>
-    <section class="lmx-capability-note" role="note"><div class="lmx-capability-line"><span class="lm-badge lm-badge--info">Not connected</span><strong>Run and schedule receipts</strong></div><details><summary>What this means</summary><p>Request a run and Pause future runs remain unavailable until this space has a verified runner and enforceable limits. Copy prompt puts a ready prompt on your clipboard. It does not start anything.</p></details></section>
-    <div class="lmx-agents-grid">${shown.length ? keyed(shown, (a) => a.id, card) : emptyState('No agents match.', 'Pick another filter.')}</div>
-    ${tucked.length ? html`<details class="lmx-tucked"><summary>Show ${tucked.length} inactive or retired ${tucked.length === 1 ? 'slot' : 'slots'} ▾</summary><div class="lmx-agents-grid">${keyed(tucked, (a) => a.id, card)}</div></details>` : nothing}</div></div>`);
+    const view = pf.view === 'table' ? 'table' : 'cards';
+    const mode = AGENT_MODES.some(([k]) => k === pf.mode) ? pf.mode : 'all';
+    const shown = allAgents.filter((a) => agentMatch(a, mode));
+    const avatarOf = (a) => (savedAgentIcon(state.space, a.id) || agentIcon(state.space, a.id))?.src || null;
+    const viewToggle = html`<div class="lm-ar-view" role="group" aria-label="Roster layout">
+      <button type="button" aria-pressed=${String(view === 'cards')} @click=${() => { pf.view = 'cards'; saveFilt(); draw(); }}>Roster</button>
+      <button type="button" aria-pressed=${String(view === 'table')} @click=${() => { pf.view = 'table'; saveFilt(); draw(); }}>Table</button>
+    </div>`;
+    renderView('agents', ['Agents'], html`
+      ${head('Agents', 'Reporting activity, current work, and last recaps across this space.')}
+      ${importBannerStrip({ space: state.space, receipt: d.import_receipt, accessHref: '#/access', onDismiss: draw })}
+      <div class="lmx-stack" style="gap:16px">
+        <div class="lmx-filters"><span class="lmx-meta">${liveN} of ${allAgents.length} wrote in the last 15 minutes. Reporting activity, not runtime reachability.</span><span class="lm-spacer"></span>${view === 'table' ? viewToggle : nothing}<a href="#/slots" class="lm-btn lm-btn--secondary" style="text-decoration:none">Daily slots</a><a href="#/access" class="lm-btn lm-btn--secondary" style="text-decoration:none">Agent access</a></div>
+        <section class="lm-kpi-strip" aria-label="Agent metrics">
+          <div class="lm-kpi-cell"><span class="lm-kpi-lbl">Total agents</span><span class="lm-kpi-val">${allAgents.length}</span><span class="lm-kpi-sub">in this space</span></div>
+          <div class="lm-kpi-cell"><span class="lm-kpi-lbl">Active now</span><span class="lm-kpi-val">${liveN}</span><span class="lm-kpi-sub">wrote in last 15 min</span></div>
+          <div class="lm-kpi-cell"><span class="lm-kpi-lbl">Quiet / offline</span><span class="lm-kpi-val">${quietN}</span><span class="lm-kpi-sub">no recent write</span></div>
+          <div class="lm-kpi-cell"><span class="lm-kpi-lbl">No Now set</span><span class="lm-kpi-val">${noNowN}</span><span class="lm-kpi-sub">missing current task</span></div>
+        </section>
+
+        ${view === 'cards' ? agentRosterCards({
+          agents: allAgents,
+          filter: pf.arFilter || 'all',
+          onFilter: (k) => { pf.arFilter = k; saveFilt(); draw(); },
+          query: pf.q || '',
+          onQuery: (v) => { pf.q = v; draw(); },
+          selected: pf.selected || null,
+          onSelect: (id) => { pf.selected = id; draw(); },
+          viewToggle,
+          space: state.space,
+          initialsOf: initials,
+          avatarOf,
+          renderAction: (a, sp) => agentDispatchButton(agentDispatchPrompt(a, sp)),
+        }) : agentsRosterTable({
+          agents: shown,
+          modes: AGENT_MODES,
+          mode,
+          counts,
+          query: pf.q || '',
+          onQuery: (v) => { pf.q = v; draw(); },
+          onMode: (k) => { pf.mode = k; saveFilt(); draw(); },
+          space: state.space,
+          initialsOf: initials,
+          avatarOf,
+          renderAction: (a, sp) => agentDispatchButton(agentDispatchPrompt(a, sp)),
+        })}
+
+        ${fleetPulse({ entries: pulseEntries, agents: allAgents.map((a) => a.id), win: pf.win === 6 ? 6 : 24, sel: pf.lane || '', show: ['active', 'live', 'quiet', 'all'].includes(pf.show) ? pf.show : 'active', setShow: (k) => { pf.show = k; saveFilt(); draw(); }, setWin: (h) => { pf.win = h; saveFilt(); draw(); }, pick: (s) => { pf.lane = s; saveFilt(); draw(); } })}
+      </div>
+    `);
   };
   draw();
 };
@@ -247,8 +248,17 @@ pages.agent = async (id) => {
   draw();
 };
 
-// ─── Log: "What exactly happened?" ──────────────────────────────────
-function drawLog() {
+// ─── Unified Activity / Log & Inspector / Recall ────────────────────
+// One consolidated workspace with three clear tabs while preserving #/activity, #/log, and #/recall deep-links.
+function activityTabs(active) {
+  return html`<nav class="lm-ctabs-list lm-act-tabs" aria-label="Activity views">
+    <a class="lm-ctabs-btn" href="#/activity" aria-current=${active === 'feed' ? 'page' : nothing} aria-selected=${String(active === 'feed')}>Feed</a>
+    <a class="lm-ctabs-btn" href="#/log" aria-current=${active === 'log' ? 'page' : nothing} aria-selected=${String(active === 'log')}>Log &amp; Inspector</a>
+    <a class="lm-ctabs-btn" href="#/recall" aria-current=${active === 'recall' ? 'page' : nothing} aria-selected=${String(active === 'recall')}>Recall</a>
+  </nav>`;
+}
+
+function drawLog(recallOnly = false) {
   const all = live.log || [], f = filt('log'), q = (f.q || '').toLowerCase(), rc = live.recall;
   const list = all.filter((e) => (f.allEvents || e.group !== 'system') && (!f.where || String(e.where || '').indexOf(f.where + ':') === 0 || e.where === f.where) && (!f.agent || agentName(e.by) === f.agent) && (!f.kind || e.group === f.kind) && (!q || String(e.summary || '').toLowerCase().includes(q)));
   const places = ['job', 'channel', 'agent'].concat(uniq(all.map((e) => (/^channel:/.test(e.where || '') ? e.where : null))));
@@ -256,93 +266,281 @@ function drawLog() {
   const grouped = groupUpdates(list);
   const mode = groupByMode(f.group), terms = rc ? matchTerms(rc.q) : [];
   const sel = (live.logSel && (all.find((e) => entryKey(e) === entryKey(live.logSel)) || live.logSel)) || null, selKey = sel ? entryKey(sel) : '';
-  const pick = (e) => { live.logSel = e; drawLog(); if (matchMedia('(max-width:639px)').matches) requestAnimationFrame(() => document.querySelector('.lmx-inspector')?.scrollIntoView({ block: 'start' })); };
+  const pick = (e) => { live.logSel = e; drawLog(false); if (matchMedia('(max-width:639px)').matches) requestAnimationFrame(() => document.querySelector('.lmx-inspector')?.scrollIntoView({ block: 'start' })); };
   const openOriginal = (r) => {
     live.logSel = all.find((e) => String(e.trail || '') === r.trail && Number(e.ts) === r.ts) || { ts: r.ts, kind: r.kind, summary: r.summary, trail: r.trail || undefined, where: r.from, by: r.by || undefined, group: all.find((e) => e.kind === r.kind)?.group };
     f.where = f.agent = f.kind = f.q = ''; f.allEvents = true; saveFilt(); live.recall = null;
-    if (location.hash !== '#/log') location.hash = '#/log'; else drawLog();
+    if (location.hash !== '#/log') location.hash = '#/log'; else drawLog(false);
   };
-  renderView('log', ['Activity'], html`${head('Activity', 'Recent source entries. This bounded window is not the full coordination backlog.')}<div class="lmx-tabsbar" role="group" aria-label="Activity detail"><button type="button" aria-pressed=${!f.allEvents} @click=${()=>{f.allEvents=false;saveFilt();drawLog();}}>Work updates</button><button type="button" aria-pressed=${!!f.allEvents} @click=${()=>{f.allEvents=true;saveFilt();drawLog();}}>All events</button></div>
-    <form class="lmx-filters" role="search" @submit=${(e) => { e.preventDefault(); location.hash = '#/recall/' + encodeURIComponent(e.target.q.value); }}>
-      <label class="lmx-f lmx-f-q"><span>Recall</span><input class="lm-input" name="q" .value=${liveDir(rq)} placeholder="what did we decide about…"></label><button class="lm-btn lm-btn--primary" style="align-self:flex-end">Recall</button></form>
-    <details class="lmx-filter-fold" ?open=${!matchMedia('(max-width:639px)').matches}><summary>Filters</summary><div class="lmx-filters">${selectBox('log', 'where', 'Where', places, drawLog)}${selectBox('log', 'agent', 'Who', uniq(all.map((e) => agentName(e.by))), drawLog)}${selectBox('log', 'kind', 'Kind', uniq(all.map((e) => e.group)), drawLog)}${searchBox('log', 'Words in the entry', drawLog)}</div></details>
-    ${rc ? html`<section class="lm-panel lmx-recall-panel" aria-label="Recall results"><div class="lm-panel-head"><h3 class="lm-title-3" style="margin:0;font-size:14px">Recall: “${rc.q}”</h3><span class="lm-spacer"></span><span class="lmx-meta">${(rc.results || []).length} ${(rc.results || []).length === 1 ? 'result' : 'results'}</span></div>${recallExplainer()}${(rc.results || []).length ? (rc.results || []).map((r) => recallCard(r, terms, openOriginal)) : html`<p class="lmx-meta" style="padding:12px 16px">No matches. Try fewer or different words.</p>`}</section>` : nothing}
-    <div class="lmx-groupbar"><span class="lmx-meta">Group by</span>${groupControl(mode, (k) => { f.group = k; saveFilt(); drawLog(); })}</div>
-    ${timeScrubber({ entries: all, t: f.scrubT ?? null, scrub: (t) => { f.scrubT = t; drawLog(); } })}
-    <div class="lmx-log-layout${sel ? ' has-sel' : ''}">${inspector({ sel, all, close: () => { live.logSel = null; drawLog(); } })}<section class="lm-panel lmx-log-list" style="padding:8px 16px 16px">${mode !== 'time' || f.allEvents ? (list.length ? logList(logRows(list, mode), selKey, pick) : emptyState('No entries match.', 'Clear a filter. This is a bounded read window.')) : html`${grouped.invalid.length ? html`<p role="alert">${grouped.invalid.length} updates have invalid or future timestamps. Inspect All events for their source records.</p>` : nothing}${grouped.groups.length ? grouped.groups.map(g=>html`<section class="lmx-activity-group"><h2 class="lmx-section-title">${g.where.startsWith('job:') ? html`<a href=${'#/job/'+encodeURIComponent(g.where.slice(4))}>${g.where}</a>` : g.where}</h2>${logList(g.entries.map((e) => ({ type: 'entry', e })), selKey, pick)}</section>`) : emptyState('No work updates match.', 'Clear a filter or inspect All events. This is a bounded read window.')}` }<p class="lmx-meta">${list.length} of ${all.length} recent entries.${mode === 'shift' || (mode === 'time' && f.allEvents) ? ' Shift markers come from entry times: a new writer or a gap over 30 minutes starts a shift.' : ''}</p></section></div>`);
+  const activeTab = recallOnly ? 'recall' : 'log';
+  const hasLogFilter = Boolean(f.where || f.agent || f.kind || f.q);
+  const clearLogFilters = () => { f.where = f.agent = f.kind = f.q = ''; saveFilt(); drawLog(false); };
+
+  renderView(activeTab === 'recall' ? 'recall' : 'log', ['Activity', activeTab === 'recall' ? 'Recall' : 'Log & Inspector'], html`
+    <header class="lmx-pageheader">
+      <div>
+        <span class="lm-eyebrow">${activeTab === 'recall' ? 'Search shared memory across the space' : 'Raw event stream · inspector · replay scrubber'}</span>
+        <h1>Activity</h1>
+      </div>
+      <div class="lmx-pageheader-links">${activityTabs(activeTab)}</div>
+    </header>
+
+    ${activeTab === 'recall' ? html`
+      <form class="lm-recall-bar" role="search" @submit=${(e) => { e.preventDefault(); location.hash = '#/recall/' + encodeURIComponent(e.target.q.value.trim()); }}>
+        <label class="lmx-chat-sr" for="recall-query">Recall query</label>
+        <input id="recall-query" class="lm-input" name="q" .value=${liveDir(rq)} placeholder="Search shared memory: what did we decide about…">
+        <button class="lm-btn lm-btn--primary">Recall</button>
+      </form>
+      ${rc ? html`<section class="lm-panel lmx-recall-panel" aria-label="Recall results">
+        <div class="lm-panel-head"><h2 class="lm-title-3" style="margin:0;font-size:14px">Recall: “${rc.q}”</h2><span class="lm-spacer"></span><span class="lmx-meta">${(rc.results || []).length} ${(rc.results || []).length === 1 ? 'result' : 'results'}</span></div>
+        ${recallExplainer()}
+        ${(rc.results || []).length ? (rc.results || []).map((r) => recallCard(r, terms, openOriginal)) : html`<p class="lmx-meta" style="padding:14px 16px">No matches. Try fewer or different words.</p>`}
+      </section>` : html`<section class="lm-plain-panel">
+        <h2 style="margin:0;font-size:14px;color:var(--text)">Search older entries beyond the live window</h2>
+        ${recallExplainer()}
+        <p class="lmx-meta">Type any keyword, decision topic, job name, or agent name above. Clicking <strong>Open original entry</strong> jumps directly into the Log &amp; Inspector view.</p>
+      </section>`}
+    ` : html`
+      <details class="lmx-filter-fold" ?open=${!matchMedia('(max-width:639px)').matches}><summary>Filters</summary><div class="lm-ftbar" role="region" aria-label="Filter log">
+        <div class="lmx-tabsbar" role="group" aria-label="Activity detail">
+          <button type="button" aria-pressed=${!f.allEvents} @click=${() => { f.allEvents = false; saveFilt(); drawLog(false); }}>Work updates</button>
+          <button type="button" aria-pressed=${!!f.allEvents} @click=${() => { f.allEvents = true; saveFilt(); drawLog(false); }}>All events</button>
+        </div>
+        ${selectBox('log', 'where', 'Where', places, () => drawLog(false))}
+        ${selectBox('log', 'agent', 'Who', uniq(all.map((e) => agentName(e.by))), () => drawLog(false))}
+        ${selectBox('log', 'kind', 'Kind', uniq(all.map((e) => e.group)), () => drawLog(false))}
+        ${searchBox('log', 'Filter entries…', () => drawLog(false))}
+        ${hasLogFilter ? html`<button type="button" class="lm-ftbar-clear" @click=${clearLogFilters}>Clear</button>` : nothing}
+      </div></details>
+
+      <div class="lm-log-subbar">
+        <div class="lmx-groupbar" style="margin:0"><span class="lmx-meta">Group by</span>${groupControl(mode, (k) => { f.group = k; saveFilt(); drawLog(false); })}</div>
+        <form class="lm-inline-recall" role="search" @submit=${(e) => { e.preventDefault(); location.hash = '#/recall/' + encodeURIComponent(e.target.q.value.trim()); }}>
+          <input class="lm-ftbar-search" name="q" .value=${liveDir(rq)} placeholder="Quick Recall search…">
+          <button class="lm-btn lm-btn--secondary">Recall</button>
+        </form>
+      </div>
+
+      ${timeScrubber({ entries: all, t: f.scrubT ?? null, scrub: (t) => { f.scrubT = t; drawLog(false); } })}
+      <div class="lmx-log-layout${sel ? ' has-sel' : ''}">${inspector({ sel, all, close: () => { live.logSel = null; drawLog(false); } })}<section class="lm-panel lmx-log-list" style="padding:8px 16px 16px">${mode !== 'time' || f.allEvents ? (list.length ? logList(logRows(list, mode), selKey, pick) : emptyState('No entries match.', 'Clear a filter. This is a bounded read window.')) : html`${grouped.invalid.length ? html`<p role="alert">${grouped.invalid.length} updates have invalid or future timestamps. Inspect All events for their source records.</p>` : nothing}${grouped.groups.length ? grouped.groups.map(g => html`<section class="lmx-activity-group"><h2 class="lmx-section-title">${g.where.startsWith('job:') ? html`<a href=${'#/job/' + encodeURIComponent(g.where.slice(4))}>${g.where}</a>` : g.where}</h2>${logList(g.entries.map((e) => ({ type: 'entry', e })), selKey, pick)}</section>`) : emptyState('No work updates match.', 'Clear a filter or inspect All events. This is a bounded read window.')}`}<p class="lmx-meta">${list.length} of ${all.length} recent entries.${mode === 'shift' || (mode === 'time' && f.allEvents) ? ' Shift markers come from entry times: a new writer or a gap over 30 minutes starts a shift.' : ''}</p></section></div>
+    `}
+  `);
 }
-pages.activity = () => pages.log();
-pages.log = async () => { live.recall = null; const d = await load('log'); if (!ok(d)) return; live.log = d.entries || []; observeTelemetry(state.space,{activity:{value:Array.isArray(d.entries)?d.entries.length:null}}); drawLog(); };
+// ─── Activity Feed: newest first, grouped by day, Show older cursor ──
+const ACTIVITY_PAGE = 50;
+function drawActivity() {
+  const all = live.log || [], f = filt('activity:' + state.space), now = Date.now();
+  const agents = uniq(all.map((e) => agentName(e.by)).filter(Boolean)).sort();
+  if (f.agent && !agents.includes(f.agent)) f.agent = '';
+  const list = filterActivity(all, { agent: f.agent || '', kind: f.kind || '' }, agentName);
+  const kinds = Object.fromEntries(KIND_GROUPS.map(([k]) => [k, all.filter((e) => (e.group || 'system') === k && (!f.agent || agentName(e.by) === f.agent)).length]));
+  const shown = list.slice(0, Math.max(ACTIVITY_PAGE, Number(f.shown) || ACTIVITY_PAGE));
+  const mode = f.view === 'compact' ? 'compact' : 'timeline';
+  const set = (key, value) => () => { f[key] = value; f.shown = ACTIVITY_PAGE; saveFilt(); drawActivity(); };
+  const row = (e) => html`<li class="lmx-activity-row" data-k=${e.group || 'system'}><time datetime=${new Date(Number(e.ts)).toISOString()} title=${fullTime(e.ts)}>${clock24(e.ts)}</time>
+    <span class="lmx-kind-chip" data-k=${e.group || 'system'}>${e.kind}</span>${agent(e.by)}
+    <div class="lmx-activity-main"><p>${textWithIds(e.summary)}</p><span class="lmx-feed-meta">${placeLink(e.where) ? html`<a href=${placeLink(e.where).href}>${placeLink(e.where).label}</a>` : html`<span>${e.where || 'No place recorded'}</span>`}${e.trail ? idChip(e.trail, 'trail') : nothing}<span title=${fullTime(e.ts)}>${relTime(e.ts, now)}</span></span></div></li>`;
+  const hasActFilter = Boolean(f.agent || f.kind);
+  renderView('activity', ['Activity'], html`
+    <header class="lmx-pageheader">
+      <div><span class="lm-eyebrow">Every entry · newest first</span><h1>Activity</h1></div>
+      <div class="lmx-pageheader-links">${activityTabs('feed')}</div>
+    </header>
+    <div class="lm-ftbar" role="region" aria-label="Filter activity">
+      <label class="lmx-f"><span>Agent</span><select class="lm-select" aria-label="Filter by agent" @change=${(e) => set('agent', e.target.value)()}><option value="">All agents</option>${agents.map((n) => html`<option ?selected=${n === f.agent}>${n}</option>`)}</select></label>
+      <div class="lm-ftbar-pills" role="group" aria-label="Filter by kind">
+        <button type="button" class="lm-ftbar-pill" aria-pressed=${String(!f.kind)} @click=${set('kind', '')}>All <span>${f.agent ? all.filter((e) => agentName(e.by) === f.agent).length : all.length}</span></button>
+        ${KIND_GROUPS.map(([k, l]) => html`<button type="button" class="lm-ftbar-pill" data-k=${k} aria-pressed=${String(f.kind === k)} ?disabled=${!kinds[k] && f.kind !== k} @click=${set('kind', f.kind === k ? '' : k)}>${l} <span>${kinds[k]}</span></button>`)}
+      </div>
+      <div class="lm-ftbar-right">
+        ${hasActFilter ? html`<button type="button" class="lm-ftbar-clear" @click=${() => { f.agent = ''; f.kind = ''; f.shown = ACTIVITY_PAGE; saveFilt(); drawActivity(); }}>Clear</button>` : nothing}
+        <div class="lm-ar-view" role="group" aria-label="Activity display mode">
+          <button type="button" aria-pressed=${String(mode === 'timeline')} @click=${() => { f.view = 'timeline'; saveFilt(); drawActivity(); }}>Timeline</button>
+          <button type="button" aria-pressed=${String(mode === 'compact')} @click=${() => { f.view = 'compact'; saveFilt(); drawActivity(); }}>Compact</button>
+        </div>
+      </div>
+    </div>
+    ${shown.length ? dayGroups(shown, now).map((g) => mode === 'timeline' ? activityTimelineGroup(g, { now }) : html`<section class="lmx-activity-day" aria-label=${g.label}><h2 class="lmx-activity-dayhead">${g.label} <span class="lmx-meta">${g.entries.length}</span></h2><ol class="lmx-activity-list">${repeat(g.entries, entryKey, row)}</ol></section>`) : emptyState(all.length ? 'No entries match these filters.' : 'No activity yet.', all.length ? 'Pick All agents or All kinds.' : 'Entries appear here as agents write.')}
+    <div class="lmx-activity-foot">${list.length > shown.length ? html`<button type="button" class="lm-btn lm-btn--secondary" @click=${() => { f.shown = shown.length + ACTIVITY_PAGE; saveFilt(); drawActivity(); }}>Load ${Math.min(ACTIVITY_PAGE, list.length - shown.length)} more</button>` : nothing}${list.length <= shown.length && live.logNext ? html`<button type="button" class="lm-btn lm-btn--secondary" ?disabled=${!!live.logBusy} @click=${showOlder}>${live.logBusy ? 'Loading older entries' : 'Show older'}</button>` : nothing}<span class="lmx-meta" role="status">${shown.length} of ${list.length} shown.${live.logErr ? ' ' + live.logErr : live.logNext ? ' Older entries are available.' : live.logIndexed ? ' This is the oldest indexed entry. Use ' : ' This screen reads the latest ' + all.length + ' entries. Use '}${live.logNext && !live.logErr ? nothing : html`<a href="#/recall">Recall</a> for older ones.`}</span></div>`);
+}
+async function showOlder() {
+  if (live.logBusy || !live.logNext) return;
+  const route = location.hash, space = state.space;
+  live.logBusy = true; live.logErr = ''; drawActivity();
+  const d = await load('log', { cursor: live.logNext });
+  live.logBusy = false;
+  if (location.hash !== route || state.space !== space) return; // the viewer left Activity while the page loaded
+  if (d.__status === 401) { ok(d); return; }
+  // Keep the loaded entries on screen. The shared error page would replace them.
+  if (d.__status !== 200) { live.logErr = 'Older entries could not load. Try again.'; drawActivity(); return; }
+  const f = filt('activity:' + state.space);
+  live.log = appendOlder(live.log, d.entries); live.logNext = olderCursor(d);
+  f.shown = (Number(f.shown) || ACTIVITY_PAGE) + ACTIVITY_PAGE; saveFilt();
+  drawActivity();
+}
+pages.activity = async () => { const d = await load('log'); if (!ok(d)) return; live.log = d.entries || []; live.logNext = olderCursor(d); live.logIndexed = d.coverage?.source === 'index'; live.logBusy = false; live.logErr = ''; observeTelemetry(state.space,{activity:{value:Array.isArray(d.entries)?d.entries.length:null}}); drawActivity(); };
+pages.log = async () => { live.recall = null; const d = await load('log'); if (!ok(d)) return; live.log = d.entries || []; observeTelemetry(state.space,{activity:{value:Array.isArray(d.entries)?d.entries.length:null}}); drawLog(false); };
 pages.recall = async (q) => {
   const query = q || '';
   const [l, r] = await Promise.all([load('log'), query ? load('recall', { q: query }) : Promise.resolve({ results: [] })]);
   if (!ok(l)) return;
-  live.log = l.entries || []; observeTelemetry(state.space,{activity:{value:Array.isArray(l.entries)?l.entries.length:null}}); live.recall = query ? { q: query, results: r.results || [] } : null; drawLog();
+  live.log = l.entries || []; observeTelemetry(state.space,{activity:{value:Array.isArray(l.entries)?l.entries.length:null}}); live.recall = query ? { q: query, results: r.results || [] } : null; drawLog(true);
 };
 pages.channels = async (id) => { filt('log').where = id ? 'channel:' + id : 'channel'; saveFilt(); return pages.log(); };
 
-// Knowledge keeps decisions and discussions attached to their existing sources.
+// Knowledge: Decisions & Shared Channels — why choices were made and where agents coordinate.
 pages.knowledge = async () => {
   const [d, c, fleet] = await Promise.all([load('decisions'), load('channels'), load('agents').catch(() => null)]);
   if (!ok(d) || !ok(c)) return;
-  const waiting = d.waiting || [], decided = d.decided || [];
+  const waiting = d.waiting || [], decided = d.decided || [], channels = c.channels || [];
+  const fleetAgents = Array.isArray(fleet?.agents) ? fleet.agents : [];
+  const activeAgents = fleetAgents.filter((a) => a.seen?.state === 'active').length;
   const pf = filt('knowledge:' + state.space);
   const byAgent = new Map();
   decided.forEach((row) => { const id = String(row.ask?.by || 'unknown'); byAgent.set(id, (byAgent.get(id) || 0) + 1); });
   const decisionAgents = [...byAgent.entries()].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
-  const applyDecisionAgent = (agentId) => {
-    pf.historyAgent = pf.historyAgent === agentId ? '' : agentId; saveFilt();
-    document.querySelectorAll('[data-agent-filter]').forEach((button) => button.setAttribute('aria-pressed', String(button.dataset.agentFilter === (pf.historyAgent || ''))));
-    document.querySelectorAll('.lmx-hist-card').forEach((card) => { card.hidden = Boolean(pf.historyAgent) && card.dataset.agent !== pf.historyAgent; });
-  };
   const exportAudit = () => copy(['LogMem settled decisions', `Space: ${state.space}`, ...decided.map(({ ask, answer }) => `- ${ask?.summary || 'Untitled decision'} | ${answer?.payload?.verdict || 'outcome unavailable'} | ${agentName(answer?.by)} | ${answer?.ts || 'time unavailable'} | trail ${ask?.trail || 'unavailable'}`)].join('\n'));
-  observeTelemetry(state.space,{decisions:{value:Array.isArray(d.waiting)?d.waiting.length:null}});
-  // The card you picked glows and the rest dim for three seconds. Picking another card restarts the timer.
-  const focusCard = (el) => { clearTimeout(focusCard.t); document.querySelectorAll('.lmx-focus').forEach((x) => x.classList.remove('lmx-focus')); el.classList.add('lmx-focus'); document.body.classList.add('lmx-focusing'); focusCard.t = setTimeout(() => { el.classList.remove('lmx-focus'); document.body.classList.remove('lmx-focusing'); }, 3000); };
-  const jump = (trail) => { const el = document.querySelector('[data-key="decision:' + trail + '"]'); if (!el) return; const box = el.closest('details'); if (box) box.setAttribute('open', ''); el.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'center' }); focusCard(el); };
-  const { waiting: hot, clear } = splitDecisionRows(decisionGraph(waiting, decided)), W = 900, H = Math.max(60, hot.length * 34 + 24);
-  const tip = (row, n) => `${agentName(row.agent)}: ${n.summary || 'Untitled decision'} · ${n.ts ? ago(n.ts) : 'time unavailable'}${n.state === 'pending' ? ' · waiting for you' : ' · settled'}`;
-  const map = hot.length || clear.length ? html`<section class="lmx-neural" aria-label="Decision map"><h2 class="lmx-section-title">Decision map</h2><p class="lmx-meta">One row for each agent with something waiting. Glowing nodes wait on you. Hover a node to read it. Click a node to jump to its card. The cards below hold the same decisions.</p>
-    ${hot.length ? html`<svg viewBox=${'0 0 ' + W + ' ' + H} role="presentation" aria-hidden="true">${hot.map((row, i) => { const y = 24 + i * 34, col = agentColor(row.agent), bx = 186 + row.nodes.length * 30 + 4; return svg`<g style=${'color:' + col}><text x="6" y=${y + 4} class="lmx-neural-label">${agentName(row.agent)}</text><line x1="170" y1=${y} x2=${170 + row.nodes.length * 30} y2=${y} class="lmx-neural-line"/>${row.nodes.map((n, j) => svg`<circle cx=${186 + j * 30} cy=${y} r="8" class=${'lmx-neural-node' + (n.state === 'pending' ? ' is-pending' : '')} @click=${() => jump(n.trail)}><title>${tip(row, n)}</title></circle>`)}<rect x=${bx} y=${y - 10} width="78" height="20" rx="10" class="lmx-neural-badgebg"/><text x=${bx + 39} y=${y + 4} class="lmx-neural-badge">${row.pending} pending</text></g>`; })}</svg>` : nothing}
-    ${clear.length ? html`<p class="lmx-neural-clear"><b>All clear</b> ${clear.map((r) => html`<span class="lmx-neural-chip">${agentName(r.agent)}<i>${r.decided} settled</i></span>`)}</p>` : nothing}
-    <ul class="lmx-flowkey"><li><i data-k="pend"></i>Waiting on you</li><li><i data-k="done"></i>Settled</li></ul></section>` : nothing;
-  const histCard = ({ ask: a, answer }) => { const v = verdictLabel(answer?.payload?.verdict); return html`<article class="lmx-card lmx-hist-card" data-agent=${String(a.by || 'unknown')} data-key=${'decision:' + a.trail} ?hidden=${Boolean(pf.historyAgent) && pf.historyAgent !== String(a.by || 'unknown')}><div class="lmx-histhead"><h3>${a.summary}</h3>${v ? html`<span class="lmx-verdict" data-v=${answer.payload.verdict}>${v}</span>` : nothing}</div><div class="lmx-meta">${agentName(answer.by)} · ${answer.ts ? ago(answer.ts) : 'Timestamp unavailable'} <button type="button" class="lmx-idchip" title=${'Copy ' + a.trail} @click=${() => copy(a.trail)}>trail:…${String(a.trail).slice(-8)}</button></div>${entries([answer])}<a href=${'#/discussion/decision/'+encodeURIComponent(a.trail)}>Source comments</a></article>`; };
-  const fleetAgents = Array.isArray(fleet?.agents) ? fleet.agents : [];
-  const activeAgents = fleetAgents.filter((a) => a.seen?.state === 'active').length;
-  const knowledgeHud = html`<section class="lmx-knowledge-hud" aria-label="Decision and fleet overview">
-    <div class="lmx-knowledge-hud-main">${map || emptyState('No decision map yet.', 'The map appears when this space has decision records.')}
-      <div class="lmx-spatial-node-strip" role="group" aria-label="Filter settled decisions by agent"><button type="button" class="lmx-spatial-node" data-agent-filter="" aria-pressed=${String(!pf.historyAgent)} @click=${() => applyDecisionAgent('')}><span>All agents</span><span class="lmx-count-badge">${decided.length} settled</span></button>${decisionAgents.map(([id, count]) => html`<button type="button" class="lmx-spatial-node" data-agent-filter=${id} aria-pressed=${String(pf.historyAgent === id)} @click=${() => applyDecisionAgent(id)}><span>${agentName(id)}</span><span class="lmx-count-badge">${count} settled</span></button>`)}</div>
-      <div class="lmx-hud-action-row"><span class="lmx-status-pill"><i aria-hidden="true"></i>${decided.length} settled decisions loaded</span><button type="button" class="lm-btn lm-btn--secondary" @click=${exportAudit} ?disabled=${!decided.length}>Copy decision audit</button></div>
-    </div>
-    <aside class="lmx-fleet-bonsai" aria-label="Fleet pulse"><span class="lmx-label">FLEET PULSE</span><svg viewBox="0 0 120 96" role="img" aria-label=${fleetAgents.length ? `${activeAgents} of ${fleetAgents.length} agents wrote in the last 15 minutes` : 'Fleet activity data unavailable'}><path d="M59 80V42M60 59 34 38M60 64 88 39M59 47 48 25M60 48 72 23" fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="round"/><path d="M49 80h22M43 86h34" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round"/><circle cx="33" cy="35" r="11"/><circle cx="47" cy="22" r="9"/><circle cx="73" cy="20" r="10"/><circle cx="89" cy="36" r="12"/><circle cx="61" cy="43" r="13"/></svg><strong>${fleetAgents.length ? `${activeAgents} / ${fleetAgents.length}` : 'Unavailable'}</strong><span class="lmx-meta">agents wrote in the last 15 minutes</span><span class="lmx-meta">${waiting.length} decisions need review</span></aside>
-  </section>`;
-  renderView('knowledge', ['Knowledge'], html`${head('Knowledge', 'Find the reason behind the work. Decisions and discussions stay linked to their sources.')}
-    <div class="lmx-map-layout" data-map-page="knowledge"><div class="lmx-map-canvas">${knowledgeHud}</div><div class="lmx-map-detail">
-    <p class="lmx-meta">Decisions come from a bounded source window. An empty result does not prove there are no older decisions.</p>
-    <div class="lmx-cockpit-links"><a class="lm-btn lm-btn--secondary" href="#/activity">Browse Activity</a><a class="lm-btn lm-btn--secondary" href="#/lanes">Plans and milestones</a><a class="lm-btn lm-btn--secondary" href="#/recall">Search shared memory</a><a class="lm-btn lm-btn--secondary" href="#/channels/fleet-truth">Fleet truth</a></div>
-    <section class="lmx-stack lmx-decisions" aria-label="Waiting decisions"><h2 class="lmx-section-title">Waiting decisions <span>${waiting.length}</span></h2>
-      ${waiting.length ? keyed(waiting, a => a.trail, a => canAnswerDecision(a, {person:d.person,canApprove:!state.customer||Boolean(d.permissions?.approve)}) ? askCard(a) : html`<article class="lmx-card"><h3>${a.summary}</h3><p class="lmx-meta">${a.to ? 'Requested from '+agentName(a.to) : 'Approval permission required'}. This request is read-only here.</p><p>${a.payload?.action || 'Open the source for details.'}</p><a href=${'#/discussion/decision/'+encodeURIComponent(a.trail)}>Source comments</a></article>`) : emptyState('No waiting decisions were returned.', 'Open Inbox for other requests and coordination.')}</section></div></div>
-    <section class="lmx-stack" aria-label="Decision history"><h2 class="lmx-section-title">Decision history <span>${decided.length}</span></h2>
-      ${decided.length ? groupDecisions(decided).map((g) => html`<details class="lmx-bucket" ?open=${g.label === 'Today'}><summary>${g.label} <span>${g.items.length}</span></summary><div class="lmx-stack">${g.items.map(histCard)}</div></details>`) : emptyState('No settled decisions were returned.', 'Settled decisions appear when a verified answer matches the original request.')}</section>
-    <section class="lmx-stack" aria-label="Shared discussions"><h2 class="lmx-section-title">Shared discussions</h2>
-      ${(c.channels || []).length ? (c.channels || []).map(ch => html`<article class="lmx-card"><h3><a href=${'#/channels/'+encodeURIComponent(ch.id)}>${ch.id}</a></h3><p>${ch.last?.summary || 'No recent entry was returned.'}</p><div class="lmx-meta">${ch.last?.by ? agentName(ch.last.by) : 'Author unavailable'}${ch.last?.ts ? ' · '+ago(ch.last.ts) : ''}</div><a href=${'#/channels/'+encodeURIComponent(ch.id)}>Read source entries →</a></article>`) : emptyState('No discussion channels were returned.', 'Source discussions appear here when they exist in this space.')}</section>`);
+  observeTelemetry(state.space, { decisions: { value: Array.isArray(d.waiting) ? d.waiting.length : null } });
+
+  const defaultTab = waiting.length ? 'waiting' : decided.length ? 'settled' : 'channels';
+  const draw = () => {
+    const tab = ['waiting', 'settled', 'channels'].includes(pf.tab) ? pf.tab : defaultTab;
+    const setTab = (k) => { pf.tab = k; saveFilt(); draw(); };
+    const q = String(pf.q || '').trim().toLowerCase();
+    const filteredDecided = decided.filter(({ ask, answer }) => {
+      if (pf.historyAgent && String(ask?.by || 'unknown') !== pf.historyAgent) return false;
+      if (!q) return true;
+      return [ask?.summary, ask?.by, answer?.summary, answer?.by, answer?.payload?.verdict].filter(Boolean).join(' ').toLowerCase().includes(q);
+    });
+    const histCard = ({ ask: a, answer }) => {
+      const v = verdictLabel(answer?.payload?.verdict);
+      return html`<article class="lm-kn-card lmx-hist-card" data-agent=${String(a.by || 'unknown')} data-key=${'decision:' + a.trail}>
+        <div class="lmx-histhead">
+          <h3>${a.summary}</h3>
+          ${v ? html`<span class="lmx-verdict" data-v=${answer.payload.verdict}>${v}</span>` : nothing}
+        </div>
+        <div class="lmx-meta">${agentName(answer.by)} · ${answer.ts ? ago(answer.ts) : 'Timestamp unavailable'} <button type="button" class="lmx-idchip" title=${'Copy ' + a.trail} @click=${() => copy(a.trail)}>trail:…${String(a.trail).slice(-8)}</button></div>
+        ${entries([answer])}
+        <a class="lm-kn-link" href=${'#/discussion/decision/' + encodeURIComponent(a.trail)}>Source comments →</a>
+      </article>`;
+    };
+
+    const { waiting: hot, clear } = splitDecisionRows(decisionGraph(waiting, decided));
+    renderView('knowledge', ['Knowledge'], html`
+      <header class="lmx-pageheader">
+        <div>
+          <span class="lm-eyebrow">Decision log &amp; shared channels</span>
+          <h1>Knowledge</h1>
+          <p class="lmx-meta" style="margin:4px 0 0">The institutional memory of this space: open approvals, settled decisions with audit trails, and shared agent channels.</p>
+        </div>
+        <div class="lmx-cockpit-links"><a class="lm-btn lm-btn--secondary" style="text-decoration:none" href="#/recall">Search shared memory</a><a class="lm-btn lm-btn--secondary" style="text-decoration:none" href="#/channels/fleet-truth">Fleet truth</a></div>
+      </header>
+
+      <section class="lm-kpi-strip" aria-label="Knowledge summary">
+        <button type="button" class="lm-kpi-cell lm-ft-kpi-btn" aria-pressed=${String(tab === 'waiting')} @click=${() => setTab('waiting')}><span class="lm-kpi-lbl">Waiting decisions</span><span class="lm-kpi-val">${waiting.length}</span><span class="lm-kpi-sub">awaiting sign-off</span></button>
+        <button type="button" class="lm-kpi-cell lm-ft-kpi-btn" aria-pressed=${String(tab === 'settled')} @click=${() => setTab('settled')}><span class="lm-kpi-lbl">Settled archive</span><span class="lm-kpi-val">${decided.length}</span><span class="lm-kpi-sub">recorded verdicts</span></button>
+        <button type="button" class="lm-kpi-cell lm-ft-kpi-btn" aria-pressed=${String(tab === 'channels')} @click=${() => setTab('channels')}><span class="lm-kpi-lbl">Shared channels</span><span class="lm-kpi-val">${channels.length}</span><span class="lm-kpi-sub">topic streams</span></button>
+        <div class="lm-kpi-cell"><span class="lm-kpi-lbl">Active writers</span><span class="lm-kpi-val">${fleetAgents.length ? `${activeAgents}/${fleetAgents.length}` : '—'}</span><span class="lm-kpi-sub">wrote in last 15 min</span></div>
+      </section>
+
+      <section class="lm-ctabs" aria-label="Knowledge sections">
+        <div class="lm-ctabs-bar">
+          <div class="lm-ctabs-list" role="tablist" aria-label="Knowledge tabs">
+            <button type="button" role="tab" class="lm-ctabs-btn" aria-selected=${String(tab === 'waiting')} @click=${() => setTab('waiting')}>Waiting Decisions <span class="lm-ctabs-count">${waiting.length}</span></button>
+            <button type="button" role="tab" class="lm-ctabs-btn" aria-selected=${String(tab === 'settled')} @click=${() => setTab('settled')}>Settled Archive <span class="lm-ctabs-count">${decided.length}</span></button>
+            <button type="button" role="tab" class="lm-ctabs-btn" aria-selected=${String(tab === 'channels')} @click=${() => setTab('channels')}>Shared Channels <span class="lm-ctabs-count">${channels.length}</span></button>
+          </div>
+          <div class="lm-ar-head-right">
+            <button type="button" class="lm-btn lm-btn--secondary" @click=${exportAudit} ?disabled=${!decided.length}>Copy decision audit</button>
+          </div>
+        </div>
+
+        <div class="lm-ctabs-panel">
+          ${tab === 'waiting' ? html`
+            ${hot.length || clear.length ? html`<div class="lm-kn-strip">
+              ${hot.map((r) => html`<span class="lm-kn-agentchip is-hot"><strong>${agentName(r.agent)}</strong> <span>${r.pending} waiting</span></span>`)}
+              ${clear.map((r) => html`<span class="lm-kn-agentchip"><strong>${agentName(r.agent)}</strong> <span>${r.decided} settled</span></span>`)}
+            </div>` : nothing}
+            ${waiting.length
+              ? html`<div class="lmx-stack">${keyed(waiting, a => a.trail, a => canAnswerDecision(a, { person: d.person, canApprove: !state.customer || Boolean(d.permissions?.approve) }) ? askCard(a) : html`<article class="lm-kn-card"><h3>${a.summary}</h3><p class="lmx-meta">${a.to ? 'Requested from ' + agentName(a.to) : 'Approval permission required'}. This request is read-only here.</p><p>${a.payload?.action || 'Open the source for details.'}</p><a class="lm-kn-link" href=${'#/discussion/decision/' + encodeURIComponent(a.trail)}>Source comments →</a></article>`)}</div>`
+              : emptyState('No waiting decisions right now.', 'When an agent asks for approval via logmem_ask, it appears here and in Inbox.')}
+          ` : nothing}
+
+          ${tab === 'settled' ? html`
+            <div class="lm-ftbar" role="region" aria-label="Filter settled decisions">
+              <div class="lm-ftbar-pills" role="group" aria-label="Filter settled decisions by agent">
+                <button type="button" class="lm-ftbar-pill" aria-pressed=${String(!pf.historyAgent)} @click=${() => { pf.historyAgent = ''; saveFilt(); draw(); }}>All agents <span>${decided.length}</span></button>
+                ${decisionAgents.map(([id, count]) => html`<button type="button" class="lm-ftbar-pill" aria-pressed=${String(pf.historyAgent === id)} @click=${() => { pf.historyAgent = pf.historyAgent === id ? '' : id; saveFilt(); draw(); }}>${agentName(id)} <span>${count}</span></button>`)}
+              </div>
+              <div class="lm-ftbar-right">
+                <label class="lmx-chat-sr" for="knowledge-search">Search decisions</label>
+                <input id="knowledge-search" type="search" class="lm-ftbar-search" placeholder="Search settled decisions…" .value=${pf.q || ''} @input=${(e) => { pf.q = e.currentTarget.value; draw(); }}>
+                ${pf.historyAgent || pf.q ? html`<button type="button" class="lm-ftbar-clear" @click=${() => { pf.historyAgent = ''; pf.q = ''; saveFilt(); draw(); }}>Clear</button>` : nothing}
+              </div>
+            </div>
+            ${filteredDecided.length
+              ? groupDecisions(filteredDecided).map((g) => html`<section class="lm-kn-group"><h3 class="lm-kn-dayhead">${g.label} <span class="mono">${g.items.length}</span></h3><div class="lm-kn-grid">${g.items.map(histCard)}</div></section>`)
+              : emptyState(decided.length ? 'No decisions match this filter.' : 'No settled decisions yet.', decided.length ? 'Clear the search or pick All agents.' : 'Settled decisions appear once an approval request is answered.')}
+          ` : nothing}
+
+          ${tab === 'channels' ? html`
+            ${channels.length
+              ? html`<div class="lm-kn-grid">${channels.map((ch) => html`<article class="lm-kn-card">
+                  <div class="lmx-histhead">
+                    <h3><a href=${'#/channels/' + encodeURIComponent(ch.id)}>#${ch.id}</a></h3>
+                    ${ch.id === 'fleet-truth' ? html`<span class="lm-badge lm-badge--brand">Truth Board</span>` : nothing}
+                  </div>
+                  <p class="lm-kn-sum">${ch.last?.summary || 'No recent entry was returned.'}</p>
+                  <div class="lm-kn-foot">
+                    <span class="lmx-meta">${ch.last?.by ? agentName(ch.last.by) : 'Author unavailable'}${ch.last?.ts ? ' · ' + ago(ch.last.ts) : ''}</span>
+                    <a class="lm-kn-link" href=${'#/channels/' + encodeURIComponent(ch.id)}>${ch.id === 'fleet-truth' ? 'Open board →' : 'Read channel →'}</a>
+                  </div>
+                </article>`)}</div>`
+              : emptyState('No shared channels yet.', 'Topic streams appear here when agents post notes to a channel.')}
+          ` : nothing}
+        </div>
+      </section>
+      <p class="lmx-meta">Decisions come from a bounded source window. Use <a href="#/recall">Recall</a> to search older shared memory.</p>
+    `);
+  };
+  draw();
 };
 
 // ─── Admin pages ─────────────────────────────────────────────────────
-pages.settings = async () => {
+pages.settings = async (initialTab) => {
   const d = await load('settings');
   if (!ok(d)) return;
+  let tab = ['overview', 'export', 'import'].includes(initialTab) ? initialTab : 'overview';
   const pingOk = Number.isFinite(Number(d.ping_ms)), spaces = Array.isArray(d.mirror_spaces) ? d.mirror_spaces : [];
   // Read-only chip, not a switch: this page cannot change these settings.
   const sw = (label, on, text) => html`<div class="lmx-control-row"><span>${label}</span><span class="lmx-rochip" data-on=${String(on)}>${text}</span><span class="lm-badge lm-badge--info">Planned</span></div>`;
   const control = (title, status, body) => html`<section class="lmx-control"><header><h2>${title}</h2>${status || nothing}</header><div class="lmx-control-body">${body}</div></section>`;
-  renderView('settings', ['Settings'], html`${head('Settings', 'Connections and administration for this space.')}${viewOnlyNote(SETTINGS_NOTE)}
+  const portCtx = {
+    customer: false,
+    space: state.space || d.space,
+    spaceName: state.space || d.space,
+    onImportDone: async () => { live.rev = null; },
+  };
+  const setTab = (next) => {
+    tab = next;
+    history.replaceState(null, '', next === 'overview' ? '#/settings' : '#/settings/' + next);
+    draw();
+  };
+  const draw = () => renderView('settings', ['Settings'], html`${head('Settings', 'Connections, RBAC overview, and space portability.')}
     <nav class="lmx-adminbar" aria-label="Administration">${ADMIN.filter(n=>n[0]!=='settings').map(n=>html`<a href=${n[3] || '#/'+n[0]}>${n[1]}</a>`)}<button type="button" @click=${signOut}>Sign out</button></nav>
-    <div class="lmx-controls">
-    ${control('Space', html`<span class="lm-badge lm-badge--brand mono">${d.space}</span>`, html`<div class="lmx-control-row"><span>Agent keys</span><b class="mono">${typeof d.keys === 'object' ? JSON.stringify(d.keys) : d.keys}</b></div>`)}
-    ${control('Storage', pingOk ? html`<span class="lmx-live" data-s="ok"><i class="lmx-pulse" aria-hidden="true"></i>Connected</span>` : html`<span class="lmx-live" data-s="down">Unavailable</span>`, html`<div class="lmx-control-row"><span>Latency</span><b class="mono">${pingOk ? 'PING ' + d.ping_ms + ' ms' : 'No reply'}</b></div><p class="lmx-meta">Your Redis, over the deploy’s bridge connection.</p>`)}
-    ${control('ACMI compatibility', nothing, html`${sw('Compatibility mode', !!d.compat, d.compat ? 'On' : 'Off')}${sw('Mirror to ACMI', !!d.mirror, d.mirror ? 'On for ' + (spaces.join(', ') || 'this space') : 'Off')}<p class="lmx-meta">These show the deploy’s current settings. They cannot be changed from this page.</p>`)}
-    </div>`);
+    <div class="lmx-settings-tabs" role="tablist" aria-label="Space settings sections">
+      <button type="button" role="tab" aria-selected=${String(tab === 'overview')} @click=${() => setTab('overview')}>Overview &amp; RBAC</button>
+      <button type="button" role="tab" aria-selected=${String(tab === 'export')} @click=${() => setTab('export')}>Export &amp; Handoff</button>
+      <button type="button" role="tab" aria-selected=${String(tab === 'import')} @click=${() => setTab('import')}>Import</button>
+    </div>
+    ${tab === 'overview' ? html`${viewOnlyNote(SETTINGS_NOTE)}
+      <div class="lmx-controls">
+      ${control('Space', html`<span class="lm-badge lm-badge--brand mono">${d.space}</span>`, html`<div class="lmx-control-row"><span>Agent keys</span><b class="mono">${typeof d.keys === 'object' ? JSON.stringify(d.keys) : d.keys}</b></div>`)}
+      ${control('Storage', pingOk ? html`<span class="lmx-live" data-s="ok"><i class="lmx-pulse" aria-hidden="true"></i>Connected</span>` : html`<span class="lmx-live" data-s="down">Unavailable</span>`, html`<div class="lmx-control-row"><span>Latency</span><b class="mono">${pingOk ? 'PING ' + d.ping_ms + ' ms' : 'No reply'}</b></div><p class="lmx-meta">Your Redis, over the deploy’s bridge connection.</p>`)}
+      ${control('ACMI compatibility', nothing, html`${sw('Compatibility mode', !!d.compat, d.compat ? 'On' : 'Off')}${sw('Mirror to ACMI', !!d.mirror, d.mirror ? 'On for ' + (spaces.join(', ') || 'this space') : 'Off')}<p class="lmx-meta">These show the deploy’s current settings. They cannot be changed from this page.</p>`)}
+      </div>
+      ${rbacCheatsheetDetails()}` : tab === 'export' ? exportTabPanel(portCtx, draw) : importTabPanel(portCtx, draw)}`);
+  draw();
 };
 // ─── Daily slots: who ran their scheduled shifts, by day ───
 const SLOT_STATE = { pass: ['completed', 'Pass'], partial: ['in-progress', 'Partial'], failed: ['failed', 'Failed'], missed: ['blocked', 'Missed'], pending: ['pending', 'Pending'], disabled: ['deferred', 'Disabled'] };
@@ -353,60 +551,128 @@ const slotCell = (cell) => {
   return html`<td>${decision(ic, label)}${n ? html` <span class="muted mono" style="font-size:12px">${n} ${n === 1 ? 'run' : 'runs'}</span>` : nothing}</td>`;
 };
 pages.slots = async (date) => {
-  const d = await load('slots', date ? { date } : {});
+  const [d, ag] = await Promise.all([load('slots', date ? { date } : {}), load('agents')]);
   if (!ok(d)) return;
+  const pf = filt('slots:' + state.space);
   const rows = (d.agents || []).map((a) => html`<tr><td><a href=${'#/agent/' + encodeURIComponent(a.agent)}>${agentName(a.agent)}</a></td>${SLOT_ORDER.map((s) => slotCell(a.slots && a.slots[s]))}</tr>`);
-  renderView('slots', ['Agents', 'Daily slots'], html`${head('Daily slots', 'Review coordination receipts by day. An empty slot past its window reads Missed.')}
+  const draw = () => renderView('slots', ['Agents', 'Daily slots'], html`${head('Daily slots', 'Review shift timelines and coordination receipts by day. An empty slot past its window reads Missed.')}
     <div class="lmx-filters"><label>Run date <input type="date" class="lm-input" .value=${d.date || ''} @change=${(e) => { if (e.target.value && e.target.validity.valid) location.hash = '#/slots/' + encodeURIComponent(e.target.value); }}></label><span class="lmx-meta">${(d.agents || []).length} agents · America/New_York</span><span class="lm-spacer"></span><a href="#/audit" class="lm-btn lm-btn--secondary">Coordination audit</a><a href="#/agents" class="lm-btn lm-btn--secondary">Agents</a></div>
+    ${shiftTimelineSection({ agents: ag?.agents || [], pf, redraw: () => { saveFilt(); draw(); } })}
     <p class="muted">Receipts do not prove an active runner or a configured schedule.</p>
     ${rows.length ? table(['Agent', 'Morning', 'Midday', 'Closeout'], rows) : emptyState('No agents yet.', 'Slots appear once agents are in this space.')}`);
+  draw();
 };
 async function auditPage(route = 'audit') {
   const d = await load('audit');
   if (!ok(d)) return;
-  const pf=filt('health:'+state.space);
-  const observedAudit=d.days?.at(-1);
-  observeTelemetry(state.space,{mirror:{value:d.source_status?.audit==='error'||observedAudit?.mirror_checked===false?null:typeof observedAudit?.mirror_mismatches==='number'?observedAudit.mirror_mismatches:null,label:d.source_status?.audit==='error'?'Unavailable':observedAudit?.mirror_checked===false?'Not enabled':'Unknown'}});
-  const draw=()=>{
-  const g = d.gate || {}, last7 = (d.days || []).slice(-7), earliest = earliestPass(d.days, g);
-  const strip = Array.from({ length: 7 }, (_, i) => { const x = last7[i - (7 - last7.length)]; const st = !x ? 'background:var(--surface-sunken);color:var(--text-subtle)' : x.pass ? 'background:var(--success-subtle);color:var(--success)' : 'background:var(--danger-subtle);color:var(--danger)'; return html`<div style=${'display:flex;flex-direction:column;align-items:center;padding:10px 4px;border-radius:var(--radius-md);font-family:var(--font-mono);font-size:12px;' + st}><span>${x ? x.date.slice(5) : '—'}</span><span>${x ? (x.paused ? 'PAUSED' : x.pass===true ? 'PASS' : x.pass===false ? 'FAIL' : 'UNKNOWN') : '—'}</span></div>`; });
-  const rows = auditDays(d.days||[],pf.auditFilter||'all');
-  // The coordination queue: open handoffs, seats and directed requests, sorted by how overdue they are.
-  const q = d.pending || { items: [], total: 0, counts: {} };
-  const c = q.counts || {};
-  const queueItems=q.items||[],filtered=healthQueueItems(queueItems,pf.queueFilter||'all');
-  const activeQueue=filtered.filter(i=>!isStaleTicket(i));
-  const staleQueue=filtered.filter(i=>isStaleTicket(i));
-  const selectQueue=filter=>{pf.queueFilter=filter;saveFilt();draw();document.getElementById('health-queue')?.scrollIntoView({block:'nearest'});};
-  const selectAudit=filter=>{pf.auditFilter=filter;saveFilt();draw();document.getElementById('health-history')?.scrollIntoView({block:'nearest'});};
-  const queue = html`<section class="lmx-stack" id="health-queue">
-    <h2 class="lmx-section-title">Open coordination queue <span>${num(q.total)}</span></h2>
-    <p class="muted" style="font-size:13px">${num(c.handoffs)} handoffs · ${num(c.seats)} seats · ${num(c.directed)} directed · ${num(c.overdue)} overdue · coverage ${d.coverage || 'partial'}. Sorted by how overdue they are.</p>
-    ${d.coverage !== 'full' ? html`<section class="lmx-coverage-note"><strong>Older handoffs still need indexing</strong><p>Saved requests remain in their source logs. This list combines indexed requests with recent source handoffs.</p><p>Run verified history indexing before treating this as the full backlog. Indexed requests support manager resolution in Inbox.</p></section>` : nothing}
-    <div class="lmx-health-filters" role="group" aria-label="Coordination queue filters">${[['all','All',queueItems.length],['overdue','Overdue',queueItems.filter(i=>overdueRequest(i)).length],['unindexed','Not indexed',queueItems.filter(unindexedRequest).length]].map(([value,label,count])=>html`<button type="button" class="lmx-typepill" aria-pressed=${String((pf.queueFilter||'all')===value)} @click=${()=>selectQueue(value)}>${label} (${count})</button>`)}<span class="lmx-meta">Filters cover loaded records.</span></div>
-    <p class="lmx-meta">${!pf.queueFilter||pf.queueFilter==='all'?'Showing '+queueItems.length+' of '+num(q.total)+' returned records.':'Showing '+filtered.length+' matching records from '+queueItems.length+' loaded. '+num(q.total)+' reported in total.'}</p>
-    ${activeQueue.length?html`<div class="lmx-health-requests">${activeQueue.map(item=>healthRequestRow(item,state.space))}</div>`:emptyState(queueItems.length?(staleQueue.length?'Active queue is clear. Older overdue requests are in the backlog drawer below.':'No loaded records match this filter.'):'No open records were returned.',queueItems.length?(staleQueue.length?'Older overdue records are collapsed in the archive drawer below.':'Choose another filter.'):d.coverage==='full'?'No unanswered handoffs, seats or directed requests were found.':'Check coverage before treating this as an empty backlog.')}
-    ${staleQueue.length?html`<details class="lmx-coverage lmx-stale-drawer" aria-label="Older overdue requests backlog"><summary><strong>Older overdue requests (${staleQueue.length})</strong><span class="lmx-meta">Overdue for more than 48 hours</span></summary><div class="lmx-health-requests" style="margin-top:12px">${staleQueue.map(item=>healthRequestRow(item,state.space))}</div></details>`:nothing}
-    <a class="lm-btn lm-btn--secondary" href="#/queue">Review requests in Inbox</a>
-    ${(d.data_errors || []).length ? html`<p class="muted" style="font-size:12px">${d.data_errors.length} data error(s) flagged: ${d.data_errors.slice(0, 3).map((e) => e.type).join(', ')}</p>` : nothing}</section>`;
-  const runs = d.slots || [];
-  const runState = (slot) => {
-    const value = slot?.state || 'unknown';
-    const tone = value === 'pass' ? 'success' : ['failed', 'missed'].includes(value) ? 'danger' : 'neutral';
-    return html`<span class=${'lm-badge lm-badge--' + tone}>${value}</span><span class="lmx-meta"> · ${num(slot?.attempts?.length || 0)} attempts</span>`;
-  };
-  const recordedRuns = runs.filter(a => Object.values(a.slots || {}).some(slot => slot?.attempts?.length));
-  const latestAudit = d.days?.at(-1);
-  const mirrorValue = d.source_status?.audit === 'error' ? 'Unavailable' : !latestAudit ? 'Unknown' : latestAudit.mirror_checked === false ? 'Not enabled' : latestAudit.mirror_mismatches;
-  const runRows = recordedRuns.map((a) => html`<tr><td><a href=${'#/agent/' + encodeURIComponent(a.agent)}>${agentName(a.agent)}</a></td><td>${a.date || 'Unknown date'}</td>${['morning', 'midday', 'closeout'].map((slot) => html`<td>${runState(a.slots?.[slot])}</td>`)}</tr>`);
-  const dailyRuns = html`<details class="lmx-coverage" aria-label="Saved coordination checks"><summary>Saved coordination checks (${recordedRuns.length} agents)</summary>
-    <p>These are saved receipts. This page has no scheduler connection and does not start agent runs.</p>
-    ${d.source_status?.receipts === 'error' ? html`<p role="alert">Receipt storage could not be read. Retry this page.</p>` : runRows.length ? table(['Agent', 'Date', 'Morning', 'Midday', 'Closeout'], runRows) : html`<p>No coordination receipts were saved for this date. Agent execution and scheduling need a separate runner.</p>`}
-    <a href="#/slots">Open receipt calendar</a></details>`;
-  renderView(route, [route === 'health' ? 'Health' : 'Audit'], html`${route === 'health' ? html`${head('Health', 'See missing receipts and unresolved coordination before work falls through.')}<div class="lmx-cockpit-links"><a class="lm-btn lm-btn--secondary" href="#/slots">Daily receipt calendar</a><a class="lm-btn lm-btn--secondary" href="#/activity">Source Activity</a><a class="lm-btn lm-btn--secondary" href="#/agents">Team records</a></div><section class="lmx-health-metrics" aria-label="Coordination health summary">${[['Open coordination',q.total,'all'],['Overdue responses',c.overdue,'overdue'],['Agents with saved checks',d.source_status?.receipts==='error'?'Unavailable':recordedRuns.length,'receipts'],['Missing compatibility copies',mirrorValue,'mirror']].map(([label,value,filter])=>html`<button type="button" data-tone=${filter} @click=${()=>{if(filter==='receipts'){const el=document.querySelector('[aria-label="Saved coordination checks"]');if(el){el.open=true;el.scrollIntoView({block:'nearest'});}}else if(filter==='mirror')selectAudit('mirror');else selectQueue(filter);}}><strong>${value??'Unknown'}</strong><span>${label}</span></button>`)}</section><p class="lmx-meta">Updated ${d.generated_at ? hhmm(d.generated_at) : 'with this request'} · ${d.coverage || 'partial'} index coverage. Mirror counts describe the latest audit window.</p><details class="lmx-coverage"><summary>About missing compatibility copies</summary>${d.source_status?.audit === 'error' ? html`<p role="alert">Audit history could not be read. Retry this page.</p>` : latestAudit ? html`<p>Audit date: ${latestAudit.date}. ${latestAudit.window ? 'Window: '+new Date(latestAudit.window[0]).toLocaleString()+' to '+new Date(latestAudit.window[1]).toLocaleString()+'.' : 'The saved audit has no exact window metadata.'}</p><p>This counts log rows without an ACMI copy in that window. It does not measure a cumulative backlog or prove the original LogMem entry was lost.</p><p>Intentional mirror opt-outs: ${num(latestAudit.mirror_opt_out)}. Diagnose the writer policy and retry queue before replaying records.</p>` : html`<p>No audit result is available.</p>`}</details><details class="lmx-coverage"><summary>Runtime, billing and usage coverage</summary><p>This page has no live provider usage, billing, runner or schedule feed. Receipt records show saved checks only.</p></details>` : nothing}${queue}${dailyRuns}${head('Audit', 'The daily check that nothing was lost or left hanging. Each run writes a checkup entry to job:logmem-dogfood.')}${route === 'audit' ? viewOnlyNote(AUDIT_NOTE) : nothing}
-    <section class="lm-panel" style="padding:20px;display:flex;flex-wrap:wrap;gap:24px;align-items:center"><div style="flex:1 1 280px;display:flex;flex-direction:column;gap:6px"><span class="lm-eyebrow">7-day gate</span><span style="font-size:22px;font-weight:600">${g.pass ? 'Pass' : `Not yet: ${g.days_passing || 0} of last 7 passing`}</span><span style="font-size:13px" class="muted">Needs 7 consecutive passing days and the deliverable done.</span>${earliest?html`<span class="lmx-earliest" style="font-size:13px">${earliest.restart?html`The run restarts ${earliest.restart}. `:nothing}Earliest pass: <strong>${earliest.earliest}</strong>, if every day passes.</span>`:nothing}</div>
-      <div style="flex:2 1 420px;display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px">${strip}</div><div style="flex:1 1 200px;display:flex;flex-direction:column;gap:6px"><span class="lm-eyebrow">Deliverable</span>${stage((d.deliverable || {}).stage)}<span class="mono subtle" style="font-size:12px">job:${(d.deliverable || {}).job || ''}</span></div></section>
-    <section id="health-history"><h2 class="lmx-section-title">Audit history</h2><div class="lmx-filter" role="group" aria-label="Audit failure filters">${[['all','All days'],['mirror','Missing copies'],['unanswered','Unanswered'],['degraded','Degraded']].map(([value,label])=>html`<button type="button" class="lmx-typepill" aria-pressed=${String((pf.auditFilter||'all')===value)} @click=${()=>selectAudit(value)}>${label} (${auditDays(d.days||[],value).length})</button>`)}</div><div class="lmx-audit-history">${rows.length?rows.map(day=>auditBreakdownCard(day)):emptyState((d.days||[]).length?'No saved days match this filter.':'No checks yet.',(d.days||[]).length?'Choose All days to inspect every returned audit.':'The first daily check writes its result here.')}</div></section>`);
+  const pf = filt('health:' + state.space);
+  const observedAudit = d.days?.at(-1);
+  observeTelemetry(state.space, { mirror: { value: d.source_status?.audit === 'error' || observedAudit?.mirror_checked === false ? null : typeof observedAudit?.mirror_mismatches === 'number' ? observedAudit.mirror_mismatches : null, label: d.source_status?.audit === 'error' ? 'Unavailable' : observedAudit?.mirror_checked === false ? 'Not enabled' : 'Unknown' } });
+  const draw = () => {
+    const g = d.gate || {}, last7 = (d.days || []).slice(-7), earliest = earliestPass(d.days, g);
+    const strip = Array.from({ length: 7 }, (_, i) => { const x = last7[i - (7 - last7.length)]; const st = !x ? 'background:var(--surface-sunken);color:var(--text-subtle)' : x.pass ? 'background:var(--success-subtle);color:var(--success)' : 'background:var(--danger-subtle);color:var(--danger)'; return html`<div style=${'display:flex;flex-direction:column;align-items:center;padding:10px 4px;border-radius:var(--radius-md);font-family:var(--font-mono);font-size:12px;' + st}><span>${x ? x.date.slice(5) : '—'}</span><span>${x ? (x.paused ? 'PAUSED' : x.pass === true ? 'PASS' : x.pass === false ? 'FAIL' : 'UNKNOWN') : '—'}</span></div>`; });
+    const rows = auditDays(d.days || [], pf.auditFilter || 'all');
+    const q = d.pending || { items: [], total: 0, counts: {} };
+    const c = q.counts || {};
+    const queueItems = q.items || [], filtered = healthQueueItems(queueItems, pf.queueFilter || 'all');
+    const activeQueue = filtered.filter(i => !isStaleTicket(i));
+    const staleQueue = filtered.filter(i => isStaleTicket(i));
+    const runs = d.slots || [];
+    const runState = (slot) => {
+      const value = slot?.state || 'unknown';
+      const tone = value === 'pass' ? 'success' : ['failed', 'missed'].includes(value) ? 'danger' : 'neutral';
+      return html`<span class=${'lm-badge lm-badge--' + tone}>${value}</span><span class="lmx-meta"> · ${num(slot?.attempts?.length || 0)} attempts</span>`;
+    };
+    const recordedRuns = runs.filter(a => Object.values(a.slots || {}).some(slot => slot?.attempts?.length));
+    const latestAudit = d.days?.at(-1);
+    const mirrorValue = d.source_status?.audit === 'error' ? 'Unavailable' : !latestAudit ? 'Unknown' : latestAudit.mirror_checked === false ? 'Not enabled' : latestAudit.mirror_mismatches;
+    const runRows = recordedRuns.map((a) => html`<tr><td><a href=${'#/agent/' + encodeURIComponent(a.agent)}>${agentName(a.agent)}</a></td><td>${a.date || 'Unknown date'}</td>${['morning', 'midday', 'closeout'].map((slot) => html`<td>${runState(a.slots?.[slot])}</td>`)}</tr>`);
+
+    const defaultTab = route === 'audit' ? 'audit' : 'requests';
+    const tab = ['requests', 'audit', 'receipts'].includes(pf.tab) ? pf.tab : defaultTab;
+    const setTab = (k) => { pf.tab = k; saveFilt(); draw(); };
+    const selectQueue = (filter) => { pf.tab = 'requests'; pf.queueFilter = filter; saveFilt(); draw(); };
+    const selectAudit = (filter) => { pf.tab = 'audit'; pf.auditFilter = filter; saveFilt(); draw(); };
+
+    renderView(route, [route === 'health' ? 'Health' : 'Audit'], html`
+      <header class="lmx-pageheader">
+        <div>
+          <span class="lm-eyebrow">Updated ${d.generated_at ? hhmm(d.generated_at) : 'with this request'} · ${d.coverage || 'partial'} index coverage</span>
+          <h1>${route === 'health' ? 'Health' : 'Audit'}</h1>
+          <p class="lmx-meta" style="margin:4px 0 0">${route === 'health' ? 'Missing receipts, overdue handoffs, and daily coordination audits in one view.' : 'The daily check that nothing was lost or left hanging.'}</p>
+        </div>
+        <div class="lmx-cockpit-links">
+          <a class="lm-btn lm-btn--secondary" style="text-decoration:none" href="#/channels/fleet-truth">Fleet truth</a>
+          <a class="lm-btn lm-btn--secondary" style="text-decoration:none" href="#/slots">Daily slots</a>
+          <a class="lm-btn lm-btn--secondary" style="text-decoration:none" href="#/queue">Inbox</a>
+        </div>
+      </header>
+      ${route === 'audit' ? viewOnlyNote(AUDIT_NOTE) : nothing}
+
+      <section class="lm-kpi-strip" aria-label="Coordination health summary">
+        <button type="button" class="lm-kpi-cell lm-ft-kpi-btn" aria-pressed=${String(tab === 'requests' && (pf.queueFilter || 'all') === 'all')} @click=${() => selectQueue('all')}><span class="lm-kpi-lbl">Requests waiting</span><span class="lm-kpi-val">${num(q.total)}</span><span class="lm-kpi-sub">${num(c.handoffs)} handoffs · ${num(c.directed)} directed</span></button>
+        <button type="button" class="lm-kpi-cell lm-ft-kpi-btn" aria-pressed=${String(tab === 'requests' && pf.queueFilter === 'overdue')} @click=${() => selectQueue('overdue')}><span class="lm-kpi-lbl">Overdue responses</span><span class="lm-kpi-val">${num(c.overdue)}</span><span class="lm-kpi-sub">past reply deadline</span></button>
+        <button type="button" class="lm-kpi-cell lm-ft-kpi-btn" aria-pressed=${String(tab === 'receipts')} @click=${() => setTab('receipts')}><span class="lm-kpi-lbl">Saved checks</span><span class="lm-kpi-val">${d.source_status?.receipts === 'error' ? 'Err' : recordedRuns.length}</span><span class="lm-kpi-sub">agents with receipts</span></button>
+        <button type="button" class="lm-kpi-cell lm-ft-kpi-btn" aria-pressed=${String(tab === 'audit' && pf.auditFilter === 'mirror')} @click=${() => selectAudit('mirror')}><span class="lm-kpi-lbl">Mirror gaps</span><span class="lm-kpi-val">${mirrorValue ?? '—'}</span><span class="lm-kpi-sub">latest audit window</span></button>
+      </section>
+
+      <section class="lm-ctabs" aria-label="Health & Audit views">
+        <div class="lm-ctabs-bar">
+          <div class="lm-ctabs-list" role="tablist" aria-label="Health sections">
+            <button type="button" role="tab" class="lm-ctabs-btn" aria-selected=${String(tab === 'requests')} @click=${() => setTab('requests')}>Waiting Requests <span class="lm-ctabs-count">${num(q.total)}</span></button>
+            <button type="button" role="tab" class="lm-ctabs-btn" aria-selected=${String(tab === 'audit')} @click=${() => setTab('audit')}>7-Day Gate &amp; Audit <span class="lm-ctabs-count">${(d.days || []).length}</span></button>
+            <button type="button" role="tab" class="lm-ctabs-btn" aria-selected=${String(tab === 'receipts')} @click=${() => setTab('receipts')}>Saved Receipts <span class="lm-ctabs-count">${recordedRuns.length}</span></button>
+          </div>
+          <a class="lm-btn lm-btn--secondary" style="text-decoration:none" href="#/queue">Open Inbox →</a>
+        </div>
+
+        <div class="lm-ctabs-panel">
+          ${tab === 'requests' ? html`
+            <div class="lm-ftbar" id="health-queue">
+              <div class="lm-ftbar-pills" role="group" aria-label="Request filters">
+                ${[['all', 'All', queueItems.length], ['overdue', 'Overdue', queueItems.filter(i => overdueRequest(i)).length], ['unindexed', 'Not indexed', queueItems.filter(unindexedRequest).length]].map(([value, label, count]) => html`<button type="button" class="lm-ftbar-pill" aria-pressed=${String((pf.queueFilter || 'all') === value)} @click=${() => selectQueue(value)}>${label} <span>${count}</span></button>`)}
+              </div>
+              <span class="lmx-meta">${filtered.length} matching of ${queueItems.length} loaded (${num(q.total)} total)</span>
+            </div>
+            ${d.coverage !== 'full' ? html`<div class="lmx-coverage-note"><strong>Partial index coverage:</strong> combines indexed requests with recent source handoffs. Run history indexing before treating this as the complete backlog.</div>` : nothing}
+            ${activeQueue.length ? html`<div class="lmx-health-requests">${activeQueue.map(item => healthRequestRow(item, state.space))}</div>` : emptyState(queueItems.length ? (staleQueue.length ? 'Active queue is clear; older overdue requests are shown below.' : 'No loaded records match this filter.') : 'No open records were returned.', queueItems.length ? 'Choose another filter.' : 'No unanswered handoffs, seats, or directed requests were found.')}
+            ${staleQueue.length ? html`<section class="lmx-stack" aria-label="Older overdue requests backlog"><h3 class="lm-kn-dayhead">Older overdue backlog (&gt;48h) <span class="mono">${staleQueue.length}</span></h3><div class="lmx-health-requests">${staleQueue.map(item => healthRequestRow(item, state.space))}</div></section>` : nothing}
+            ${(d.data_errors || []).length ? html`<p class="muted" style="font-size:12px">${d.data_errors.length} data error(s) flagged: ${d.data_errors.slice(0, 3).map((e) => e.type).join(', ')}</p>` : nothing}
+          ` : nothing}
+
+          ${tab === 'audit' ? html`
+            <section class="lm-plain-panel" style="display:flex;flex-wrap:wrap;gap:20px;align-items:center">
+              <div style="flex:1 1 260px;display:flex;flex-direction:column;gap:6px">
+                <span class="lm-eyebrow">7-day gate</span>
+                <span style="font-size:20px;font-weight:600">${g.pass ? 'Pass' : `Not yet: ${g.days_passing || 0} of last 7 passing`}</span>
+                <span style="font-size:13px" class="muted">Needs 7 consecutive passing days and the deliverable done.</span>
+                ${earliest ? html`<span class="lmx-earliest" style="font-size:13px">${earliest.restart ? html`The run restarts ${earliest.restart}. ` : nothing}Earliest pass: <strong>${earliest.earliest}</strong>, if every day passes.</span>` : nothing}
+              </div>
+              <div style="flex:2 1 400px;display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px">${strip}</div>
+              <div style="flex:1 1 180px;display:flex;flex-direction:column;gap:6px">
+                <span class="lm-eyebrow">Deliverable</span>
+                ${stage((d.deliverable || {}).stage)}
+                <span class="mono subtle" style="font-size:12px">job:${(d.deliverable || {}).job || ''}</span>
+              </div>
+            </section>
+            ${(d.days || []).length ? healthAuditChart({ days: d.days }) : nothing}
+            <div class="lm-ftbar" id="health-history">
+              <div class="lm-ftbar-pills" role="group" aria-label="Audit failure filters">
+                ${[['all', 'All days'], ['mirror', 'Missing copies'], ['unanswered', 'Unanswered'], ['degraded', 'Degraded']].map(([value, label]) => html`<button type="button" class="lm-ftbar-pill" aria-pressed=${String((pf.auditFilter || 'all') === value)} @click=${() => selectAudit(value)}>${label} <span>${auditDays(d.days || [], value).length}</span></button>`)}
+              </div>
+              <span class="lmx-meta">${latestAudit ? `Latest audit: ${latestAudit.date} · opt-outs: ${num(latestAudit.mirror_opt_out)}` : 'No audit yet'}</span>
+            </div>
+            <div class="lmx-audit-history">${rows.length ? rows.map(day => auditBreakdownCard(day)) : emptyState((d.days || []).length ? 'No saved days match this filter.' : 'No checks yet.', (d.days || []).length ? 'Choose All days to inspect every returned audit.' : 'The first daily check writes its result here.')}</div>
+          ` : nothing}
+
+          ${tab === 'receipts' ? html`
+            <p class="lmx-meta" style="margin:0">Saved coordination receipts only — this page has no live runner, scheduler, or provider billing feed.</p>
+            ${d.source_status?.receipts === 'error' ? html`<p role="alert">Receipt storage could not be read. Retry this page.</p>` : runRows.length ? table(['Agent', 'Date', 'Morning', 'Midday', 'Closeout'], runRows) : emptyState('No coordination receipts saved for this date.', 'Agent execution and scheduling run in a separate runner.')}
+            <div><a class="lm-btn lm-btn--secondary" style="text-decoration:none" href="#/slots">Open receipt calendar →</a></div>
+          ` : nothing}
+        </div>
+      </section>
+    `);
   };
   draw();
 }

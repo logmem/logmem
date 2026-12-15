@@ -3,6 +3,7 @@
 import {clearInteractions} from './interactions.js';
 import { NOTICE } from './session-states.js';
 import { bootstrapAccount, configureAccount, chooseSpace, showCustomerLogin, showCreateSpace, showAccount, signOutCustomer, showNewTask } from './account.js';
+import { showAdminBilling } from './billing-view.js';
 import { html } from '/vendor/lit-html-3.2.1/lit-html.js';
 import { state, live, getJSON, api, invalidateLoads, setSignedOutHook, setCustomerAccessChangedHook, setSessionRefresher, toast } from './core.js';
 import { refreshSession } from './session-keepalive.js';
@@ -15,6 +16,7 @@ import { pages, setOkHook } from './views.js';
 import { registerDecisions } from './decisions-view.js';
 import { registerFleetTruth } from './fleet-truth-view.js';
 import { registerAccess } from './access-view.js';
+import { registerChat } from './chat-view.js';
 import { openSearch, searchOpen, closeSearch } from './search.js';
 import { setWalkOkHook, cancelWalkLoads } from './walk.js';
 
@@ -54,6 +56,7 @@ setOkHook(ok);
 registerDecisions(pages, ok);
 registerFleetTruth(pages, ok);
 registerAccess(pages);
+registerChat(pages);
 setWalkOkHook(ok);
 setSignedOutHook(login);
 let customerAccessRefreshPending=false;
@@ -71,7 +74,9 @@ setCustomerAccessChangedHook(async(msg)=>{
 });
 setShellHooks({
   space: (s) => { clearInteractions();if(state.customer)return chooseSpace(s); if (drawerOpen()) closeDrawer(); state.space = s; live.decisionReceipt = null; live.home = null; live.jobs = null; live.needs = null; try { localStorage.setItem('lm-space', s); } catch (e) { /* storage blocked */ } live.rev = null; route(); refreshNeeds(); },
-  createSpace: showCreateSpace, account:()=>{location.hash='#/account';showAccount();},
+  createSpace: showCreateSpace,
+  importSpace: () => { location.hash = '#/account/import'; showAccount('import'); },
+  account: () => { location.hash = '#/account'; showAccount('members'); },
   signOut: () => state.customer?signOutCustomer():fetch('/api/logout', { method: 'POST' }).then(() => location.reload()),
 });
 
@@ -86,7 +91,8 @@ function route() {
   cancelWalkLoads();
   invalidateLoads();
   if(state.customer&&!state.spaceId)return;
-  if(state.customer&&location.hash==='#/account')return showAccount();
+  if(state.customer&&location.hash.startsWith('#/account')){const tab=location.hash.split('/')[2];return showAccount(tab||'members');}
+  if(state.customer&&location.hash==='#/admin-billing')return showAdminBilling();
   if(state.customer&&location.hash==='#/new-task')return showNewTask();
   const parts = (location.hash.replace(/^#\/?/, '') || 'home').split('/');
   const page = pages[parts[0]] || pages.home;

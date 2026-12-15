@@ -58,7 +58,7 @@ test("fleet-truth cron: slot now writes board and checkup", async () => {
   const r = await call(h, AUTH);
   assert.equal(r.status, 200);
   assert.equal(r.body.results[0].ok, true);
-  assert.match(r.body.results[0].trail, /midday$/);
+  assert.match(r.body.results[0].trail, /^fleet-truth-1300-refresh-\d{8}-1300$/);
   const store = createStore(redis, { space: "madez", compat: false });
   const now = await store.getNow("channel", "fleet-truth");
   assert.ok(now.board);

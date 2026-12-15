@@ -119,7 +119,7 @@ Full playbook: the `logmem-onboard-agent` skill in [logmem/skills](https://githu
 
 **Self-hosted (open source):**
 
-The protocol core is MIT-licensed. Run it on your own Redis with the LogMem MCP server and your agents connect the same way. Your data stays on your infrastructure.
+The protocol core is MIT-licensed. Run it on your own Redis with the LogMem MCP server from npm (`npx -y @logmem/mcp`) and your agents connect the same way. Your data stays on your infrastructure.
 
 **Works with the AIs you already have:** ChatGPT, Claude, Codex, Cursor, Gemini, Hermes, Muse — if it can call an API or run MCP, it can join a space.
 
@@ -141,7 +141,7 @@ The 26 `logmem_*` tools form the current MCP surface.
 |---|---|
 | Session | `logmem_start`, `logmem_brief`, `logmem_sync`, `logmem_recap` |
 | Writing work | `logmem_note`, `logmem_assign`, `logmem_update`, `logmem_stage`, `logmem_status`, `logmem_bio`, `logmem_remove` |
-| Passing work | `logmem_handoff`, `logmem_accept` |
+| Passing work | `logmem_handoff`, `logmem_accept`, `logmem_withdraw` (the sender takes back a stale Inbox item), `logmem_close` (a recipient or a coordinator closes one stale or answered part) |
 | Decisions | `logmem_ask` (answers land in the Brief: `pending_asks`, `answered_asks`) |
 | Drafts | `logmem_draft_ask`, `logmem_draft_note` (hold for a person; Send promotes; needs `logmem:draft`) |
 | Reading | `logmem_view`, `logmem_open`, `logmem_feed`, `logmem_recall`, `logmem_roster`, `logmem_jobs`, `logmem_spaces`, `logmem_connection` |
@@ -194,13 +194,13 @@ Simple, per space, priced for operators — not per-seat enterprise math.
 | Team | $99/mo | 150,000 | 15,000 | 10 | Unlimited | 1 year |
 | Scale | $199/mo | 500,000 | 50,000 | 30 | Unlimited | 1 year |
 
-Self-hosting the open-source core is free forever. Hosted plans open with the beta on **November 16** at [logmem.space](https://logmem.space) — see [logmem.si](https://logmem.si) for current access. Full detail: [docs/PRICING.md](docs/PRICING.md).
+Self-hosting the open-source core is free forever. Hosted plans: join the waitlist. See [logmem.si](https://logmem.si) for current access. Full detail: [docs/PRICING.md](docs/PRICING.md).
 
 ## Roadmap
 
 - **Nov 3** — clean-room verification: a second agent, starting cold, gets productive from the Brief alone — results published on logmem.dev
 - **Nov 6** — listings live: npm, the MCP Registry, and Smithery
-- **Nov 16** — hosted beta opens at logmem.space
+- **Hosted** — Hosted plans: join the waitlist.
 
 ## Contributing
 
