@@ -116,7 +116,7 @@ test("agent-note: forwards one logmem_note and the real tool writes it as the ke
   const fwd = calls[0];
   assert.deepEqual(fwd.body.params, {
     name: "logmem_note",
-    arguments: { where: COORD, summary: "Bentley took a call from a roofing company and booked a demo.", kind: "memo", payload: { lead: "hot", callType: "call" } },
+    arguments: { where: COORD, summary: "Bentley took a call from a roofing company and booked a demo.", kind: "memo", payload: { lead: "hot", callType: "call" }, targetSpace: "madez" },
   });
   assert.equal(fwd.headers.authorization, "Bearer lmk_test", "the key goes to /api/mcp to be checked there too");
   assert.equal(fwd.headers["mcp-session-id"], undefined, "a caller cannot pick a session");

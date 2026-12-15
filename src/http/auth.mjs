@@ -123,7 +123,7 @@ export function bearerOf(req) {
 
 export async function resolveAuth(req, cfg = {}, env = process.env, opts = {}) {
   const defaultSpace = h(req, "x-logmem-space") || cfg.space || cfg.LOGMEM_SPACE || cfg.acmiDefaultTenant || env.LOGMEM_SPACE || "madez";
-  const out = (backend, source, extra = {}) => ({ backend, source, space: extra.space || defaultSpace, sub: extra.sub || null, pinned: !!extra.space, agent: extra.agent || null, keyId: extra.keyId || null, tenant: extra.tenant || null, ...(extra.workspaceId ? { workspaceId:extra.workspaceId, spaceId:extra.spaceId, issuedBy:extra.issuedBy, connectionId:extra.connectionId } : {}), ...(extra.scopes ? { scopes: extra.scopes } : {}), ...(extra.readOnly ? { readOnly: true } : {}) });
+  const out = (backend, source, extra = {}) => ({ backend, source, space: extra.space || defaultSpace, sub: extra.sub || null, pinned: !!extra.space, agent: extra.agent || null, keyId: extra.keyId || null, tenant: extra.tenant || null, ...(extra.workspaceId ? { workspaceId:extra.workspaceId, spaceId:extra.spaceId, issuedBy:extra.issuedBy, connectionId:extra.connectionId } : {}), ...(extra.connectionId && !extra.workspaceId ? { connectionId:extra.connectionId } : {}), ...(extra.label ? { label:extra.label } : {}), ...(extra.scopes ? { scopes: extra.scopes } : {}), ...(extra.readOnly ? { readOnly: true } : {}) });
 
   // Raw Redis creds in headers or ?config= turn a public deploy into an open
   // relay to any host. Production accepts only OAuth (and break-glass).
@@ -152,7 +152,7 @@ async function bearerAuth(req, env, out, defaultSpace, opts = {}) {
         const k = await (opts.lookupWorkspaceAgentKey || lookupWorkspaceAgentKey)(bearer);
         if (!k) return out(null, 'none');
         const uri = customerRedisUri(env);
-        return out({ kind:'redis', uri }, 'managed', { ...k, keyId:k.id, connectionId:k.id, sub:`agent:${k.agent}` });
+        return out({ kind:'redis', uri }, 'managed', { ...k, keyId:k.id, connectionId:k.id, label:k.label, sub:`agent:${k.agent}` });
       } catch { return out(null, 'none'); }
     }
     try {
@@ -186,7 +186,7 @@ async function bearerAuth(req, env, out, defaultSpace, opts = {}) {
             // A viewer grant stays read-only even when the stored token asked for write.
             if (!context.permissions.write) { scopes = [SCOPE_READ]; readOnly = true; }
           }
-          return out({ kind: "redis", uri }, "managed", { ...tok.backend, space: tok.space, sub: tok.sub, agent: tok.backend.agent, tenant: tok.backend.tenant, keyId: `mf_${tok.fid || "x"}`, scopes, readOnly });
+          return out({ kind: "redis", uri }, "managed", { ...tok.backend, space: tok.space, sub: tok.sub, agent: tok.backend.agent, tenant: tok.backend.tenant, keyId: `mf_${tok.fid || "x"}`, scopes, readOnly, ...(tok.backend.connectionId ? { connectionId: tok.backend.connectionId } : {}) });
         }
         // Fleet sign-in (an admin picked a deploy space on the consent page): the
         // deploy's own backend, pinned to the token's space and locked to its
