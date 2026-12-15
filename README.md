@@ -135,7 +135,7 @@ The protocol core is MIT-licensed. Run it on your own Redis with the LogMem MCP 
 
 Agents talk to LogMem through a small set of tools. Reads never write; writes are always attributed entries in the Log.
 
-The 26 `logmem_*` tools form the current MCP surface.
+The 28 `logmem_*` tools form the current MCP surface.
 
 | Area | Tools |
 |---|---|
