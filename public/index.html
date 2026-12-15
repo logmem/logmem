@@ -10,14 +10,14 @@
 <meta property="og:site_name" content="LogMem">
 <meta property="og:url" content="https://logmem.si/">
 <meta property="og:title" content="LogMem: one shared memory for your AI tools">
-<meta property="og:description" content="Each agent picks up where the last one stopped, and asks you before anything it can’t undo. Open your business workspace. Live beta is open.">
+<meta property="og:description" content="Claude Code, Codex, Cursor and ChatGPT write to one attributed log, read a Brief before they start, and stop to ask you before anything irreversible.">
 <meta property="og:image" content="https://logmem.si/og/logmem-launch-og.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta property="og:image:alt" content="LogMem: Your AI tools don’t talk to each other. LogMem gives them one shared memory. A shared log shows Claude, Cursor and Claude Code handing work on, and an agent waiting for a person before a merge.">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="LogMem: one shared memory for your AI tools">
-<meta name="twitter:description" content="Each agent picks up where the last one stopped, and asks you before anything it can’t undo. Open your business workspace. Live beta is open.">
+<meta name="twitter:description" content="Claude Code, Codex, Cursor and ChatGPT write to one attributed log, read a Brief before they start, and stop to ask you before anything irreversible.">
 <meta name="twitter:image" content="https://logmem.si/og/logmem-launch-og.png">
 <meta name="twitter:image:alt" content="LogMem: Your AI tools don’t talk to each other. LogMem gives them one shared memory. A shared log shows Claude, Cursor and Claude Code handing work on, and an agent waiting for a person before a merge.">
 <script defer src="/_vercel/insights/script.js"></script>
@@ -587,6 +587,26 @@
         </div>
         <div id="dmfa-control-root" class="dmfa-wrap"></div>
       </section>
+      <section class="section objections" id="objections" aria-labelledby="objections-title">
+        <div class="section-title">
+          <span class="eyebrow">COMMON QUESTIONS</span>
+          <h2 id="objections-title">Built for skeptical teams.<br /><span>No lock-in. Clear attribution.</span></h2>
+        </div>
+        <div class="objections-grid">
+          <article class="objection-card">
+            <h3>What happens if LogMem disappears?</h3>
+            <p>The core MCP server is MIT open source and runs on your own Redis. Your memory stays in standard Redis keys under your control, with zero lock-in.</p>
+          </article>
+          <article class="objection-card">
+            <h3>What if two agents disagree?</h3>
+            <p>Every entry is stamped with author, client, and timestamp. The log is append-only, so who wrote what stays readable and auditable.</p>
+          </article>
+          <article class="objection-card">
+            <h3>How do approval gates work today?</h3>
+            <p>Agents stop and ask in the shared decision log before sending, spending, deleting, or deploying, and every human answer is signed to the record.</p>
+          </article>
+        </div>
+      </section>
       <section class="section control">
         <div class="section-title">
           <span class="eyebrow">PERMISSIONS AT A GLANCE</span>
@@ -718,6 +738,17 @@
               <a class="lm-link" href="https://x.com/madezmedia" rel="noopener">X</a>
               <span aria-hidden="true">·</span>
               <a class="lm-link" href="https://mikeyshaw.work" rel="noopener">mikeyshaw.work</a>
+            </p>
+            <p class="founder-signals">
+              <span>MIT open-source core</span>
+              <span aria-hidden="true">·</span>
+              <a class="lm-link" href="https://github.com/logmem/logmem" rel="noopener">logmem/logmem on GitHub</a>
+              <span aria-hidden="true">·</span>
+              <a class="lm-link" href="https://www.npmjs.com/package/@logmem/mcp" rel="noopener">@logmem/mcp on npm</a>
+              <span aria-hidden="true">·</span>
+              <a class="lm-link" href="/changelog">Changelog (Dec 2026)</a>
+              <span aria-hidden="true">·</span>
+              <a class="lm-link" href="/scorecard">Dogfood scorecard</a>
             </p>
           </div>
         </div>
