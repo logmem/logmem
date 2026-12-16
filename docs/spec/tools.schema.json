@@ -586,6 +586,10 @@
           "origin": {
             "type": "string",
             "description": "Trail this draft follows from"
+          },
+          "targetSpace": {
+            "type": "string",
+            "description": "Connection space assertion. Required for writes and optional for reads. It must match this connection's bound space."
           }
         },
         "additionalProperties": false,
@@ -631,6 +635,10 @@
           "channel": {
             "type": "string",
             "description": "channel id without prefix, optional"
+          },
+          "targetSpace": {
+            "type": "string",
+            "description": "Connection space assertion. Required for writes and optional for reads. It must match this connection's bound space."
           }
         },
         "additionalProperties": false,
