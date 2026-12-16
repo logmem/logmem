@@ -33,8 +33,15 @@ import { acmiKey } from "../src/core/keys.mjs";
 import { fromDescriptor, descriptorFromEnv } from "../src/lib/backend.mjs";
 import { validateKeySegments } from "../src/lib/helpers.mjs";
 import { handoffSettlement, isDeclined } from "../src/core/tools.mjs";
+import { listBlockers } from "../src/core/blockers.mjs";
 
 export const DAY_MS = 24 * 3600 * 1000;
+// The settlement scan reaches back this far so a late accept still pairs with
+// its handoff. Volume metrics (entries, agents, handoffs, unanswered) keep
+// their own short windows below, so a wider scan never widens the volume.
+export const SETTLEMENT_LOOKBACK_MS = 60 * DAY_MS;
+/** True when an address list contains a person: human:<id> in any position. */
+const mentionsPerson = (to) => (Array.isArray(to) ? to : [to]).some((x) => String(x || "").startsWith("human:"));
 export const CHECK_JOB = "logmem-dogfood";
 export const DELIVERABLE_JOB = "logmem-v0-ship";
 export const CHECK_BY = "agent:logmem-check";
@@ -170,17 +177,21 @@ export async function runCheck(redis, {
     return shiftCache.get(e.shift);
   };
   const handoffs = new Map(); // trail -> { ts, to, where, logs: [{ ns, id }] } (a handoff is written to more than one log)
-  const accepts = new Set(); // trails accepted (lm side)
+  const accepts = new Map(); // trail -> settlement ts (accepted, or declined: both answer it)
   const stuckAlready = new Set();
+  // Every person handoff also creates a blocker record, so classify by record
+  // too: a task for a person never fails agent health even if its entry shape
+  // hides the human: address.
+  const personTrails = new Set((await listBlockers(store)).map((b) => b.trail));
 
   for (const { ns, id } of logKeys) {
     if (ns === "job" && id === CHECK_JOB) continue; // the audit log doesn't audit itself
-    const recent = await store.readLog(ns, id, { sinceMs: now - lookbackMs, untilMs: now });
+    const recent = await store.readLog(ns, id, { sinceMs: now - SETTLEMENT_LOOKBACK_MS, untilMs: now });
     for (const e of recent) {
-      if (e.origin && handoffSettlement(e.kind, e.payload)) accepts.add(e.origin); // accepted, or declined: both answer it
+      if (e.origin && handoffSettlement(e.kind, e.payload)) accepts.set(e.origin, e.ts);
       if (e.kind === "stuck" && e.payload?.unanswered_handoff) stuckAlready.add(e.payload.unanswered_handoff);
       // Handoffs to a person (human:<id>) are blockers: a slow person must not fail the agents' health.
-      if (e.kind === "handoff" && e.trail && !String(e.to || "").startsWith("human:")) {
+      if (e.kind === "handoff" && e.trail && !mentionsPerson(e.to)) {
         const h = handoffs.get(e.trail);
         if (!h) handoffs.set(e.trail, { ts: e.ts, to: e.to, where: e.job, logs: [{ ns, id }] });
         else if (!h.logs.some((l) => l.ns === ns && l.id === id)) h.logs.push({ ns, id });
@@ -212,25 +223,37 @@ export async function runCheck(redis, {
     // Manager resolutions settle the canonical record without impersonating its recipient.
     if (item?.id === id && item.space === space && item.type === "handoff"
       && item.request_trail === trail && String(item.to || "").replace(/^agent:/, "") === recipient
-      && ["answered", "declined"].includes(item.response)) return true;
-    if (accepts.has(trail)) return true;
+      && ["answered", "declined"].includes(item.response)) return { answered: true, ts: Number(item.responded_at || item.ts) || h.ts };
+    if (accepts.has(trail)) return { answered: true, ts: accepts.get(trail) };
     // Every log the handoff was written to, plus the recipient's own timeline.
-    const keys = new Set([acmiKey(space, "agent", String(h.to || "").replace(/^agent:/, ""), "log"), ...h.logs.map((l) => acmiKey(space, l.ns, l.id, "log"))]);
+    const keys = new Set([acmiKey(space, "agent", recipient, "log"), ...h.logs.map((l) => acmiKey(space, l.ns, l.id, "log"))]);
     for (const k of keys) {
       const rows = await acmiRows(redis, k, h.ts, "+inf");
-      if (rows.some((r) => r.parentCorrelationId === trail && acmiAnswers(r))) return true;
+      const hit = rows.find((r) => r.parentCorrelationId === trail && acmiAnswers(r));
+      if (hit) return { answered: true, ts: Number(hit.ts) || h.ts };
     }
-    return false;
+    // Widen the accept lookup past the window: a settlement older than the
+    // scan still answers this handoff. The read is narrow (this trail only)
+    // and only runs when every in-window answer already failed.
+    const lmLogs = [...h.logs.map((l) => [l.ns, l.id]), ["agent", recipient]];
+    for (const [ns, lmId] of lmLogs) {
+      let rows = [];
+      try { rows = await store.readLog(ns, lmId, { sinceMs: 0, untilMs: now }); } catch { rows = []; }
+      const hit = rows.find((e) => e.origin === trail && handoffSettlement(e.kind, e.payload));
+      if (hit) return { answered: true, ts: hit.ts };
+    }
+    return { answered: false, ts: 0 };
   };
 
   const stuckToWrite = [];
   for (const [trail, h] of handoffs) {
-    const answered = await acked(trail, h);
-    if (h.ts >= from) {
-      day.handoffs++;
-      if (answered) day.accepted++;
-    }
-    if (!answered && now - h.ts > DAY_MS) {
+    // A task for a person is a blocker, not agent health: never count it.
+    if (personTrails.has(trail) || mentionsPerson(h.to)) continue;
+    const res = await acked(trail, h);
+    if (h.ts >= from) day.handoffs++;
+    // The accept counts on the day it lands, however late it is.
+    if (res.answered && res.ts >= from) day.accepted++;
+    if (!res.answered && now - h.ts > DAY_MS && now - h.ts <= lookbackMs) {
       day.unanswered_24h++;
       if (!stuckAlready.has(trail)) stuckToWrite.push({ trail, h });
     }

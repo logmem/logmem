@@ -2,6 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { createMemoryRedis } from "../src/lib/memory-redis.mjs";
 import { createStore } from "../src/core/store.mjs";
+import { createMirror } from "../src/core/mirror.mjs";
 import { acmiKey } from "../src/core/keys.mjs";
 import { computeItemId, getCoordItem } from "../src/core/coord.mjs";
 import { interact } from "../src/http/interactions.mjs";
@@ -225,4 +226,43 @@ test("a resolution memo alone cannot clear an unanswered handoff", async () => {
   await store.append("agent", "bentley", { ts: later, kind: "memo", by: "human:mikey", trail: "fake-resolution", origin: ho.trail, summary: "Resolved", payload: { disposition: "manager-resolved" } });
   const { day } = await runCheck(redis, { space: "madez", now: later + 1000, write: false });
   assert.equal(day.unanswered_24h, 1);
+});
+
+// --- late accepts and person handoffs (job: fleet-watchdog-lookback) ---------
+
+test("an accept written on day 8 counts as accepted", async () => {
+  const redis = createMemoryRedis();
+  const { a } = await team(redis, "madez");
+  const T0 = Date.now();
+  const ho = await sc(a, "logmem_handoff", { to: "grok-local", where: "job:logmem-v0-ship", summary: "late accept" });
+  const writer = createStore(redis, { space: "madez", mirror: createMirror(redis, "madez") });
+  await writer.append("agent", "grok-local", {
+    ts: T0 + 8 * DAY_MS, kind: "accepted", by: "agent:grok-local",
+    trail: `accepted-late-${ho.trail}`, origin: ho.trail, summary: "Accepted: day8",
+  });
+  const { day } = await runCheck(redis, { space: "madez", now: T0 + 8 * DAY_MS + 60 * 60 * 1000 });
+  assert.equal(day.unanswered_24h, 0, "a day-8 accept must not leave the handoff unanswered");
+  assert.ok(day.accepted >= 1, `a day-8 accept counts as accepted, got accepted=${day.accepted}`);
+});
+
+test("a person handoff does not set unanswered_24h", async () => {
+  const redis = createMemoryRedis();
+  const { a } = await team(redis, "madez");
+  await sc(a, "logmem_handoff", {
+    to: "human:mikey", where: "job:logmem-v0-ship", summary: "need your step",
+    walkthrough: { steps: [{ title: "Open the console" }] },
+  });
+  const { day } = await runCheck(redis, { space: "madez", now: Date.now() + 2 * DAY_MS });
+  assert.equal(day.unanswered_24h, 0, "a slow person must not fail agent health");
+});
+
+test("a handoff with a person in a receivers list does not set unanswered_24h", async () => {
+  const redis = createMemoryRedis();
+  const { a } = await team(redis, "madez");
+  const ho = await sc(a, "logmem_handoff", {
+    to: ["grok-local", "human:mikey"], where: "job:logmem-v0-ship", summary: "mixed receivers",
+  });
+  if (ho?.error) return; // tool refuses mixed lists: nothing to check
+  const { day } = await runCheck(redis, { space: "madez", now: Date.now() + 2 * DAY_MS });
+  assert.equal(day.unanswered_24h, 0, "a person in the receivers list must not fail agent health");
 });
