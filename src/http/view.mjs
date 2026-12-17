@@ -668,13 +668,35 @@ export async function buildView(redis, space, what, params = {}, now = Date.now(
 
   if (what === "agent") {
     const id = checkAgentId(String(params.id || ""), "id");
+    const cursor = parseCursor(params.cursor);
+    if (cursor === undefined) throw Object.assign(new Error("cursor must be a whole number of ms"), { code: "bad_cursor" });
+    const lim = Number(params.limit);
+    const limit = Number.isInteger(lim) && lim > 0 ? Math.min(lim, 500) : 200;
+    const logOpts = { reverse: true, limit };
+    if (cursor != null) logOpts.untilMs = cursor;
+    // Older pages only need the log slice (cursor set).
+    if (cursor != null) {
+      const log = await store.readLog("agent", id, logOpts);
+      const slimLog = log.map((e) => slim(e, `agent:${id}`));
+      return {
+        id,
+        log: await annotate(slimLog),
+        next_cursor: log.length === limit && log.length ? String(log.at(-1).ts - 1) : null,
+      };
+    }
     const [who, nowSlot, log, recap, follows, shifts] = await Promise.all([
-      store.getWho("agent", id), store.getNow("agent", id), store.readLog("agent", id, { reverse: true, limit: 200 }), store.getRecap(id), store.follows(id), store.recentShifts(id, 8),
+      store.getWho("agent", id), store.getNow("agent", id), store.readLog("agent", id, logOpts), store.getRecap(id), store.follows(id), store.recentShifts(id, 8),
     ]);
     // Accepted and declined both settle a handoff (same rule as the Brief: boolean true only).
     const settled = new Set(log.filter((e) => e.origin && handoffSettlement(e.kind, e.payload)).map((e) => e.origin));
     const slimLog = log.map((e) => slim(e, `agent:${id}`));
-    return { id, who, now: nowSlot, recap, follows, shifts, log: await annotate(slimLog), handoffs: log.filter((e) => e.kind === "handoff" && handoffAddresses(e.to, id) && !settled.has(e.trail)).map((e) => slim(e, `agent:${id}`)), seen: seen(log[0]?.ts, now) };
+    return {
+      id, who, now: nowSlot, recap, follows, shifts,
+      log: await annotate(slimLog),
+      handoffs: log.filter((e) => e.kind === "handoff" && handoffAddresses(e.to, id) && !settled.has(e.trail)).map((e) => slim(e, `agent:${id}`)),
+      seen: seen(log[0]?.ts, now),
+      next_cursor: log.length === limit && log.length ? String(log.at(-1).ts - 1) : null,
+    };
   }
 
   if (what === "jobs") return { jobs: await jobsView(store) };
@@ -683,7 +705,22 @@ export async function buildView(redis, space, what, params = {}, now = Date.now(
 
   if (what === "job") {
     const id = String(params.id || "");
-    const [who, nowSlot, log, sessions] = await Promise.all([store.getWho("job", id), store.getNow("job", id), store.readLog("job", id, { reverse: true, limit: 100 }), store.jobSessions(id)]);
+    const cursor = parseCursor(params.cursor);
+    if (cursor === undefined) throw Object.assign(new Error("cursor must be a whole number of ms"), { code: "bad_cursor" });
+    const lim = Number(params.limit);
+    const limit = Number.isInteger(lim) && lim > 0 ? Math.min(lim, 500) : 100;
+    const logOpts = { reverse: true, limit };
+    if (cursor != null) logOpts.untilMs = cursor;
+    if (cursor != null) {
+      const log = await store.readLog("job", id, logOpts);
+      const slimLog = log.map((e) => slim(e, `job:${id}`));
+      return {
+        id,
+        log: await annotate(slimLog),
+        next_cursor: log.length === limit && log.length ? String(log.at(-1).ts - 1) : null,
+      };
+    }
+    const [who, nowSlot, log, sessions] = await Promise.all([store.getWho("job", id), store.getNow("job", id), store.readLog("job", id, logOpts), store.jobSessions(id)]);
     const slimLog = log.map((e) => slim(e, `job:${id}`));
     // Open asks are computed here with the same rule as the Decisions page, not in the browser.
     const decisions = await withState(slimLog);
@@ -692,7 +729,10 @@ export async function buildView(redis, space, what, params = {}, now = Date.now(
       trail: b.trail, to: b.to, by: b.by, summary: b.summary, created_at: b.created_at,
       steps: (b.walkthrough?.steps || []).length, steps_done: (b.steps_done || []).length,
     }));
-    return { id, who, now: nowSlot, log: await annotate(slimLog), open_asks: decisions.waiting, tasks, shifts: sessions };
+    return {
+      id, who, now: nowSlot, log: await annotate(slimLog), open_asks: decisions.waiting, tasks, shifts: sessions,
+      next_cursor: log.length === limit && log.length ? String(log.at(-1).ts - 1) : null,
+    };
   }
 
   if (what === "channels") {
@@ -711,13 +751,31 @@ export async function buildView(redis, space, what, params = {}, now = Date.now(
     // branch reads them: one GET each, null on error. The list stays one read
     // per channel — a Now hint per row would double the list cost for a hint
     // no screen asks for yet.
+    const cursor = parseCursor(params.cursor);
+    if (cursor === undefined) throw Object.assign(new Error("cursor must be a whole number of ms"), { code: "bad_cursor" });
+    const lim = Number(params.limit);
+    const limit = Number.isInteger(lim) && lim > 0 ? Math.min(lim, 500) : 100;
+    const logOpts = { reverse: true, limit };
+    if (cursor != null) logOpts.untilMs = cursor;
+    if (cursor != null && pick) {
+      const log = await store.readLog("channel", pick, logOpts);
+      return {
+        channels, selected: pick,
+        log: log.map((e) => slim(e, `channel:${pick}`)),
+        next_cursor: log.length === limit && log.length ? String(log.at(-1).ts - 1) : null,
+      };
+    }
     const [who, nowSlot, log] = await Promise.all([
       pick ? store.getWho("channel", pick).catch(() => null) : null,
       pick ? store.getNow("channel", pick).catch(() => null) : null,
-      pick ? store.readLog("channel", pick, { reverse: true, limit: 100 }) : [],
+      pick ? store.readLog("channel", pick, logOpts) : [],
     ]);
     const now = nowSlot && Object.keys(nowSlot).length ? nowSlot : null;
-    return { channels, selected: pick || null, who, now, log: log.map((e) => slim(e, `channel:${pick}`)) };
+    return {
+      channels, selected: pick || null, who, now,
+      log: log.map((e) => slim(e, `channel:${pick}`)),
+      next_cursor: pick && log.length === limit && log.length ? String(log.at(-1).ts - 1) : null,
+    };
   }
 
   if (what === "decisions") return withState(await allEntries(store, r, space, { limit: 500 }));
