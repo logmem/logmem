@@ -8,7 +8,7 @@ import { createMemoryRedis } from "../src/lib/memory-redis.mjs";
 import { createLogmem } from "./space-context.mjs";
 import { createStore } from "../src/core/store.mjs";
 import { buildView } from "../src/http/view.mjs";
-import { activityKey, trimActivity, activityPage } from "../src/core/activity.mjs";
+import { activityKey, trimActivity, activityPage, ACTIVITY_CAP } from "../src/core/activity.mjs";
 
 const SECRET = { secret: "s".repeat(48) };
 const sc = async (lm, name, args) => (await lm.callTool(name, args)).structuredContent;
@@ -32,6 +32,11 @@ async function fixture() {
 }
 
 const view = (redis, params, clk) => buildView(redis, "madez", "log", params, clk(), SECRET);
+
+test("ACTIVITY_CAP is at least 50000 after the hot-window raise", () => {
+  assert.ok(Number.isSafeInteger(ACTIVITY_CAP));
+  assert.ok(ACTIVITY_CAP >= 50000);
+});
 
 test("activity: 450 notes page back in full, newest first, with no repeat and no gap", async () => {
   const { redis, atlas, clk } = await fixture();

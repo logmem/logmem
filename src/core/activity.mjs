@@ -7,7 +7,10 @@
 // append, re-adds it on repair and removes it with the entry. Rows are capped per space.
 
 export const activityKey = (space) => `lm:${space}:activity`;
-export const ACTIVITY_CAP = 5000;
+// Hot-window index size. Formula: max(50000, ceil(writes_per_day * 90 * 1.25)).
+// 2026-12-17: bridge measure unavailable; operator signal ~5k rows ≈ 2 days
+// (~2500/day) → ceil(2500*90*1.25)=281250, rounded to 300000.
+export const ACTIVITY_CAP = 300000;
 const TRIM_EVERY = 50;
 
 const stableJson = (v) =>
