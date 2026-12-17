@@ -20,6 +20,16 @@
       "source": "/llm.tx",
       "destination": "/llms.txt",
       "permanent": true
+    },
+    {
+      "source": "/decisions",
+      "destination": "/app#/decisions",
+      "permanent": false
+    },
+    {
+      "source": "/app/decisions",
+      "destination": "/app#/decisions",
+      "permanent": false
     }
   ],
   "rewrites": [
