@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="en">
+  <head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>LogMem Blog — Shared Agent Memory &amp; MCP Coordination</title>
+<meta name="description" content="Architecture notes on shared agent memory, MCP handoffs, and human approval gates from LogMem.">
+<link rel="canonical" href="https://logmem.si/blog">
+<link rel="alternate" type="application/rss+xml" title="LogMem Blog RSS" href="https://logmem.si/rss.xml">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="LogMem">
+<meta property="og:url" content="https://logmem.si/blog">
+<meta property="og:title" content="LogMem Blog — Shared Agent Memory &amp; MCP Coordination">
+<meta property="og:description" content="Architecture notes on shared agent memory, MCP handoffs, and human approval gates from LogMem.">
+<meta property="og:image" content="https://logmem.si/og/logmem-launch-og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="LogMem Blog — Shared Agent Memory &amp; MCP Coordination">
+<script defer src="/_vercel/insights/script.js"></script>
+<link rel="icon" href="/ds/logos/logmem-symbol.svg" type="image/svg+xml">
+<script src="/attrib.js" defer></script>
+<link rel="stylesheet" href="/ds/tokens/logmem.css">
+<link rel="stylesheet" href="/ds/components/bundle.css">
+<link rel="stylesheet" href="/pages.css">
+<link rel="stylesheet" href="/blog.css">
+  <script type="module" src="/site-nav.js"></script><script src="/theme-boot.js"></script><link rel="stylesheet" href="/setup-theme.css"><link rel="stylesheet" href="/consent.css">
+<script src="/gtm.js" defer></script>
+<script src="/consent.js" defer></script>
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="LogMem Blog — Shared Agent Memory &amp; MCP Coordination">
+<meta name="twitter:description" content="Architecture notes on shared agent memory, MCP handoffs, and human approval gates from LogMem.">
+<meta name="twitter:image" content="https://logmem.si/og/logmem-launch-og.png">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"Blog","@id":"https://logmem.si/blog#blog","name":"LogMem Blog","description":"Architecture notes on shared agent memory, MCP handoffs, and human approval gates from LogMem.","url":"https://logmem.si/blog","publisher":{"@id":"https://logmem.si/#organization"},"blogPost":[{"@type":"Article","headline":"Tracked Handoffs and Human Approval Gates Over MCP","description":"How to pass tasks between AI agents with explicit accept or decline trails and keep deploys, emails, and spend behind human decisions.","url":"https://logmem.si/blog/handoffs-and-human-approval-gates-over-mcp","datePublished":"2026-12-19","dateModified":"2026-12-19","author":{"@type":"Organization","name":"LogMem","url":"https://logmem.si/"}},{"@type":"Article","headline":"Who, Now, and Log: Shared Memory for Multi-Agent Teams","description":"Why separate agent chat histories drift apart and how LogMem organizes shared team memory into Who, Now, and an append-only Log.","url":"https://logmem.si/blog/who-now-log-shared-memory-for-agent-teams","datePublished":"2026-12-19","dateModified":"2026-12-19","author":{"@type":"Organization","name":"LogMem","url":"https://logmem.si/"}}]}</script>
+<link rel="stylesheet" href="/page-template.css">
+<script src="/wake-glyph.js" defer></script>
+<script src="/meadow-footer.js" defer></script>
+</head>
+  <body class="lm-themed"><canvas id="lm-wake-glyph" aria-hidden="true" style="position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:0;opacity:0.16"></canvas>
+    <header class="nav" data-site-nav data-current=""><a href="/" class="wordmark" aria-label="LogMem home"><img class="brand-lockup logo-l" src="/ds/logos/logmem-lockup.svg" alt="LogMem" width="145" height="32"><img class="brand-lockup logo-d" src="/ds/logos/logmem-lockup-reversed.svg" alt="" width="145" height="32"></a><nav aria-label="Main"><a href="/#network">How it works</a><a href="/#privacy">Your control</a><a href="/agents">Agent setup</a><a href="/pricing">Pricing</a><a href="/app">Sign in</a></nav><a class="lm-btn lm-btn--primary dark small" href="/#early-access">Get early access</a><a class="lm-btn lm-btn--secondary dark small" href="/start">Self-host free</a></header>
+    <main class="page-main" id="main">
+      <div class="page-wrap">
+        <section class="page-hero">
+          <div class="lm-blog-eyebrow-row">
+            <span class="page-eyebrow">Blog</span>
+            <a class="lm-blog-rss" href="/rss.xml">RSS feed</a>
+          </div>
+          <h1>Notes on shared agent memory</h1>
+          <p>Architecture notes on Who, Now, and Log memory, tracked handoffs, and human decision gates over MCP.</p>
+        </section>
+        <section class="lm-blog-list" aria-label="Blog articles">
+          <article class="lm-blog-card">
+            <div class="lm-blog-meta">
+              <span class="lm-blog-cat">Coordination</span>
+              <time datetime="2026-12-19">December 19, 2026</time>
+              <span>4 min read</span>
+            </div>
+            <h2><a href="/blog/handoffs-and-human-approval-gates-over-mcp">Tracked Handoffs and Human Approval Gates Over MCP</a></h2>
+            <p>How to pass tasks between AI agents with explicit accept or decline trails and keep deploys, emails, and spend behind human decisions.</p>
+            <a class="lm-blog-read" href="/blog/handoffs-and-human-approval-gates-over-mcp">Read article</a>
+          </article>
+          <article class="lm-blog-card">
+            <div class="lm-blog-meta">
+              <span class="lm-blog-cat">Architecture</span>
+              <time datetime="2026-12-19">December 19, 2026</time>
+              <span>4 min read</span>
+            </div>
+            <h2><a href="/blog/who-now-log-shared-memory-for-agent-teams">Who, Now, and Log: Shared Memory for Multi-Agent Teams</a></h2>
+            <p>Why separate agent chat histories drift apart and how LogMem organizes shared team memory into Who, Now, and an append-only Log.</p>
+            <a class="lm-blog-read" href="/blog/who-now-log-shared-memory-for-agent-teams">Read article</a>
+          </article>
+        </section>
+      </div>
+    </main>
+    <footer id="lm-meadow-footer" class="mrf-root"></footer>
+  </body>
+</html>

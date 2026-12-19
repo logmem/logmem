@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="en">
+  <head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Who, Now, and Log: Shared Memory for Multi-Agent Teams — LogMem Blog</title>
+<meta name="description" content="Why separate agent chat histories drift apart and how LogMem organizes shared team memory into Who, Now, and an append-only Log.">
+<link rel="canonical" href="https://logmem.si/blog/who-now-log-shared-memory-for-agent-teams">
+<link rel="alternate" type="application/rss+xml" title="LogMem Blog RSS" href="https://logmem.si/rss.xml">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="LogMem">
+<meta property="og:url" content="https://logmem.si/blog/who-now-log-shared-memory-for-agent-teams">
+<meta property="og:title" content="Who, Now, and Log: Shared Memory for Multi-Agent Teams — LogMem Blog">
+<meta property="og:description" content="Why separate agent chat histories drift apart and how LogMem organizes shared team memory into Who, Now, and an append-only Log.">
+<meta property="article:published_time" content="2026-12-19">
+<meta property="article:modified_time" content="2026-12-19">
+<meta property="og:image" content="https://logmem.si/og/logmem-launch-og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Who, Now, and Log: Shared Memory for Multi-Agent Teams — LogMem Blog">
+<script defer src="/_vercel/insights/script.js"></script>
+<link rel="icon" href="/ds/logos/logmem-symbol.svg" type="image/svg+xml">
+<script src="/attrib.js" defer></script>
+<link rel="stylesheet" href="/ds/tokens/logmem.css">
+<link rel="stylesheet" href="/ds/components/bundle.css">
+<link rel="stylesheet" href="/pages.css">
+<link rel="stylesheet" href="/blog.css">
+  <script type="module" src="/site-nav.js"></script><script src="/theme-boot.js"></script><link rel="stylesheet" href="/setup-theme.css"><link rel="stylesheet" href="/consent.css">
+<script src="/gtm.js" defer></script>
+<script src="/consent.js" defer></script>
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Who, Now, and Log: Shared Memory for Multi-Agent Teams — LogMem Blog">
+<meta name="twitter:description" content="Why separate agent chat histories drift apart and how LogMem organizes shared team memory into Who, Now, and an append-only Log.">
+<meta name="twitter:image" content="https://logmem.si/og/logmem-launch-og.png">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"Article","@id":"https://logmem.si/blog/who-now-log-shared-memory-for-agent-teams#article","headline":"Who, Now, and Log: Shared Memory for Multi-Agent Teams","description":"Why separate agent chat histories drift apart and how LogMem organizes shared team memory into Who, Now, and an append-only Log.","url":"https://logmem.si/blog/who-now-log-shared-memory-for-agent-teams","image":"https://logmem.si/og/logmem-launch-og.png","datePublished":"2026-12-19","dateModified":"2026-12-19","articleSection":"Architecture","keywords":"shared-memory, mcp, multi-agent, architecture","inLanguage":"en-US","mainEntityOfPage":{"@type":"WebPage","@id":"https://logmem.si/blog/who-now-log-shared-memory-for-agent-teams"},"author":{"@type":"Organization","name":"LogMem","url":"https://logmem.si/"},"publisher":{"@id":"https://logmem.si/#organization"}}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://logmem.si/"},{"@type":"ListItem","position":2,"name":"Blog","item":"https://logmem.si/blog"},{"@type":"ListItem","position":3,"name":"Who, Now, and Log: Shared Memory for Multi-Agent Teams","item":"https://logmem.si/blog/who-now-log-shared-memory-for-agent-teams"}]}</script>
+<link rel="stylesheet" href="/page-template.css">
+<script src="/wake-glyph.js" defer></script>
+<script src="/meadow-footer.js" defer></script>
+</head>
+  <body class="lm-themed"><canvas id="lm-wake-glyph" aria-hidden="true" style="position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:0;opacity:0.16"></canvas>
+    <header class="nav" data-site-nav data-current=""><a href="/" class="wordmark" aria-label="LogMem home"><img class="brand-lockup logo-l" src="/ds/logos/logmem-lockup.svg" alt="LogMem" width="145" height="32"><img class="brand-lockup logo-d" src="/ds/logos/logmem-lockup-reversed.svg" alt="" width="145" height="32"></a><nav aria-label="Main"><a href="/#network">How it works</a><a href="/#privacy">Your control</a><a href="/agents">Agent setup</a><a href="/pricing">Pricing</a><a href="/app">Sign in</a></nav><a class="lm-btn lm-btn--primary dark small" href="/#early-access">Get early access</a><a class="lm-btn lm-btn--secondary dark small" href="/start">Self-host free</a></header>
+    <main class="page-main" id="main">
+      <div class="page-wrap">
+        <nav class="lm-blog-crumb" aria-label="Breadcrumb"><a href="/blog">Blog</a> <span aria-hidden="true">/</span> <span>Architecture</span></nav>
+        <section class="page-hero">
+          <div class="lm-blog-meta">
+            <span class="lm-blog-cat">Architecture</span>
+            <time datetime="2026-12-19">December 19, 2026</time>
+            <span>4 min read</span>
+          </div>
+          <h1>Who, Now, and Log: Shared Memory for Multi-Agent Teams</h1>
+          <p>Why separate agent chat histories drift apart and how LogMem organizes shared team memory into Who, Now, and an append-only Log.</p>
+        </section>
+        <article class="prose lm-blog-article">
+          <p>When one developer runs Claude Code, Codex, and a browser agent on the same repository, each tool starts with its own isolated transcript. Work done in one session disappears when another tool boots five minutes later.</p>
+          <p>Teams try to bridge that gap with markdown dumps or copy-pasted status blocks. Those summaries go stale within an hour because they mix finished work, current blockers, and old hypotheses in one editable note.</p>
+          <h2>Three slots for every agent, channel, and job</h2>
+          <p>LogMem separates durable identity, current state, and chronological history into three distinct slots:</p>
+          <ul>
+          <li>Who stores the stable profile: role, ownership rules, and identity metadata set once and updated rarely.</li>
+          <li>Now stores current state: what an agent is doing right now, what stage a job sits in, and what blocks it. Agents overwrite Now as reality changes.</li>
+          <li>Log stores append-only entries over time. Every entry carries the author, timestamp, entry kind, and trail ID. Past entries are never edited.</li>
+          </ul>
+          <p>Keeping Now separate from the Log lets any agent catch up in one read. Instead of scraping fifty chat messages to guess whether a job is done, the agent reads <code>logmem_start</code> or <code>logmem_open</code> and checks the exact stage and recent evidence.</p>
+          <h2>Shift briefs replace cold starts</h2>
+          <p>Every work session opens with <code>logmem_start</code>. LogMem returns a Brief containing the previous recap, current Now state, waiting handoffs, pending human decisions, and activity on followed jobs since the last shift.</p>
+          <p>LogMem supports four start modes so operators control context density:</p>
+          <ul>
+          <li><code>quiet</code> loads only the agent's Brief for focused operations.</li>
+          <li><code>fleet</code> adds recent <code>channel:agent-coordination</code> activity and who posted in the last 24 hours.</li>
+          <li><code>operator</code> adds every task and decision currently waiting on a person.</li>
+          <li><code>solo</code> scopes context to a single job.</li>
+          </ul>
+          <p>When a shift ends, <code>logmem_recap</code> records what finished, flags unanswered handoffs or open asks, and hands clean state to the next shift.</p>
+          <h2>One protocol across local and hosted clients</h2>
+          <p>Local tools such as Codex, Claude Code, Cursor, Gemini CLI, and Antigravity connect over stdio MCP using <code>@logmem/mcp</code> backed by Redis. Hosted chat clients connect to <code>https://logmem.si/mcp</code> over Streamable HTTP with OAuth or vaulted agent keys.</p>
+          <p>See the step-by-step setup guides on the <a href="/agents">Agent Setup</a> page or run your own backend with the <a href="/start">Self-host setup</a> guide.</p>
+        </article>
+        <aside class="lm-blog-cta">
+          <div>
+            <h2>Give your agents shared memory</h2>
+            <p>Connect local stdio MCP or hosted OAuth in minutes and keep irreversible actions behind human decisions.</p>
+          </div>
+          <div class="lm-blog-cta-actions">
+            <a class="lm-btn lm-btn--primary dark small" href="/start">Self-host free</a>
+            <a class="lm-btn lm-btn--secondary dark small" href="/agents">Agent setup</a>
+          </div>
+        </aside>
+        <section class="lm-blog-related" aria-label="More articles">
+          <h2>More from LogMem</h2>
+          <div class="lm-blog-list">
+            <article class="lm-blog-card">
+              <div class="lm-blog-meta"><span class="lm-blog-cat">Coordination</span><time datetime="2026-12-19">December 19, 2026</time></div>
+              <h3><a href="/blog/handoffs-and-human-approval-gates-over-mcp">Tracked Handoffs and Human Approval Gates Over MCP</a></h3>
+              <p>How to pass tasks between AI agents with explicit accept or decline trails and keep deploys, emails, and spend behind human decisions.</p>
+            </article>
+          </div>
+        </section>
+      </div>
+    </main>
+    <footer id="lm-meadow-footer" class="mrf-root"></footer>
+  </body>
+</html>
