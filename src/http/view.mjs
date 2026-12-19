@@ -611,12 +611,30 @@ export async function buildView(redis, space, what, params = {}, now = Date.now(
       const picked = params.where ? entries.filter((e) => e.where === params.where) : entries;
       return { entries: await annotate(picked, entries), next_cursor: null, coverage: { source: "scan", partial: true, note: SCAN_NOTE } };
     };
-    // A where filter keeps the scan: it filters one place, and paging the whole index for it would thin pages.
-    if (params.where) return scan();
     const cursor = parseCursor(params.cursor);
     if (cursor === undefined) throw Object.assign(new Error("cursor must be a whole number of ms"), { code: "bad_cursor" });
     const lim = Number(params.limit);
     const limit = Number.isInteger(lim) && lim > 0 ? Math.min(lim, 500) : 200;
+    if (params.where) {
+      const refMatch = /^(agent|job|channel):([A-Za-z0-9_.:-]{1,200})$/.exec(String(params.where).trim());
+      if (!refMatch) return scan();
+      const [, ns, id] = refMatch;
+      const logOpts = { reverse: true, limit };
+      if (cursor != null) logOpts.untilMs = cursor;
+      const raw = await store.readLog(ns, id, logOpts);
+      const entries = raw.map((e) => slim(e, `${ns}:${id}`));
+      const nextCursor = raw.length === limit && raw.length ? String(raw.at(-1).ts - 1) : null;
+      return {
+        entries: await annotate(entries, entries),
+        next_cursor: nextCursor,
+        coverage: {
+          source: "log",
+          end: nextCursor == null,
+          oldest: raw.length ? raw.at(-1).ts : null,
+          note: nextCursor == null ? "End of this log." : null,
+        },
+      };
+    }
     const page = await activityPage(r, space, { limit, cursor, digest: askDigest });
     // A young index (fewer rows than one page, no cursor yet) would show less than the scan: use the scan.
     if (!page || (cursor == null && page.rows.length < limit && page.next_cursor == null)) return scan();

@@ -55,3 +55,35 @@ test("bad cursor is rejected on agent log", async () => {
     (e) => e.code === "bad_cursor",
   );
 });
+
+test("filtered what=log where=channel:<id> walks past 200 entries with cursor paging", async () => {
+  const redis = await seed(450);
+  const view = (params) => buildView(redis, "fieldnotes", "log", params);
+  let reply = await view({ where: "channel:ops" });
+  assert.equal(reply.coverage?.source, "log");
+  assert.equal(reply.entries.length, 200);
+  assert.ok(reply.next_cursor);
+
+  const seen = new Set(reply.entries.map((e) => `${e.ts}|${e.summary}`));
+  let pages = 1;
+  while (reply.next_cursor && pages < 5) {
+    reply = await view({ where: "channel:ops", cursor: reply.next_cursor });
+    for (const e of reply.entries) {
+      const k = `${e.ts}|${e.summary}`;
+      assert.equal(seen.has(k), false, `duplicate entry across pages: ${k}`);
+      seen.add(k);
+    }
+    pages++;
+  }
+  assert.equal(seen.size, 450);
+  assert.equal(reply.next_cursor, null);
+  assert.equal(reply.coverage?.end, true);
+});
+
+test("bad cursor is rejected on filtered what=log", async () => {
+  const redis = await seed(5);
+  await assert.rejects(
+    () => buildView(redis, "fieldnotes", "log", { where: "channel:ops", cursor: "nope" }),
+    (e) => e.code === "bad_cursor",
+  );
+});
