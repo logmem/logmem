@@ -8,7 +8,7 @@ import { createMemoryRedis } from "../src/lib/memory-redis.mjs";
 import { createLogmem } from "./space-context.mjs";
 import { createStore } from "../src/core/store.mjs";
 import { buildView } from "../src/http/view.mjs";
-import { activityKey, trimActivity, activityPage } from "../src/core/activity.mjs";
+import { activityKey, trimActivity, activityPage, ACTIVITY_CAP, rebuildActivityIndex } from "../src/core/activity.mjs";
 
 const SECRET = { secret: "s".repeat(48) };
 const sc = async (lm, name, args) => (await lm.callTool(name, args)).structuredContent;
@@ -32,6 +32,11 @@ async function fixture() {
 }
 
 const view = (redis, params, clk) => buildView(redis, "madez", "log", params, clk(), SECRET);
+
+test("ACTIVITY_CAP is at least 50000 after the hot-window raise", () => {
+  assert.ok(Number.isSafeInteger(ACTIVITY_CAP));
+  assert.ok(ACTIVITY_CAP >= 50000);
+});
 
 test("activity: 450 notes page back in full, newest first, with no repeat and no gap", async () => {
   const { redis, atlas, clk } = await fixture();
@@ -129,4 +134,26 @@ test("activity: a bad cursor is refused, and the view stays read only", async ()
   const before = await redis("ZCARD", activityKey("madez"));
   await view(redis, {}, clk);
   assert.equal(await redis("ZCARD", activityKey("madez")), before);
+});
+
+test("rebuildActivityIndex repopulates after trim below durable logs", async () => {
+  const redis = createMemoryRedis();
+  const store = createStore(redis, { space: "madez", now: () => 1792687770000 });
+  for (let i = 0; i < 12; i++) {
+    await store.append("job", "rebuild-j", { ts: 1792687760000 + i, kind: "progress", summary: `Rebuild ${i}.`, by: "agent:atlas" });
+  }
+  assert.equal(await redis("ZCARD", activityKey("madez")), 12);
+  assert.equal(await trimActivity(redis, "madez", 3), 9);
+  assert.equal(await redis("ZCARD", activityKey("madez")), 3);
+  const out = await rebuildActivityIndex(redis, "madez", {
+    cap: 10,
+    list: (ns) => store.list(ns),
+    readLog: (ns, id) => store.readLog(ns, id, { reverse: true, limit: 50 }),
+  });
+  assert.ok(out.indexed >= 10);
+  const p = await activityPage(redis, "madez", { limit: 10 });
+  assert.equal(p.rows.length, 10);
+  // Trim left only Rebuild 9–11; rebuild restores older rows such as Rebuild 2.
+  assert.ok(p.rows.some((r) => r.summary === "Rebuild 2."));
+  assert.ok(p.rows.some((r) => r.summary === "Rebuild 11."));
 });

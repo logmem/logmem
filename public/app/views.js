@@ -244,7 +244,24 @@ pages.agent = async (id) => {
   const d = await load('agent', { id });
   if (!ok(d)) return;
   const pf = filt('agent:' + state.space + ':' + id);
-  const draw = () => renderView('agent', [html`<a href="#/agents">Agents</a>`, id], agentProfile({ d, id, pf, space: state.space, redraw: () => { saveFilt(); draw(); } }));
+  let next = d.next_cursor != null ? String(d.next_cursor) : null;
+  let busy = false;
+  const showOlder = async () => {
+    if (busy || !next) return;
+    busy = true; draw();
+    try {
+      const more = await load('agent', { id, cursor: next, limit: '200' });
+      if (!ok(more)) return;
+      d.log = (d.log || []).concat(more.log || []);
+      next = more.next_cursor != null ? String(more.next_cursor) : null;
+    } finally {
+      busy = false; draw();
+    }
+  };
+  const draw = () => renderView('agent', [html`<a href="#/agents">Agents</a>`, id], agentProfile({
+    d, id, pf, space: state.space, redraw: () => { saveFilt(); draw(); },
+    logOlder: next ? { busy, showOlder } : null,
+  }));
   draw();
 };
 
@@ -361,7 +378,7 @@ function drawActivity() {
       </div>
     </div>
     ${shown.length ? dayGroups(shown, now).map((g) => mode === 'timeline' ? activityTimelineGroup(g, { now }) : html`<section class="lmx-activity-day" aria-label=${g.label}><h2 class="lmx-activity-dayhead">${g.label} <span class="lmx-meta">${g.entries.length}</span></h2><ol class="lmx-activity-list">${repeat(g.entries, entryKey, row)}</ol></section>`) : emptyState(all.length ? 'No entries match these filters.' : 'No activity yet.', all.length ? 'Pick All agents or All kinds.' : 'Entries appear here as agents write.')}
-    <div class="lmx-activity-foot">${list.length > shown.length ? html`<button type="button" class="lm-btn lm-btn--secondary" @click=${() => { f.shown = shown.length + ACTIVITY_PAGE; saveFilt(); drawActivity(); }}>Load ${Math.min(ACTIVITY_PAGE, list.length - shown.length)} more</button>` : nothing}${list.length <= shown.length && live.logNext ? html`<button type="button" class="lm-btn lm-btn--secondary" ?disabled=${!!live.logBusy} @click=${showOlder}>${live.logBusy ? 'Loading older entries' : 'Show older'}</button>` : nothing}<span class="lmx-meta" role="status">${shown.length} of ${list.length} shown.${live.logErr ? ' ' + live.logErr : live.logNext ? ' Older entries are available.' : live.logIndexed ? ' This is the oldest indexed entry. Use ' : ' This screen reads the latest ' + all.length + ' entries. Use '}${live.logNext && !live.logErr ? nothing : html`<a href="#/recall">Recall</a> for older ones.`}</span></div>`);
+    <div class="lmx-activity-foot">${list.length > shown.length ? html`<button type="button" class="lm-btn lm-btn--secondary" @click=${() => { f.shown = shown.length + ACTIVITY_PAGE; saveFilt(); drawActivity(); }}>Load ${Math.min(ACTIVITY_PAGE, list.length - shown.length)} more</button>` : nothing}${list.length <= shown.length && live.logNext ? html`<button type="button" class="lm-btn lm-btn--secondary" ?disabled=${!!live.logBusy} @click=${showOlder}>${live.logBusy ? 'Loading older entries' : 'Show older'}</button>` : nothing}<span class="lmx-meta" role="status">${shown.length} of ${list.length} shown.${live.logErr ? ' ' + live.logErr : live.logNext ? ' Older entries are available. Keep clicking Show older to walk the hot index.' : live.logIndexed ? ' End of the hot Activity index for this space. ' : ' This screen reads a bounded first page. '}${live.logNext && !live.logErr ? nothing : html`Use <a href="#/recall">Recall</a> for keyword search across durable logs.`}</span></div>`);
 }
 async function showOlder() {
   if (live.logBusy || !live.logNext) return;

@@ -23,7 +23,7 @@ function extraValue(x) {
 }
 
 /** Agent profile. d is the agent view payload. pf holds the filters, redraw repaints. */
-export function agentProfile({ d, id, pf, redraw, space }) {
+export function agentProfile({ d, id, pf, redraw, space, logOlder = null }) {
   const now = profileNow(d.now), recap = recapParts(d.recap), tel = profileTelemetry(d);
   const logo = agentIcon(space, id);
   const groups = followGroups(d.follows), fc = followCounts(groups);
@@ -122,6 +122,7 @@ export function agentProfile({ d, id, pf, redraw, space }) {
             ` : emptyState('No shifts yet.', 'Shifts appear when this agent calls logmem_start.')}
           </section>
           ${logDays.length ? logDays.map((g) => activityTimelineGroup(g)) : emptyState('No log entries yet.', '')}
+          ${logOlder ? html`<div class="lmx-activity-foot"><button type="button" class="lm-btn lm-btn--secondary" ?disabled=${!!logOlder.busy} @click=${logOlder.showOlder}>${logOlder.busy ? 'Loading older entries' : 'Show older'}</button></div>` : nothing}
         ` : nothing}
 
         ${tab === 'follows' ? html`

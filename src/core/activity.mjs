@@ -7,7 +7,10 @@
 // append, re-adds it on repair and removes it with the entry. Rows are capped per space.
 
 export const activityKey = (space) => `lm:${space}:activity`;
-export const ACTIVITY_CAP = 5000;
+// Hot-window index size. Formula: max(50000, ceil(writes_per_day * 90 * 1.25)).
+// 2026-12-17: bridge measure unavailable; operator signal ~5k rows ≈ 2 days
+// (~2500/day) → ceil(2500*90*1.25)=281250, rounded to 300000.
+export const ACTIVITY_CAP = 300000;
 const TRIM_EVERY = 50;
 
 const stableJson = (v) =>
@@ -51,6 +54,56 @@ export async function unindexActivity(redis, space, ns, id, entry) {
 /** Keep the newest `cap` rows. */
 export async function trimActivity(redis, space, cap = ACTIVITY_CAP) {
   return Number(await redis("ZREMRANGEBYRANK", activityKey(space), 0, -(cap + 1))) || 0;
+}
+
+/**
+ * Rebuild the hot activity index from durable logs. Fills newest-first up to
+ * `cap`, then trims. `list` and `readLog` come from the space store.
+ */
+export async function rebuildActivityIndex(redis, space, {
+  cap = ACTIVITY_CAP,
+  list,
+  readLog,
+  namespaces = ["job", "channel", "agent"],
+} = {}) {
+  if (typeof list !== "function" || typeof readLog !== "function") {
+    throw new Error("rebuildActivityIndex needs list(ns) and readLog(ns, id)");
+  }
+  const perLog = Math.min(cap, 5000);
+  const candidates = [];
+  for (const ns of namespaces) {
+    const ids = await list(ns);
+    for (const id of ids) {
+      const entries = await readLog(ns, id);
+      const slice = Array.isArray(entries) ? entries.slice(0, perLog) : [];
+      for (const e of slice) {
+        if (!e || !Number.isFinite(Number(e.ts))) continue;
+        candidates.push({ ns, id, e, ts: Number(e.ts) });
+      }
+    }
+  }
+  // Newest first; prefer job/channel over agent at the same ts (same as activityPage).
+  candidates.sort((a, b) => b.ts - a.ts || (a.ns === "agent" ? 1 : 0) - (b.ns === "agent" ? 1 : 0));
+  const seen = new Set();
+  const picked = [];
+  for (const c of candidates) {
+    const member = activityMember(c.ns, c.id, c.e);
+    if (seen.has(member)) continue;
+    seen.add(member);
+    picked.push(c);
+    if (picked.length >= cap) break;
+  }
+  const key = activityKey(space);
+  if (picked.length) {
+    const pairs = [];
+    for (const c of picked) pairs.push(c.ts, activityMember(c.ns, c.id, c.e));
+    // ZADD in chunks of 100 members (200 score/member args).
+    for (let i = 0; i < pairs.length; i += 200) {
+      await redis("ZADD", key, ...pairs.slice(i, i + 200));
+    }
+  }
+  const trimmed = await trimActivity(redis, space, cap);
+  return { indexed: picked.length, trimmed };
 }
 
 const parseRows = (flat) => {
