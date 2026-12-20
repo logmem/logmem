@@ -10,6 +10,7 @@ import { drawDiscussion } from './interactions.js';
 import { jobWalkthroughs } from './walk.js';
 import { needsTabs, filterNeedsTab, normalizeNeedsTab } from './dashboard-model.js';
 import { jobDetailPanels } from './job-detail-components.js';
+import { appendOlder } from './log-model.js';
 
 let drawer = null; // { kind: 'needs'|'job'|'huddle', id, where, last, selected: Set }
 let host = null;
@@ -92,13 +93,44 @@ export async function drawRender(first = false) {
   const mine = ((n && n.items) || []).filter((i) => i.job === id && i.type === 'task').concat((d.open_asks || []).map((a) => ({ type: 'decision', trail: a.trail, job: id, plan: who.plan, ask: a })));
   const card = now.stage === 'blocked' ? jobCard({ id, title: who.title || id, plan: who.plan, track: who.track, owner: now.owner || who.owner, blocked_on: now.blocked_on, since: now.stage_at }, { inPanel: true }) : nothing;
   const about = [['Plan', [who.plan, who.track].filter(Boolean).join(' › ')], ['Owner', agentName(now.owner || who.owner || '')], ['Milestone', typeof who.milestone === 'string' ? who.milestone : who.gate], ['Due', who.due], ['What', who.desc], ['Evidence', who.evidence]].filter((x) => x[1]);
-  shell(who.title || id, html`${jobDetailPanels(d)}${card}${repeat(mine, needKey, (i) => needItem(i))}
-    ${btn('Comments and actions','secondary',()=>{location.hash='#/discussion/job/'+encodeURIComponent(id);})}
-    ${panel('About', html`<dl class="lm-kv"><dt>Stage</dt><dd>${stage(now.stage)}</dd>${about.map((x) => html`<dt>${x[0]}</dt><dd>${x[1]}</dd>`)}</dl>`)}
-    ${panel('Tasks',html`<div class="lmx-stack">${(d.tasks||[]).map(t=>html`<div><p>${t.summary}</p><div class="lmx-meta">For ${agentName(t.to)}</div><a href=${'#/discussion/task/'+encodeURIComponent(t.trail)} aria-label=${'Comments for '+t.summary}>Comments and ownership</a></div>`)}</div>`)}
-    ${panel('Walkthroughs', jobWalkthroughs(id, d.tasks))}
-    ${panel('Log', entries((d.log || []).slice(0, 30)))}`);
-  focusHead(first);
+  let logEntries = Array.isArray(d.log) ? d.log : [];
+  let nextCursor = d.next_cursor != null ? String(d.next_cursor) : null;
+  let shownCount = 30;
+  let loadingOlder = false;
+  let logErr = '';
+  const loadOlderJobLog = async () => {
+    if (loadingOlder || !nextCursor) return;
+    loadingOlder = true; logErr = ''; renderJob(false);
+    try {
+      const more = await load('job', { id, cursor: nextCursor, limit: '100' });
+      if (drawer !== want) return;
+      if (more.__status !== 200) { logErr = 'Older entries could not load. Try again.'; return; }
+      logEntries = appendOlder(logEntries, more.log || []);
+      nextCursor = more.next_cursor != null ? String(more.next_cursor) : null;
+      shownCount += 50;
+    } finally {
+      loadingOlder = false;
+      if (drawer === want) renderJob(false);
+    }
+  };
+  const renderJob = (isFirst) => {
+    const visible = logEntries.slice(0, shownCount);
+    const hasMoreLoaded = logEntries.length > visible.length;
+    const logBody = html`${entries(visible)}
+      <div class="lmx-activity-foot">
+        ${hasMoreLoaded ? html`<button type="button" class="lm-btn lm-btn--secondary" @click=${() => { shownCount += 50; renderJob(false); }}>Load ${Math.min(50, logEntries.length - visible.length)} more</button>` : nothing}
+        ${!hasMoreLoaded && nextCursor ? html`<button type="button" class="lm-btn lm-btn--secondary" ?disabled=${loadingOlder} @click=${loadOlderJobLog}>${loadingOlder ? 'Loading older entries' : 'Show older'}</button>` : nothing}
+        <span class="lmx-meta" role="status">${visible.length} of ${logEntries.length} loaded.${logErr ? ' ' + logErr : nextCursor ? ' Older entries are available.' : ''}</span>
+      </div>`;
+    shell(who.title || id, html`${jobDetailPanels(d)}${card}${repeat(mine, needKey, (i) => needItem(i))}
+      ${btn('Comments and actions','secondary',()=>{location.hash='#/discussion/job/'+encodeURIComponent(id);})}
+      ${panel('About', html`<dl class="lm-kv"><dt>Stage</dt><dd>${stage(now.stage)}</dd>${about.map((x) => html`<dt>${x[0]}</dt><dd>${x[1]}</dd>`)}</dl>`)}
+      ${panel('Tasks',html`<div class="lmx-stack">${(d.tasks||[]).map(t=>html`<div><p>${t.summary}</p><div class="lmx-meta">For ${agentName(t.to)}</div><a href=${'#/discussion/task/'+encodeURIComponent(t.trail)} aria-label=${'Comments for '+t.summary}>Comments and ownership</a></div>`)}</div>`)}
+      ${panel('Walkthroughs', jobWalkthroughs(id, d.tasks))}
+      ${panel('Log', logBody)}`);
+    if (isFirst) focusHead(first);
+  };
+  renderJob(true);
 }
 
 /** A huddle's round table (from acmi-console's RoundTable): who was asked, who replied, who acked. */

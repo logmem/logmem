@@ -18,8 +18,8 @@ export function appendOlder(current, older) {
   return have.concat(add).sort((a, b) => t(b) - t(a));
 }
 
-/** The next cursor only when the reply came from the activity index. A scan reply has no pages. */
-export const olderCursor = (reply) => (reply && reply.coverage && reply.coverage.source === 'index' && reply.next_cursor ? String(reply.next_cursor) : null);
+/** The next cursor when the reply came from a paged source (activity index or entity log). A scan reply has no pages. */
+export const olderCursor = (reply) => (reply && reply.coverage && (reply.coverage.source === 'index' || reply.coverage.source === 'log') && reply.next_cursor ? String(reply.next_cursor) : null);
 
 /** Entries on the same trail as `sel`, plus the origin chain behind it and the entries that follow from it. Oldest first. */
 export function trailChain(all, sel) {

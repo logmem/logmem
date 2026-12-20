@@ -275,10 +275,12 @@ function activityTabs(active) {
   </nav>`;
 }
 
+const exactWhereRef = (v) => (/^(agent|job|channel):[A-Za-z0-9_.:-]{1,200}$/.test(String(v || '').trim()) ? String(v).trim() : '');
+
 function drawLog(recallOnly = false) {
   const all = live.log || [], f = filt('log'), q = (f.q || '').toLowerCase(), rc = live.recall;
   const list = all.filter((e) => (f.allEvents || e.group !== 'system') && (!f.where || String(e.where || '').indexOf(f.where + ':') === 0 || e.where === f.where) && (!f.agent || agentName(e.by) === f.agent) && (!f.kind || e.group === f.kind) && (!q || String(e.summary || '').toLowerCase().includes(q)));
-  const places = ['job', 'channel', 'agent'].concat(uniq(all.map((e) => (/^channel:/.test(e.where || '') ? e.where : null))));
+  const places = uniq(['job', 'channel', 'agent', exactWhereRef(f.where) || null].concat(all.map((e) => (/^channel:/.test(e.where || '') ? e.where : null))));
   let rq = rc ? rc.q : '';
   const grouped = groupUpdates(list);
   const mode = groupByMode(f.group), terms = rc ? matchTerms(rc.q) : [];
@@ -287,11 +289,22 @@ function drawLog(recallOnly = false) {
   const openOriginal = (r) => {
     live.logSel = all.find((e) => String(e.trail || '') === r.trail && Number(e.ts) === r.ts) || { ts: r.ts, kind: r.kind, summary: r.summary, trail: r.trail || undefined, where: r.from, by: r.by || undefined, group: all.find((e) => e.kind === r.kind)?.group };
     f.where = f.agent = f.kind = f.q = ''; f.allEvents = true; saveFilt(); live.recall = null;
-    if (location.hash !== '#/log') location.hash = '#/log'; else drawLog(false);
+    if (location.hash !== '#/log') location.hash = '#/log'; else if (live.logWhere) pages.log(); else drawLog(false);
   };
   const activeTab = recallOnly ? 'recall' : 'log';
   const hasLogFilter = Boolean(f.where || f.agent || f.kind || f.q);
-  const clearLogFilters = () => { f.where = f.agent = f.kind = f.q = ''; saveFilt(); drawLog(false); };
+  const onWhereChange = () => {
+    const nextWhere = exactWhereRef(f.where);
+    if (nextWhere !== (live.logWhere || '')) pages.log();
+    else drawLog(false);
+  };
+  const clearLogFilters = () => {
+    const hadExactWhere = Boolean(live.logWhere);
+    f.where = f.agent = f.kind = f.q = '';
+    saveFilt();
+    if (hadExactWhere) pages.log();
+    else drawLog(false);
+  };
 
   renderView(activeTab === 'recall' ? 'recall' : 'log', ['Activity', activeTab === 'recall' ? 'Recall' : 'Log & Inspector'], html`
     <header class="lmx-pageheader">
@@ -323,7 +336,7 @@ function drawLog(recallOnly = false) {
           <button type="button" aria-pressed=${!f.allEvents} @click=${() => { f.allEvents = false; saveFilt(); drawLog(false); }}>Work updates</button>
           <button type="button" aria-pressed=${!!f.allEvents} @click=${() => { f.allEvents = true; saveFilt(); drawLog(false); }}>All events</button>
         </div>
-        ${selectBox('log', 'where', 'Where', places, () => drawLog(false))}
+        ${selectBox('log', 'where', 'Where', places, onWhereChange)}
         ${selectBox('log', 'agent', 'Who', uniq(all.map((e) => agentName(e.by))), () => drawLog(false))}
         ${selectBox('log', 'kind', 'Kind', uniq(all.map((e) => e.group)), () => drawLog(false))}
         ${searchBox('log', 'Filter entries…', () => drawLog(false))}
@@ -339,7 +352,7 @@ function drawLog(recallOnly = false) {
       </div>
 
       ${timeScrubber({ entries: all, t: f.scrubT ?? null, scrub: (t) => { f.scrubT = t; drawLog(false); } })}
-      <div class="lmx-log-layout${sel ? ' has-sel' : ''}">${inspector({ sel, all, close: () => { live.logSel = null; drawLog(false); } })}<section class="lm-panel lmx-log-list" style="padding:8px 16px 16px">${mode !== 'time' || f.allEvents ? (list.length ? logList(logRows(list, mode), selKey, pick) : emptyState('No entries match.', 'Clear a filter. This is a bounded read window.')) : html`${grouped.invalid.length ? html`<p role="alert">${grouped.invalid.length} updates have invalid or future timestamps. Inspect All events for their source records.</p>` : nothing}${grouped.groups.length ? grouped.groups.map(g => html`<section class="lmx-activity-group"><h2 class="lmx-section-title">${g.where.startsWith('job:') ? html`<a href=${'#/job/' + encodeURIComponent(g.where.slice(4))}>${g.where}</a>` : g.where}</h2>${logList(g.entries.map((e) => ({ type: 'entry', e })), selKey, pick)}</section>`) : emptyState('No work updates match.', 'Clear a filter or inspect All events. This is a bounded read window.')}`}<p class="lmx-meta">${list.length} of ${all.length} recent entries.${mode === 'shift' || (mode === 'time' && f.allEvents) ? ' Shift markers come from entry times: a new writer or a gap over 30 minutes starts a shift.' : ''}</p></section></div>
+      <div class="lmx-log-layout${sel ? ' has-sel' : ''}">${inspector({ sel, all, close: () => { live.logSel = null; drawLog(false); } })}<section class="lm-panel lmx-log-list" style="padding:8px 16px 16px">${mode !== 'time' || f.allEvents ? (list.length ? logList(logRows(list, mode), selKey, pick) : emptyState('No entries match.', 'Clear a filter or click Show older to search earlier history.')) : html`${grouped.invalid.length ? html`<p role="alert">${grouped.invalid.length} updates have invalid or future timestamps. Inspect All events for their source records.</p>` : nothing}${grouped.groups.length ? grouped.groups.map(g => html`<section class="lmx-activity-group"><h2 class="lmx-section-title">${g.where.startsWith('job:') ? html`<a href=${'#/job/' + encodeURIComponent(g.where.slice(4))}>${g.where}</a>` : g.where}</h2>${logList(g.entries.map((e) => ({ type: 'entry', e })), selKey, pick)}</section>`) : emptyState('No work updates match.', 'Clear a filter, inspect All events, or click Show older.')}`}<div class="lmx-activity-foot">${live.logNext ? html`<button type="button" class="lm-btn lm-btn--secondary" ?disabled=${!!live.logBusy} @click=${showOlderLog}>${live.logBusy ? 'Loading older entries' : 'Show older'}</button>` : nothing}<span class="lmx-meta" role="status">${list.length} of ${all.length} loaded entries.${live.logErr ? ' ' + live.logErr : live.logNext ? ' Older entries are available.' : live.logIndexed ? ' End of this log.' : ''}${mode === 'shift' || (mode === 'time' && f.allEvents) ? ' Shift markers come from entry times: a new writer or a gap over 30 minutes starts a shift.' : ''}</span></div></section></div>
     `}
   `);
 }
@@ -395,8 +408,20 @@ async function showOlder() {
   f.shown = (Number(f.shown) || ACTIVITY_PAGE) + ACTIVITY_PAGE; saveFilt();
   drawActivity();
 }
-pages.activity = async () => { const d = await load('log'); if (!ok(d)) return; live.log = d.entries || []; live.logNext = olderCursor(d); live.logIndexed = d.coverage?.source === 'index'; live.logBusy = false; live.logErr = ''; observeTelemetry(state.space,{activity:{value:Array.isArray(d.entries)?d.entries.length:null}}); drawActivity(); };
-pages.log = async () => { live.recall = null; const d = await load('log'); if (!ok(d)) return; live.log = d.entries || []; observeTelemetry(state.space,{activity:{value:Array.isArray(d.entries)?d.entries.length:null}}); drawLog(false); };
+async function showOlderLog() {
+  if (live.logBusy || !live.logNext) return;
+  const route = location.hash, space = state.space, where = live.logWhere || '';
+  live.logBusy = true; live.logErr = ''; drawLog(false);
+  const d = await load('log', where ? { where, cursor: live.logNext } : { cursor: live.logNext });
+  live.logBusy = false;
+  if (location.hash !== route || state.space !== space || (live.logWhere || '') !== where) return;
+  if (d.__status === 401) { ok(d); return; }
+  if (d.__status !== 200) { live.logErr = 'Older entries could not load. Try again.'; drawLog(false); return; }
+  live.log = appendOlder(live.log, d.entries); live.logNext = olderCursor(d);
+  drawLog(false);
+}
+pages.activity = async () => { const d = await load('log'); if (!ok(d)) return; live.log = d.entries || []; live.logWhere = ''; live.logNext = olderCursor(d); live.logIndexed = d.coverage?.source === 'index'; live.logBusy = false; live.logErr = ''; observeTelemetry(state.space,{activity:{value:Array.isArray(d.entries)?d.entries.length:null}}); drawActivity(); };
+pages.log = async () => { live.recall = null; const where = exactWhereRef(filt('log').where); const d = await load('log', where ? { where } : {}); if (!ok(d)) return; live.log = d.entries || []; live.logWhere = where; live.logNext = olderCursor(d); live.logIndexed = d.coverage?.source === 'index' || d.coverage?.source === 'log'; live.logBusy = false; live.logErr = ''; observeTelemetry(state.space,{activity:{value:Array.isArray(d.entries)?d.entries.length:null}}); drawLog(false); };
 pages.recall = async (q) => {
   const query = q || '';
   const [l, r] = await Promise.all([load('log'), query ? load('recall', { q: query }) : Promise.resolve({ results: [] })]);

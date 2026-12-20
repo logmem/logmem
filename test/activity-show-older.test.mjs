@@ -19,8 +19,9 @@ test("appendOlder adds the older page once and keeps newest first", () => {
   assert.deepEqual(appendOlder(null, undefined), []);
 });
 
-test("olderCursor pages only an index reply that says more exists", () => {
+test("olderCursor pages only an index or entity log reply that says more exists", () => {
   assert.equal(olderCursor({ coverage: { source: "index" }, next_cursor: "1792687768999" }), "1792687768999");
+  assert.equal(olderCursor({ coverage: { source: "log" }, next_cursor: "1792687768999" }), "1792687768999");
   assert.equal(olderCursor({ coverage: { source: "index" }, next_cursor: null }), null);
   assert.equal(olderCursor({ coverage: { source: "scan", partial: true }, next_cursor: "5" }), null);
   assert.equal(olderCursor({}), null);
@@ -48,9 +49,15 @@ test("Show older walks the whole index with no repeat or gap", async () => {
   assert.equal(clicks, 2);
 });
 
-test("the Activity view wires the button to the cursor", () => {
-  const src = readFileSync(new URL("../public/app/views.js", import.meta.url), "utf8");
-  assert.match(src, /load\('log', \{ cursor: live\.logNext \}\)/);
-  assert.match(src, /Show older/);
-  assert.match(src, /live\.logNext = olderCursor\(d\)/);
+test("the Activity, Log, Channels, and Job drawer views wire Show older to next_cursor", () => {
+  const viewsSrc = readFileSync(new URL("../public/app/views.js", import.meta.url), "utf8");
+  assert.match(viewsSrc, /load\('log', \{ cursor: live\.logNext \}\)/);
+  assert.match(viewsSrc, /Show older/);
+  assert.match(viewsSrc, /live\.logNext = olderCursor\(d\)/);
+  assert.match(viewsSrc, /async function showOlderLog\(\)/);
+  assert.match(viewsSrc, /@click=\$\{showOlderLog\}/);
+
+  const drawerSrc = readFileSync(new URL("../public/app/drawer.js", import.meta.url), "utf8");
+  assert.match(drawerSrc, /load\('job', \{ id, cursor: nextCursor, limit: '100' \}\)/);
+  assert.match(drawerSrc, /Show older/);
 });
