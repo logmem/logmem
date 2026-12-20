@@ -15,7 +15,12 @@ async function inspect(event){
   const data=await response.json();if(!active())return;
   if(!response.ok){render(html`<p role="status">${response.status===401?'Sign in with your account to inspect its configured apps.':response.status===403?'Your account cannot inspect these grants.':'Client grants are unavailable. Close and reopen this panel to retry.'}</p>`,container);return;}
   const rows=[...(Array.isArray(data.apps)?data.apps:[]),...(Array.isArray(data.keys)?data.keys:[])];
-  render(html`<p>${customer?'Configured access for this space.':'Account app grants can span spaces.'}</p><p>Configured access does not prove a client tunnel is online.</p>${rows.length?html`<ul class="lmx-client-grants">${rows.slice(0,50).map(row=>html`<li><strong>${row.app||row.agent||'Client'}</strong><span>Grant configured</span>${row.last_used?html`<small>Last used ${new Date(Number(row.last_used)*1000).toLocaleString()}</small>`:nothing}</li>`)}</ul>${rows.length>50?html`<p>Showing 50 of ${rows.length} configured records.</p>`:nothing}`:html`<p>No configured client grants were returned.</p>`}`,container);
+  const drawGrants=(showAll=false)=>{
+   if(!active())return;
+   const shown=showAll?rows:rows.slice(0,50);
+   render(html`<p>${customer?'Configured access for this space.':'Account app grants can span spaces.'}</p><p>Configured access does not prove a client tunnel is online.</p>${rows.length?html`<ul class="lmx-client-grants">${shown.map(row=>html`<li><strong>${row.app||row.agent||'Client'}</strong><span>Grant configured</span>${row.last_used?html`<small>Last used ${new Date(Number(row.last_used)*1000).toLocaleString()}</small>`:nothing}</li>`)}</ul>${rows.length>50?html`<p>Showing ${shown.length} of ${rows.length} configured records. <button type="button" class="lm-btn lm-btn--secondary" @click=${()=>drawGrants(!showAll)}>${showAll?'Show first 50':`Show all ${rows.length}`}</button></p>`:nothing}`:html`<p>No configured client grants were returned.</p>`}`,container);
+  };
+  drawGrants(false);
  }catch{if(active())render(html`<p role="status">Client grants could not be read. Close and reopen this panel to retry.</p>`,container);}
 }
 async function refreshSnapshots(event,refresh){

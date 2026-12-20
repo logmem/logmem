@@ -42,12 +42,11 @@ function kindTone(kind) {
 export function buildVanillaAgentTrace(agentId, shifts = [], log = []) {
   const clean = (Array.isArray(log) ? log : [])
     .filter((e) => e && Number(e.ts) > 0)
-    .slice(0, 40)
     .sort((a, b) => Number(a.ts) - Number(b.ts));
   const latest = Array.isArray(shifts) && shifts.length ? shifts[0] : null;
   const shiftId = latest?.shift ? String(latest.shift) : null;
-  const shiftRows = shiftId ? clean.filter((e) => e.shift === shiftId) : clean.slice(-14);
-  const chosen = shiftRows.length ? shiftRows.slice(-16) : clean.slice(-14);
+  const shiftRows = shiftId ? clean.filter((e) => e.shift === shiftId) : [];
+  const chosen = shiftRows.length ? shiftRows.slice(-200) : clean.slice(-40);
   if (!chosen.length) return { runId: shiftId || `agent:${agentId}`, model: latest?.surface || null, duration: 0, spans: [] };
 
   const originTs = Number(latest?.started_at || latest?.ts || chosen[0].ts);

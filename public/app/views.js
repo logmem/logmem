@@ -177,7 +177,7 @@ pages.write = writerPage;
 pages.walk = playerPage;
 
 pages.agents = async () => {
-  const [d, lg] = await Promise.all([load('agents'), load('log').catch(() => null)]);
+  const [d, lg] = await Promise.all([load('agents'), load('log', { limit: '500' }).catch(() => null)]);
   if (!ok(d)) return;
   const pulseEntries = lg && Array.isArray(lg.entries) ? lg.entries : [];
   const allAgents = d.agents || [];
@@ -280,7 +280,8 @@ const exactWhereRef = (v) => (/^(agent|job|channel):[A-Za-z0-9_.:-]{1,200}$/.tes
 function drawLog(recallOnly = false) {
   const all = live.log || [], f = filt('log'), q = (f.q || '').toLowerCase(), rc = live.recall;
   const list = all.filter((e) => (f.allEvents || e.group !== 'system') && (!f.where || String(e.where || '').indexOf(f.where + ':') === 0 || e.where === f.where) && (!f.agent || agentName(e.by) === f.agent) && (!f.kind || e.group === f.kind) && (!q || String(e.summary || '').toLowerCase().includes(q)));
-  const places = uniq(['job', 'channel', 'agent', exactWhereRef(f.where) || null].concat(all.map((e) => (/^channel:/.test(e.where || '') ? e.where : null))));
+  const places = uniq(['job', 'channel', 'agent', exactWhereRef(f.where) || null].concat(live.logChannels || [], all.map((e) => (/^channel:/.test(e.where || '') ? e.where : null))));
+  const whoOptions = uniq((live.logAgents || []).concat(all.map((e) => agentName(e.by)))).sort();
   let rq = rc ? rc.q : '';
   const grouped = groupUpdates(list);
   const mode = groupByMode(f.group), terms = rc ? matchTerms(rc.q) : [];
@@ -337,7 +338,7 @@ function drawLog(recallOnly = false) {
           <button type="button" aria-pressed=${!!f.allEvents} @click=${() => { f.allEvents = true; saveFilt(); drawLog(false); }}>All events</button>
         </div>
         ${selectBox('log', 'where', 'Where', places, onWhereChange)}
-        ${selectBox('log', 'agent', 'Who', uniq(all.map((e) => agentName(e.by))), () => drawLog(false))}
+        ${selectBox('log', 'agent', 'Who', whoOptions, () => drawLog(false))}
         ${selectBox('log', 'kind', 'Kind', uniq(all.map((e) => e.group)), () => drawLog(false))}
         ${searchBox('log', 'Filter entries…', () => drawLog(false))}
         ${hasLogFilter ? html`<button type="button" class="lm-ftbar-clear" @click=${clearLogFilters}>Clear</button>` : nothing}
@@ -360,7 +361,7 @@ function drawLog(recallOnly = false) {
 const ACTIVITY_PAGE = 50;
 function drawActivity() {
   const all = live.log || [], f = filt('activity:' + state.space), now = Date.now();
-  const agents = uniq(all.map((e) => agentName(e.by)).filter(Boolean)).sort();
+  const agents = uniq((live.logAgents || []).concat(all.map((e) => agentName(e.by))).filter(Boolean)).sort();
   if (f.agent && !agents.includes(f.agent)) f.agent = '';
   const list = filterActivity(all, { agent: f.agent || '', kind: f.kind || '' }, agentName);
   const kinds = Object.fromEntries(KIND_GROUPS.map(([k]) => [k, all.filter((e) => (e.group || 'system') === k && (!f.agent || agentName(e.by) === f.agent)).length]));
@@ -390,8 +391,8 @@ function drawActivity() {
         </div>
       </div>
     </div>
-    ${shown.length ? dayGroups(shown, now).map((g) => mode === 'timeline' ? activityTimelineGroup(g, { now }) : html`<section class="lmx-activity-day" aria-label=${g.label}><h2 class="lmx-activity-dayhead">${g.label} <span class="lmx-meta">${g.entries.length}</span></h2><ol class="lmx-activity-list">${repeat(g.entries, entryKey, row)}</ol></section>`) : emptyState(all.length ? 'No entries match these filters.' : 'No activity yet.', all.length ? 'Pick All agents or All kinds.' : 'Entries appear here as agents write.')}
-    <div class="lmx-activity-foot">${list.length > shown.length ? html`<button type="button" class="lm-btn lm-btn--secondary" @click=${() => { f.shown = shown.length + ACTIVITY_PAGE; saveFilt(); drawActivity(); }}>Load ${Math.min(ACTIVITY_PAGE, list.length - shown.length)} more</button>` : nothing}${list.length <= shown.length && live.logNext ? html`<button type="button" class="lm-btn lm-btn--secondary" ?disabled=${!!live.logBusy} @click=${showOlder}>${live.logBusy ? 'Loading older entries' : 'Show older'}</button>` : nothing}<span class="lmx-meta" role="status">${shown.length} of ${list.length} shown.${live.logErr ? ' ' + live.logErr : live.logNext ? ' Older entries are available. Keep clicking Show older to walk the hot index.' : live.logIndexed ? ' End of the hot Activity index for this space. ' : ' This screen reads a bounded first page. '}${live.logNext && !live.logErr ? nothing : html`Use <a href="#/recall">Recall</a> for keyword search across durable logs.`}</span></div>`);
+    ${shown.length ? dayGroups(shown, now).map((g) => mode === 'timeline' ? activityTimelineGroup(g, { now }) : html`<section class="lmx-activity-day" aria-label=${g.label}><h2 class="lmx-activity-dayhead">${g.label} <span class="lmx-meta">${g.entries.length}</span></h2><ol class="lmx-activity-list">${repeat(g.entries, entryKey, row)}</ol></section>`) : emptyState(all.length ? 'No entries match these filters.' : 'No activity yet.', all.length ? (live.logNext ? 'Click Show older to search earlier history, or pick All agents and All kinds.' : 'Pick All agents or All kinds.') : 'Entries appear here as agents write.')}
+    <div class="lmx-activity-foot">${list.length > shown.length ? html`<button type="button" class="lm-btn lm-btn--secondary" @click=${() => { f.shown = shown.length + ACTIVITY_PAGE; saveFilt(); drawActivity(); }}>Load ${Math.min(ACTIVITY_PAGE, list.length - shown.length)} more</button>` : nothing}${live.logNext ? html`<button type="button" class="lm-btn lm-btn--secondary" ?disabled=${!!live.logBusy} @click=${showOlder}>${live.logBusy ? 'Loading older entries' : 'Show older'}</button>` : nothing}<span class="lmx-meta" role="status">${shown.length} of ${list.length} shown.${live.logErr ? ' ' + live.logErr : live.logNext ? ' Older entries are available. Keep clicking Show older to walk the hot index.' : live.logIndexed ? ' End of the hot Activity index for this space. ' : ' This screen reads a bounded first page. '}${live.logNext && !live.logErr ? nothing : html`Use <a href="#/recall">Recall</a> for keyword search across durable logs.`}</span></div>`);
 }
 async function showOlder() {
   if (live.logBusy || !live.logNext) return;
@@ -405,7 +406,7 @@ async function showOlder() {
   if (d.__status !== 200) { live.logErr = 'Older entries could not load. Try again.'; drawActivity(); return; }
   const f = filt('activity:' + state.space);
   live.log = appendOlder(live.log, d.entries); live.logNext = olderCursor(d);
-  f.shown = (Number(f.shown) || ACTIVITY_PAGE) + ACTIVITY_PAGE; saveFilt();
+  f.shown = (Number(f.shown) || ACTIVITY_PAGE) + Math.max(ACTIVITY_PAGE, Array.isArray(d.entries) ? d.entries.length : ACTIVITY_PAGE); saveFilt();
   drawActivity();
 }
 async function showOlderLog() {
@@ -420,13 +421,44 @@ async function showOlderLog() {
   live.log = appendOlder(live.log, d.entries); live.logNext = olderCursor(d);
   drawLog(false);
 }
-pages.activity = async () => { const d = await load('log'); if (!ok(d)) return; live.log = d.entries || []; live.logWhere = ''; live.logNext = olderCursor(d); live.logIndexed = d.coverage?.source === 'index'; live.logBusy = false; live.logErr = ''; observeTelemetry(state.space,{activity:{value:Array.isArray(d.entries)?d.entries.length:null}}); drawActivity(); };
-pages.log = async () => { live.recall = null; const where = exactWhereRef(filt('log').where); const d = await load('log', where ? { where } : {}); if (!ok(d)) return; live.log = d.entries || []; live.logWhere = where; live.logNext = olderCursor(d); live.logIndexed = d.coverage?.source === 'index' || d.coverage?.source === 'log'; live.logBusy = false; live.logErr = ''; observeTelemetry(state.space,{activity:{value:Array.isArray(d.entries)?d.entries.length:null}}); drawLog(false); };
+pages.activity = async () => {
+  const [d, ag] = await Promise.all([load('log'), load('agents').catch(() => null)]);
+  if (!ok(d)) return;
+  live.log = d.entries || [];
+  live.logAgents = Array.isArray(ag?.agents) ? ag.agents.map((a) => agentName(a.id)).filter(Boolean) : [];
+  live.logWhere = '';
+  live.logNext = olderCursor(d);
+  live.logIndexed = d.coverage?.source === 'index';
+  live.logBusy = false;
+  live.logErr = '';
+  observeTelemetry(state.space, { activity: { value: Array.isArray(d.entries) ? d.entries.length : null } });
+  drawActivity();
+};
+pages.log = async () => {
+  live.recall = null;
+  const where = exactWhereRef(filt('log').where);
+  const [d, ag, ch] = await Promise.all([
+    load('log', where ? { where } : {}),
+    load('agents').catch(() => null),
+    load('channels').catch(() => null),
+  ]);
+  if (!ok(d)) return;
+  live.log = d.entries || [];
+  live.logAgents = Array.isArray(ag?.agents) ? ag.agents.map((a) => agentName(a.id)).filter(Boolean) : [];
+  live.logChannels = Array.isArray(ch?.channels) ? ch.channels.map((c) => 'channel:' + c.id).filter(Boolean) : [];
+  live.logWhere = where;
+  live.logNext = olderCursor(d);
+  live.logIndexed = d.coverage?.source === 'index' || d.coverage?.source === 'log';
+  live.logBusy = false;
+  live.logErr = '';
+  observeTelemetry(state.space, { activity: { value: Array.isArray(d.entries) ? d.entries.length : null } });
+  drawLog(false);
+};
 pages.recall = async (q) => {
   const query = q || '';
   const [l, r] = await Promise.all([load('log'), query ? load('recall', { q: query }) : Promise.resolve({ results: [] })]);
   if (!ok(l)) return;
-  live.log = l.entries || []; observeTelemetry(state.space,{activity:{value:Array.isArray(l.entries)?l.entries.length:null}}); live.recall = query ? { q: query, results: r.results || [] } : null; drawLog(true);
+  live.log = l.entries || []; live.logWhere = ''; live.logNext = olderCursor(l); live.logIndexed = l.coverage?.source === 'index'; observeTelemetry(state.space,{activity:{value:Array.isArray(l.entries)?l.entries.length:null}}); live.recall = query ? { q: query, results: r.results || [] } : null; drawLog(true);
 };
 pages.channels = async (id) => { filt('log').where = id ? 'channel:' + id : 'channel'; saveFilt(); return pages.log(); };
 

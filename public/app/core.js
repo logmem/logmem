@@ -10,7 +10,7 @@ let pendingController=new AbortController();
 try { state.space = localStorage.getItem('lm-space'); } catch (e) { /* storage blocked */ }
 
 // Live app state: the last rev seen, the Needs you count, pulse status, cached view data.
-export const live = { rev: null, needs: 0, stale: [], status: 'live', fails: 0, timer: null, signedOut: false, storageDown: false, jobs: null, log: null, recall: null, home: null };
+export const live = { rev: null, needs: 0, stale: [], status: 'live', fails: 0, timer: null, signedOut: false, storageDown: false, jobs: null, log: null, logAgents: null, logChannels: null, logWhere: '', logNext: null, recall: null, home: null };
 
 // ─── time and numbers ────────────────────────────────────────────────
 export function hhmm(ts) {
@@ -42,14 +42,14 @@ export function switchContext({workspaceId,spaceId}) {
   if(!selected)throw new Error('That space is unavailable.');
   pendingController.abort(); pendingController=new AbortController();epoch++;for(const reset of contextResetHooks)reset();
   Object.assign(state,{workspaceId,spaceId,space:selected.namespace,permissions:selected.permissions||{},spaces:state.spaceRecords.filter(s=>s.workspaceId===workspaceId).map(s=>s.namespace)});
-  Object.assign(live,{home:null,jobs:null,log:null,recall:null,needs:null,stale:[],rev:null,decisionReceipt:null,fails:0,storageDown:false,signedOut:false});
+  Object.assign(live,{home:null,jobs:null,log:null,logAgents:null,logChannels:null,logWhere:'',logNext:null,recall:null,needs:null,stale:[],rev:null,decisionReceipt:null,fails:0,storageDown:false,signedOut:false});
   FILTERS={};seen.clear();
   try{localStorage.setItem('lm-context-'+state.user.id,JSON.stringify({workspaceId,spaceId}));sessionStorage.removeItem('lm-filters');}catch{}
 }
 export function clearCustomerContext() {
   pendingController.abort();pendingController=new AbortController();epoch++;for(const reset of contextResetHooks)reset();
   Object.assign(state,{space:null,spaces:[],workspaceId:null,spaceId:null,user:null,workspaces:[],spaceRecords:[]});
-  Object.assign(live,{home:null,jobs:null,log:null,recall:null,needs:null,stale:[],rev:null,decisionReceipt:null,signedOut:true});
+  Object.assign(live,{home:null,jobs:null,log:null,logAgents:null,logChannels:null,logWhere:'',logNext:null,recall:null,needs:null,stale:[],rev:null,decisionReceipt:null,signedOut:true});
   FILTERS={};seen.clear();
 }
 function customerUrl(url) {
