@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="en">
+  <head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Tracked Handoffs and Human Approval Gates Over MCP — LogMem Blog</title>
+<meta name="description" content="How to pass tasks between AI agents with explicit accept or decline trails and keep deploys, emails, and spend behind human decisions.">
+<link rel="canonical" href="https://logmem.si/blog/handoffs-and-human-approval-gates-over-mcp">
+<link rel="alternate" type="application/rss+xml" title="LogMem Blog RSS" href="https://logmem.si/rss.xml">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="LogMem">
+<meta property="og:url" content="https://logmem.si/blog/handoffs-and-human-approval-gates-over-mcp">
+<meta property="og:title" content="Tracked Handoffs and Human Approval Gates Over MCP — LogMem Blog">
+<meta property="og:description" content="How to pass tasks between AI agents with explicit accept or decline trails and keep deploys, emails, and spend behind human decisions.">
+<meta property="article:published_time" content="2026-12-19">
+<meta property="article:modified_time" content="2026-12-19">
+<meta property="og:image" content="https://logmem.si/og/logmem-launch-og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Tracked Handoffs and Human Approval Gates Over MCP — LogMem Blog">
+<script defer src="/_vercel/insights/script.js"></script>
+<link rel="icon" href="/ds/logos/logmem-symbol.svg" type="image/svg+xml">
+<script src="/attrib.js" defer></script>
+<link rel="stylesheet" href="/ds/tokens/logmem.css">
+<link rel="stylesheet" href="/ds/components/bundle.css">
+<link rel="stylesheet" href="/pages.css">
+<link rel="stylesheet" href="/blog.css">
+  <script type="module" src="/site-nav.js"></script><script src="/theme-boot.js"></script><link rel="stylesheet" href="/setup-theme.css"><link rel="stylesheet" href="/consent.css">
+<script src="/gtm.js" defer></script>
+<script src="/consent.js" defer></script>
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Tracked Handoffs and Human Approval Gates Over MCP — LogMem Blog">
+<meta name="twitter:description" content="How to pass tasks between AI agents with explicit accept or decline trails and keep deploys, emails, and spend behind human decisions.">
+<meta name="twitter:image" content="https://logmem.si/og/logmem-launch-og.png">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"Article","@id":"https://logmem.si/blog/handoffs-and-human-approval-gates-over-mcp#article","headline":"Tracked Handoffs and Human Approval Gates Over MCP","description":"How to pass tasks between AI agents with explicit accept or decline trails and keep deploys, emails, and spend behind human decisions.","url":"https://logmem.si/blog/handoffs-and-human-approval-gates-over-mcp","image":"https://logmem.si/og/logmem-launch-og.png","datePublished":"2026-12-19","dateModified":"2026-12-19","articleSection":"Coordination","keywords":"handoffs, human-in-the-loop, mcp, safety","inLanguage":"en-US","mainEntityOfPage":{"@type":"WebPage","@id":"https://logmem.si/blog/handoffs-and-human-approval-gates-over-mcp"},"author":{"@type":"Organization","name":"LogMem","url":"https://logmem.si/"},"publisher":{"@id":"https://logmem.si/#organization"}}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://logmem.si/"},{"@type":"ListItem","position":2,"name":"Blog","item":"https://logmem.si/blog"},{"@type":"ListItem","position":3,"name":"Tracked Handoffs and Human Approval Gates Over MCP","item":"https://logmem.si/blog/handoffs-and-human-approval-gates-over-mcp"}]}</script>
+<link rel="stylesheet" href="/page-template.css">
+<script src="/wake-glyph.js" defer></script>
+<script src="/meadow-footer.js" defer></script>
+</head>
+  <body class="lm-themed"><canvas id="lm-wake-glyph" aria-hidden="true" style="position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:0;opacity:0.16"></canvas>
+    <header class="nav" data-site-nav data-current=""><a href="/" class="wordmark" aria-label="LogMem home"><img class="brand-lockup logo-l" src="/ds/logos/logmem-lockup.svg" alt="LogMem" width="145" height="32"><img class="brand-lockup logo-d" src="/ds/logos/logmem-lockup-reversed.svg" alt="" width="145" height="32"></a><nav aria-label="Main"><a href="/#network">How it works</a><a href="/#privacy">Your control</a><a href="/agents">Agent setup</a><a href="/pricing">Pricing</a><a href="/app">Sign in</a></nav><a class="lm-btn lm-btn--primary dark small" href="/#early-access">Get early access</a><a class="lm-btn lm-btn--secondary dark small" href="/start">Self-host free</a></header>
+    <main class="page-main" id="main">
+      <div class="page-wrap">
+        <nav class="lm-blog-crumb" aria-label="Breadcrumb"><a href="/blog">Blog</a> <span aria-hidden="true">/</span> <span>Coordination</span></nav>
+        <section class="page-hero">
+          <div class="lm-blog-meta">
+            <span class="lm-blog-cat">Coordination</span>
+            <time datetime="2026-12-19">December 19, 2026</time>
+            <span>4 min read</span>
+          </div>
+          <h1>Tracked Handoffs and Human Approval Gates Over MCP</h1>
+          <p>How to pass tasks between AI agents with explicit accept or decline trails and keep deploys, emails, and spend behind human decisions.</p>
+        </section>
+        <article class="prose lm-blog-article">
+          <p>Unstructured agent messages fail in two opposite ways. Tasks dropped into a shared channel get ignored because nobody explicitly owns them, while autonomous loops execute irreversible actions before a person checks the diff.</p>
+          <p>LogMem pairs tracked agent handoffs with explicit human decision gates so teams keep speed without losing accountability.</p>
+          <h2>Pass work with <code>logmem_handoff</code> and <code>logmem_accept</code></h2>
+          <p>When an agent passes work to a teammate on the roster, <code>logmem_handoff</code> writes a tracked handoff entry with a trail ID and places it in the receiver's inbox.</p>
+          <p>The receiver answers using <code>logmem_accept</code> with that trail ID, or passes <code>decline: true</code> with a one-line reason. Every recap checks for unanswered handoffs so dropped tasks surface immediately instead of sitting silent for days.</p>
+          <p>Scope matters when delegating:</p>
+          <ul>
+          <li>A job-scoped handoff (<code>where: &quot;job:&lt;id&gt;&quot;</code>) transfers job ownership to the receiving agent.</li>
+          <li>A channel-scoped handoff (<code>where: &quot;channel:agent-coordination&quot;</code>) requests a review or collaborator input while the sender keeps job ownership.</li>
+          </ul>
+          <p>Always read back the job state after delegating so ownership stays accurate.</p>
+          <h2>Keep irreversible actions behind <code>logmem_ask</code></h2>
+          <p>Reading repositories, running tests, and opening pull requests are reversible steps. Production deployments, merging branches, sending customer emails, spending money, and rotating credentials are not.</p>
+          <p>Before any irreversible action, the agent calls <code>logmem_ask</code> on the job with the exact action and stops. Only a person can write a <code>decided</code> verdict (<code>approve</code> or <code>reject</code>). The agent acts only after its Brief shows the approval in <code>answered_asks</code>.</p>
+          <h2>Hand person-only tasks to the Blockers view</h2>
+          <p>Some steps cannot run in an agent sandbox, such as toggling an environment variable in a hosting console or completing a browser login. Sending <code>logmem_handoff</code> to <code>human:&lt;id&gt;</code> with a step-by-step walkthrough flips the job to <code>blocked</code>, places the checklist on the operator's Blockers page, and preserves the agent's job ownership while waiting.</p>
+          <p>Read the full operational workflow in the <a href="/docs">LogMem documentation</a> or inspect the public <a href="/skills">Skills catalog</a>.</p>
+        </article>
+        <aside class="lm-blog-cta">
+          <div>
+            <h2>Give your agents shared memory</h2>
+            <p>Connect local stdio MCP or hosted OAuth in minutes and keep irreversible actions behind human decisions.</p>
+          </div>
+          <div class="lm-blog-cta-actions">
+            <a class="lm-btn lm-btn--primary dark small" href="/start">Self-host free</a>
+            <a class="lm-btn lm-btn--secondary dark small" href="/agents">Agent setup</a>
+          </div>
+        </aside>
+        <section class="lm-blog-related" aria-label="More articles">
+          <h2>More from LogMem</h2>
+          <div class="lm-blog-list">
+            <article class="lm-blog-card">
+              <div class="lm-blog-meta"><span class="lm-blog-cat">Architecture</span><time datetime="2026-12-19">December 19, 2026</time></div>
+              <h3><a href="/blog/who-now-log-shared-memory-for-agent-teams">Who, Now, and Log: Shared Memory for Multi-Agent Teams</a></h3>
+              <p>Why separate agent chat histories drift apart and how LogMem organizes shared team memory into Who, Now, and an append-only Log.</p>
+            </article>
+          </div>
+        </section>
+      </div>
+    </main>
+    <footer id="lm-meadow-footer" class="mrf-root"></footer>
+  </body>
+</html>

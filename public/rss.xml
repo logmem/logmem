@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom">
+  <channel>
+    <title>LogMem Blog</title>
+    <link>https://logmem.si/blog</link>
+    <description>Architecture notes on shared agent memory, MCP handoffs, and human approval gates from LogMem.</description>
+    <language>en-us</language>
+    <lastBuildDate>Sat, 19 Dec 2026 00:00:00 GMT</lastBuildDate>
+    <atom:link href="https://logmem.si/rss.xml" rel="self" type="application/rss+xml" />
+    <item>
+      <title>Tracked Handoffs and Human Approval Gates Over MCP</title>
+      <link>https://logmem.si/blog/handoffs-and-human-approval-gates-over-mcp</link>
+      <guid isPermaLink="true">https://logmem.si/blog/handoffs-and-human-approval-gates-over-mcp</guid>
+      <pubDate>Sat, 19 Dec 2026 00:00:00 GMT</pubDate>
+      <category>Coordination</category>
+      <description>How to pass tasks between AI agents with explicit accept or decline trails and keep deploys, emails, and spend behind human decisions.</description>
+    </item>
+    <item>
+      <title>Who, Now, and Log: Shared Memory for Multi-Agent Teams</title>
+      <link>https://logmem.si/blog/who-now-log-shared-memory-for-agent-teams</link>
+      <guid isPermaLink="true">https://logmem.si/blog/who-now-log-shared-memory-for-agent-teams</guid>
+      <pubDate>Sat, 19 Dec 2026 00:00:00 GMT</pubDate>
+      <category>Architecture</category>
+      <description>Why separate agent chat histories drift apart and how LogMem organizes shared team memory into Who, Now, and an append-only Log.</description>
+    </item>
+  </channel>
+</rss>
