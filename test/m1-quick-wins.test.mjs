@@ -17,7 +17,7 @@ test("homepage carries M1 objections, verified signals, and dev-fleet meta descr
   assert.match(html, /https:\/\/github\.com\/logmem\/logmem/);
   assert.match(html, /https:\/\/www\.npmjs\.com\/package\/@logmem\/mcp/);
   assert.match(html, /href="\/changelog"/);
-  assert.match(html, /href="\/scorecard"/);
+  assert.doesNotMatch(html, /href="\/scorecard"/, "the footer no longer links the sign-in-only scorecard");
   assert.doesNotMatch(html, /Open your business workspace\./);
   assert.doesNotMatch(html, /server-side enforcement/i);
   assert.doesNotMatch(html, /\[Add/);

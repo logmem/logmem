@@ -40,7 +40,12 @@ export function createHandler({ env = process.env, redis = () => customerRedis(e
     res.setHeader("Cache-Control", "no-store");
     try {
       const actorId = adminIdentity(req, env);
-      if (!actorId) return res.status(401).json({ error: "sign in required" });
+      if (!actorId) {
+        // Public pages gate their invite-only copy on this flag, so anonymous
+        // readers get `open` and nothing else: never the invite list.
+        if (req.method === "GET") return res.status(200).json({ open: signupOpen(env) });
+        return res.status(401).json({ error: "sign in required" });
+      }
       const r = actorId === BREAK_GLASS ? null : redis();
       const auth = await requireAdminAuth(actorId, r, { allowedRoles: ["admin"] });
       if (!auth.ok) return res.status(auth.status).json({ error: auth.error, hint: auth.hint });

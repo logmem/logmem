@@ -3,6 +3,7 @@ import {html,nothing,render} from '/vendor/lit-html-3.2.1/lit-html.js';
 import {spaceRows,memberRows,inviteRows,roleLabel} from './account-model.js';
 import {spacesTable,membersTable,invitesTable} from './account-tables.js';
 import {billingPanel} from './billing-view.js';
+import {readUpgradeIntent,BILLING_HASH} from './upgrade-model.js';
 import {state,live,postJSON,getJSON,switchContext,clearCustomerContext,toast} from './core.js';
 import {renderBare,renderView} from './shell.js';
 import {humanPrompt} from './go-prompt.js';
@@ -28,6 +29,8 @@ function coldHandshake() {
  location.replace('/api/session?signin=1&returnTo='+encodeURIComponent(location.pathname+location.search+location.hash));
  return true;
 }
+// A captured ?upgrade intent owns the first screen after sign-in: billing, not Today.
+const afterAuthHash=()=>{try{return readUpgradeIntent(typeof sessionStorage==='undefined'?null:sessionStorage)?BILLING_HASH:'#/home';}catch{return '#/home';}};
 export async function bootstrapAccount() {
  if(new URLSearchParams(location.search).get('operator')==='1')return false;
  const res=await fetch('/api/session',{credentials:'same-origin'}),data=await res.json().catch(()=>({}));
@@ -57,11 +60,11 @@ export async function bootstrapAccount() {
 async function reloadContext(selection) {
  const res=await fetch('/api/session',{credentials:'same-origin'});const data=await res.json();if(!res.ok)throw new Error(data.error||'Could not refresh access.');
  state.user=data.user;state.workspaces=data.workspaces;state.spaceRecords=data.spaces;
- switchContext(selection||data.selected);closePanels();location.hash='#/home';ready();
+ switchContext(selection||data.selected);closePanels();location.hash=afterAuthHash();ready();
 }
 export function chooseSpace(namespace) {
  const space=state.spaceRecords.find(s=>s.namespace===namespace);if(!space)return;
- closePanels();switchContext({workspaceId:space.workspaceId,spaceId:space.id});location.hash='#/home';ready();
+ closePanels();switchContext({workspaceId:space.workspaceId,spaceId:space.id});location.hash=afterAuthHash();ready();
 }
 function showCreation(kind) {
  const isWorkspace=kind==='workspace';formError='';busy=false;requestId=crypto.randomUUID();model={name:'',spaceName:'Operations',businessType:'',withSample:false};

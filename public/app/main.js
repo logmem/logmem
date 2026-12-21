@@ -19,6 +19,7 @@ import { registerAccess } from './access-view.js';
 import { registerChat } from './chat-view.js';
 import { openSearch, searchOpen, closeSearch } from './search.js';
 import { setWalkOkHook, cancelWalkLoads } from './walk.js';
+import { captureUpgradeIntent } from './upgrade-model.js';
 
 // ─── responses, sign-in ──────────────────────────────────────────────
 function ok(d) {
@@ -172,6 +173,19 @@ document.addEventListener('click', (e) => {
 configureAccount({ready:()=>{route();refreshNeeds();schedule(0);},closePanels:()=>{closeDrawer();closeSearch();cancelDialogs();cancelWalkLoads();}});
 window.addEventListener('hashchange',route);
 window.addEventListener('storage',e=>{if(state.customer&&e.key==='lm-account-event')login(NOTICE.otherTab);});
-(async()=>{const handled=await bootstrapAccount();if(!handled){route();if(state.space)refreshNeeds();schedule(4000);}})().catch(e=>login('Could not connect. Please retry.'));
+(async()=>{
+  // ?upgrade=pro is an intent, not part of the address: keep it for after sign-in,
+  // clean the URL and land on billing, where the checkout banner reads it.
+  let upgradeStorage=null;
+  try{upgradeStorage=window.sessionStorage;}catch{ /* storage blocked: no banner, sign-in still works */ }
+  captureUpgradeIntent({
+    search: location.search,
+    href: location.pathname + location.search + location.hash,
+    storage: upgradeStorage,
+    replace: (next) => history.replaceState(null, '', next),
+  });
+  const handled=await bootstrapAccount();
+  if(!handled){route();if(state.space)refreshNeeds();schedule(4000);}
+})().catch(e=>login('Could not connect. Please retry.'));
 
 export { setTitle, renderView, LIVE_LABEL };

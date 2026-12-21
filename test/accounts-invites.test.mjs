@@ -83,10 +83,12 @@ const call = async (h, { method = "GET", body, headers = {} } = {}) => {
   return { status: res.statusCode, body: res.body ? JSON.parse(res.body) : undefined };
 };
 
-test("invites API: admin only, intent header and same origin on writes, hashes only on reads", async () => {
+test("invites API: anonymous readers get the flag only, intent header and same origin on writes, hashes only on reads", async () => {
   const redis = oauthRedis();
   const h = createHandler({ env: ENV, redis: () => redis });
-  assert.equal((await call(h)).status, 401);
+  const anon = await call(h);
+  assert.equal(anon.status, 200, "public pages gate their copy on this");
+  assert.deepEqual(anon.body, { open: false }, "the flag only, never the invite list");
   assert.equal((await call(h, { method: "POST", body: { emails: [EMAIL] }, headers: { cookie } })).status, 403);
   assert.equal((await call(h, { method: "POST", body: { emails: [EMAIL] }, headers: { cookie, "x-logmem-intent": "invites", origin: "https://evil.example" } })).status, 403);
   const w = { cookie, "x-logmem-intent": "invites", origin: "https://logmem.si" };
