@@ -71,7 +71,7 @@
     "@clerk/backend": "^3.26.1",
     "@madezmedia/acmi": "1.2.0",
     "@playwright/test": "1.66.0",
-    "@vercel/blob": "2.9.0"
+    "@vercel/blob": "3.0.0"
   },
   "mcpName": "si.logmem/mcp"
 }
