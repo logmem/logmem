@@ -130,7 +130,7 @@ export function billingPanel(ctx) {
       return 'requested';
     }
     try {
-      const res = await postJSON('/api/billing/square/checkout', {
+      const res = await postJSON('/api/billing/square/checkout', 'checkout', {
         workspaceId: ws.id,
         plan: planId,
         interval,
