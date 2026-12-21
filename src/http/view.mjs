@@ -703,7 +703,7 @@ export async function buildView(redis, space, what, params = {}, now = Date.now(
       };
     }
     const [who, nowSlot, log, recap, follows, shifts] = await Promise.all([
-      store.getWho("agent", id), store.getNow("agent", id), store.readLog("agent", id, logOpts), store.getRecap(id), store.follows(id), store.recentShifts(id, 8),
+      store.getWho("agent", id), store.getNow("agent", id), store.readLog("agent", id, logOpts), store.getRecap(id), store.follows(id), store.recentShifts(id, 50),
     ]);
     // Accepted and declined both settle a handoff (same rule as the Brief: boolean true only).
     const settled = new Set(log.filter((e) => e.origin && handoffSettlement(e.kind, e.payload)).map((e) => e.origin));
@@ -800,7 +800,9 @@ export async function buildView(redis, space, what, params = {}, now = Date.now(
 
   if (what === "recall") {
     const q = String(params.q || "").slice(0, 200);
-    return q ? { query: q, ...(await keywordRecall(store, q, 20)) } : { query: "", mode: "keyword", results: [] };
+    const lim = Number(params.limit);
+    const limit = Number.isInteger(lim) && lim > 0 ? Math.min(lim, 200) : 50;
+    return q ? { query: q, ...(await keywordRecall(store, q, limit)) } : { query: "", mode: "keyword", results: [] };
   }
 
   if (what === "audit") return auditView(store, r, space, params, now);

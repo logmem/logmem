@@ -12,6 +12,7 @@ import {BUCKETS,inBucket,bucketCounts,sortOldestFirst,queueSummary,dueChip,relTi
 import {splitHeadline,decisionProblem} from './dashboard-model.js';
 import {agent as avatar,idChip,decision,textWithIds,joinDot} from './ui.js';
 import {decide,doStep,doTask,doWork,setChangedHook} from './actions.js';
+import {appendOlder,olderCursor} from './log-model.js';
 import {
   cleanAgent,
   sortDecisionsUrgency,
@@ -94,6 +95,7 @@ export async function queuePage(arg){
  let showAllDecisions=false,agentOpen=bucket==='overdue',archiveOpen=false;
  let selectedReviews=new Set(),pendingAckJobs=new Set(),localArchive=[],undoToast=null;
  let archiveQuery='',archiveAgent='',archiveWindow='all';
+ let archiveShown=40,archiveNext=null,archiveBusy=false,archiveErr='';
  let expandedTexts=new Set(),kbIndex=-1,activeTab='decisions',slashAt=0;
  let noteOpenTrails=new Map(),actionExpandedTrails=new Set(),unfoldedDecisions=new Set(),expandedTaskSteps=new Set();
  const MAIL_PAGE=10,UNDO_MS=4500;
@@ -186,8 +188,23 @@ export async function queuePage(arg){
   if(dRes&&dRes.ok===false){decError=dRes.error||'Could not load decisions.';}
   else{decData=dRes||{};decError='';}
   if(lRes&&lRes.ok===false){logError=lRes.error||'Could not load archive.';}
-  else{logData=lRes||{};logError='';}
+  else{logData=lRes||{};logError='';archiveNext=olderCursor(lRes);archiveErr='';}
   draw();
+ };
+ const loadOlderArchive=async()=>{
+  if(archiveBusy||!archiveNext)return;
+  const reqVersion=generation;
+  archiveBusy=true;archiveErr='';draw();
+  try{
+   const more=await loadView('log',{cursor:archiveNext});
+   if(!active()||reqVersion!==generation)return;
+   if(!more||more.__status!==200){archiveErr='Older archive entries could not load. Try again.';return;}
+   const prev=Array.isArray(logData?.entries)?logData.entries:[];
+   logData={...(logData||{}),entries:appendOlder(prev,more.entries||[])};
+   archiveNext=olderCursor(more);
+   archiveShown+=Math.max(40,Array.isArray(more.entries)?more.entries.length:40);
+  }catch{if(active()&&reqVersion===generation)archiveErr='Older archive entries could not load. Try again.';}
+  finally{if(active()&&reqVersion===generation){archiveBusy=false;draw();}}
  };
 
  const registerKeys=()=>{
@@ -538,7 +555,7 @@ export async function queuePage(arg){
          else if(e.key==='Enter'&&comboOpen&&comboIndex>=0&&filteredOptions[comboIndex]){e.preventDefault();recipient=filteredOptions[comboIndex];recipientDraft=recipient;comboOpen=false;load({reset:true});}
         }}>
        ${recipient?html`<button type="button" class="lmx-combobox-clear" aria-label="Clear agent filter" @click=${()=>{recipient='';recipientDraft='';comboOpen=false;load({reset:true});}}>×</button>`:nothing}
-       ${comboOpen&&filteredOptions.length?html`<ul id="lmx-agent-listbox" class="lmx-combobox-list" role="listbox">${filteredOptions.slice(0,10).map((opt,idx)=>html`<li role="option" aria-selected=${String(opt===recipient)} data-active=${String(idx===comboIndex)} @mousedown=${e=>{e.preventDefault();recipient=opt;recipientDraft=opt;comboOpen=false;load({reset:true});}}>${opt}</li>`)}</ul>`:nothing}
+       ${comboOpen&&filteredOptions.length?html`<ul id="lmx-agent-listbox" class="lmx-combobox-list" role="listbox">${filteredOptions.map((opt,idx)=>html`<li role="option" aria-selected=${String(opt===recipient)} data-active=${String(idx===comboIndex)} @mousedown=${e=>{e.preventDefault();recipient=opt;recipientDraft=opt;comboOpen=false;load({reset:true});}}>${opt}</li>`)}</ul>`:nothing}
       </div>
       <button class="lm-btn lm-btn--secondary" ?disabled=${busy}>Filter</button>
      </form>
@@ -657,25 +674,29 @@ export async function queuePage(arg){
     </summary>
     <div class="lmx-cockpit-collapse-body">
      <div class="lmx-archive-filters">
-      <input class="lm-input" type="search" placeholder="Search accepted handoffs &amp; decisions…" aria-label="Search archive" .value=${archiveQuery} @input=${e=>{archiveQuery=e.target.value;draw();}}>
-      <select class="lm-select" aria-label="Filter archive by agent" .value=${archiveAgent} @change=${e=>{archiveAgent=e.target.value;draw();}}>
+      <input class="lm-input" type="search" placeholder="Search accepted handoffs &amp; decisions…" aria-label="Search archive" .value=${archiveQuery} @input=${e=>{archiveQuery=e.target.value;archiveShown=40;draw();}}>
+      <select class="lm-select" aria-label="Filter archive by agent" .value=${archiveAgent} @change=${e=>{archiveAgent=e.target.value;archiveShown=40;draw();}}>
        <option value="">All agents</option>
        ${agentOptions.map(opt=>html`<option value=${opt}>${opt}</option>`)}
       </select>
       <div class="lmx-bucket-chips" role="group" aria-label="Archive date window">
-       ${[['all','All'],['1','Today'],['7','7d'],['30','30d']].map(([val,lbl])=>html`<button type="button" class="lmx-typepill" aria-pressed=${String(archiveWindow===val)} @click=${()=>{archiveWindow=val;draw();}}>${lbl}</button>`)}
+       ${[['all','All'],['1','Today'],['7','7d'],['30','30d']].map(([val,lbl])=>html`<button type="button" class="lmx-typepill" aria-pressed=${String(archiveWindow===val)} @click=${()=>{archiveWindow=val;archiveShown=40;draw();}}>${lbl}</button>`)}
       </div>
      </div>
      ${logLoading?html`<div class="lmx-cockpit-skel" aria-busy="true"><span class="lm-skeleton"></span></div>`
       :logError?html`<p class="lmx-cockpit-err" role="alert">${logError} <button type="button" class="lm-btn lm-btn--ghost" @click=${loadCockpitSideData}>Retry</button></p>`
-      :filteredArchive.length?html`<ul class="lmx-archive-list">${filteredArchive.slice(0,40).map(e=>html`<li class="lmx-archive-row">
+      :html`${filteredArchive.length?html`<ul class="lmx-archive-list">${filteredArchive.slice(0,archiveShown).map(e=>html`<li class="lmx-archive-row">
        <span class="lmx-cockpit-badge" data-tone=${e.kind==='done'?'success':e.kind==='decided'?'decision':'brand'}>${e.kind}</span>
        <div class="lmx-archive-main">
         ${renderExpandable('arc:'+e.id,e.summary,160)}
         <div class="lmx-inbox-meta"><span>by <strong>${e.by}</strong></span>${e.ts?html`<time class="lmx-meta" title=${fullTime(e.ts)}>${relTime(e.ts,now)}</time>`:nothing}${e.where?html`<span class="lmx-cockpit-chip" title=${e.where}>${e.where.replace(/^job:/,'')}</span>`:nothing}</div>
        </div>
-      </li>`)}</ul>`
-      :html`<p class="lmx-allclear">No archive entries match these filters.</p>`}
+      </li>`)}</ul>`:html`<p class="lmx-allclear">No archive entries match these filters.</p>`}
+      ${filteredArchive.length>archiveShown||archiveNext||archiveErr?html`<div class="lmx-activity-foot">
+       ${filteredArchive.length>archiveShown?html`<button type="button" class="lm-btn lm-btn--secondary" @click=${()=>{archiveShown+=40;draw();}}>Load ${Math.min(40,filteredArchive.length-archiveShown)} more</button>`:nothing}
+       ${archiveNext?html`<button type="button" class="lm-btn lm-btn--secondary" ?disabled=${archiveBusy} @click=${loadOlderArchive}>${archiveBusy?'Loading older entries':'Show older'}</button>`:nothing}
+       <span class="lmx-meta" role="status">${Math.min(archiveShown,filteredArchive.length)} of ${filteredArchive.length} shown.${archiveErr?' '+archiveErr:archiveNext?' Older entries are available.':''}</span>
+      </div>`:nothing}`}
     </div>
    </details>
 

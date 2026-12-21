@@ -107,7 +107,7 @@ export async function drawRender(first = false) {
       if (more.__status !== 200) { logErr = 'Older entries could not load. Try again.'; return; }
       logEntries = appendOlder(logEntries, more.log || []);
       nextCursor = more.next_cursor != null ? String(more.next_cursor) : null;
-      shownCount += 50;
+      shownCount += Math.max(50, Array.isArray(more.log) ? more.log.length : 50);
     } finally {
       loadingOlder = false;
       if (drawer === want) renderJob(false);
@@ -119,7 +119,7 @@ export async function drawRender(first = false) {
     const logBody = html`${entries(visible)}
       <div class="lmx-activity-foot">
         ${hasMoreLoaded ? html`<button type="button" class="lm-btn lm-btn--secondary" @click=${() => { shownCount += 50; renderJob(false); }}>Load ${Math.min(50, logEntries.length - visible.length)} more</button>` : nothing}
-        ${!hasMoreLoaded && nextCursor ? html`<button type="button" class="lm-btn lm-btn--secondary" ?disabled=${loadingOlder} @click=${loadOlderJobLog}>${loadingOlder ? 'Loading older entries' : 'Show older'}</button>` : nothing}
+        ${nextCursor ? html`<button type="button" class="lm-btn lm-btn--secondary" ?disabled=${loadingOlder} @click=${loadOlderJobLog}>${loadingOlder ? 'Loading older entries' : 'Show older'}</button>` : nothing}
         <span class="lmx-meta" role="status">${visible.length} of ${logEntries.length} loaded.${logErr ? ' ' + logErr : nextCursor ? ' Older entries are available.' : ''}</span>
       </div>`;
     shell(who.title || id, html`${jobDetailPanels(d)}${card}${repeat(mine, needKey, (i) => needItem(i))}
