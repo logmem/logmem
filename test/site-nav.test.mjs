@@ -75,11 +75,16 @@ test("site menu: homepage offers early access and self-hosting, and How to use a
   const earlyAccessLinks = links
     .filter(m => /Get early access/.test(m[2]))
     .map(m => m[1].match(/\bhref="([^"]+)"/)?.[1]);
+  const startFreeLinks = links
+    .filter(m => /Start free/.test(m[2]))
+    .map(m => m[1].match(/\bhref="([^"]+)"/)?.[1]);
   const selfHostLinks = links
     .filter(m => /Self-host free/.test(m[2]))
     .map(m => m[1].match(/\bhref="([^"]+)"/)?.[1]);
-  assert.ok(earlyAccessLinks.length >= 2, "expected early-access links in the header and hero");
+  assert.equal(earlyAccessLinks.length, 1, "the header still offers early access");
   assert.ok(earlyAccessLinks.every(href => href === "/#early-access"));
+  assert.ok(startFreeLinks.length >= 1, "the hero signup button says Start free");
+  assert.ok(startFreeLinks.every(href => href === "/#early-access"), "Start free opens the same access form");
   assert.ok(selfHostLinks.length >= 2, "expected self-host links in the header and hero");
   assert.ok(selfHostLinks.every(href => href === "/start"));
   assert.doesNotMatch(index, /Open your workspace|href="\/onboarding"/);

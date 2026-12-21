@@ -3,6 +3,16 @@
 import { html, nothing } from '/vendor/lit-html-3.2.1/lit-html.js';
 import { renderView, renderBare } from './shell.js';
 import { getJSON, postJSON, state, toast } from './core.js';
+import { UPGRADE_PLANS, readUpgradeIntent, clearUpgradeIntent } from './upgrade-model.js';
+
+/** sessionStorage when the browser has it, null in a test or a locked-down profile. */
+const intentStorage = () => {
+  try {
+    return typeof sessionStorage === 'undefined' ? null : sessionStorage;
+  } catch {
+    return null;
+  }
+};
 
 const fmtLimit = (n) => (n === null || n === undefined ? 'Unlimited' : Number(n).toLocaleString());
 const fmtPrice = (usd) => (usd === null || usd === undefined ? 'Custom' : usd === 0 ? 'Free' : `$${usd}/mo`);
@@ -30,7 +40,7 @@ export function billingPanel(ctx) {
   const cacheKey = ctx.workspaceId || '_default';
   let entry = billingCache.get(cacheKey);
   if (!entry) {
-    entry = { loaded: false, loading: false, data: null, err: '' };
+    entry = { loaded: false, loading: false, data: null, err: '', bannerNote: '' };
     billingCache.set(cacheKey, entry);
   }
   let saving = false;
@@ -62,9 +72,11 @@ export function billingPanel(ctx) {
   }
   const data = entry.data;
   if (!data?.workspace || !data?.plan) {
+    const noWorkspaceIntent = readUpgradeIntent(intentStorage());
     return html`<section class="lm-panel lmx-account-form">
       <h2>Fleet Admin Space</h2>
       <p class="subtle">Manage customer workspace subscriptions, plans, and limits in the Admin Billing Console.</p>
+      ${noWorkspaceIntent ? html`<p class="lm-alert lm-alert--warning" role="status">No workspace yet, so there is nothing to check out. Create one first, then return to Plan &amp; Billing.</p>` : nothing}
       ${data?.isDeployAdmin ? html`<a class="lm-btn lm-btn--secondary" href="#/admin-billing">Open Admin Billing</a>` : nothing}
     </section>`;
   }
@@ -111,10 +123,14 @@ export function billingPanel(ctx) {
   };
 
   let checkoutInterval = 'monthly';
+  /** 'redirect' (left for Square), 'unavailable' (503, asked the team), 'requested' or 'error'. */
   const startCheckout = async (planId, interval = checkoutInterval) => {
-    if (!['dev', 'pro', 'team', 'scale'].includes(planId)) return requestPlan(planId);
+    if (!UPGRADE_PLANS.includes(planId)) {
+      await requestPlan(planId);
+      return 'requested';
+    }
     try {
-      const res = await postJSON('/api/billing/square/checkout', {
+      const res = await postJSON('/api/billing/square/checkout', 'checkout', {
         workspaceId: ws.id,
         plan: planId,
         interval,
@@ -123,19 +139,66 @@ export function billingPanel(ctx) {
       });
       if (res.__status === 200 && res.url) {
         window.location.href = res.url;
-        return;
+        return 'redirect';
       }
       if (res.__status === 503) {
         await requestPlan(planId);
-        return;
+        return 'unavailable';
       }
       throw new Error(res.message || res.error || 'Checkout failed');
     } catch (ex) {
       toast(ex.message || 'Checkout failed', true);
+      return 'error';
     }
   };
 
+  // The intent ?upgrade=pro left by a pricing CTA, read once per render.
+  const intent = readUpgradeIntent(intentStorage());
+  const samePlan = Boolean(intent) && intent.plan === plan.id;
+  if (samePlan) {
+    // Already on that plan: drop the intent so the banner never loops.
+    clearUpgradeIntent(intentStorage());
+    entry.bannerNote = '';
+  }
+  const bannerIntent = intent && !samePlan ? intent : null;
+  const bannerPlan = bannerIntent ? (catalog?.plans || []).find((p) => p.id === bannerIntent.plan) : null;
+  const continueCheckout = async () => {
+    if (!bannerIntent) return;
+    const status = await startCheckout(bannerIntent.plan, bannerIntent.interval);
+    if (status === 'unavailable') entry.bannerNote = 'Square checkout is not available right now. Your upgrade request went to the team.';
+    else if (status === 'requested') entry.bannerNote = 'We sent your upgrade request to the team.';
+    else if (status === 'error') entry.bannerNote = 'We could not reach checkout. Try again.';
+    if (status !== 'redirect') ctx.redraw();
+  };
+  const dismissCheckout = () => {
+    clearUpgradeIntent(intentStorage());
+    entry.bannerNote = '';
+    ctx.redraw();
+  };
+  const banner = bannerIntent
+    ? html`
+      <section class="lm-panel lmx-account-form" data-testid="upgrade-banner">
+        <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:12px">
+          <div>
+            <h2 style="margin:0">Continue to checkout</h2>
+            <p class="subtle" style="margin:6px 0 0">
+              ${bannerPlan ? `${bannerPlan.name} · ${fmtPrice(bannerPlan.priceUsdMonth)}` : `${bannerIntent.plan} plan`}
+              · ${bannerIntent.interval === 'annual' ? 'Annual' : 'Monthly'}
+              ${canManage ? '' : ' · only the workspace owner can check out'}
+            </p>
+          </div>
+          <div style="display:flex;gap:8px">
+            ${canManage ? html`<button type="button" class="lm-btn lm-btn--primary" @click=${continueCheckout}>Continue to checkout</button>` : nothing}
+            <button type="button" class="lm-btn lm-btn--secondary" @click=${dismissCheckout}>Not now</button>
+          </div>
+        </div>
+        ${entry.bannerNote ? html`<p role="alert" style="margin:8px 0 0;font-size:13px">${entry.bannerNote}</p>` : nothing}
+      </section>
+    `
+    : nothing;
+
   return html`
+    ${banner}
     <section class="lm-panel lmx-account-form">
       <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-start;gap:12px">
         <div>
@@ -174,7 +237,7 @@ export function billingPanel(ctx) {
             ${t.id === plan.id
               ? html`<span class="lm-badge">Current</span>`
               : canManage
-                ? html`<button type="button" class="lm-btn lm-btn--secondary" @click=${() => startCheckout(t.id)}>${['dev', 'pro', 'team', 'scale'].includes(t.id) ? `Upgrade to ${t.name}` : `Request ${t.name}`}</button>`
+                ? html`<button type="button" class="lm-btn lm-btn--secondary" @click=${() => startCheckout(t.id)}>${UPGRADE_PLANS.includes(t.id) ? `Upgrade to ${t.name}` : `Request ${t.name}`}</button>`
                 : nothing}
           </div>
         `)}

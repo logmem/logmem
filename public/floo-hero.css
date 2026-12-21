@@ -1,4 +1,8 @@
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&family=Newsreader:opsz,wght@6..72,400..500&display=swap');
+/* Self-hosted latin subsets (SIL OFL) so the hero renders under the page CSP,
+   which blocks fonts.googleapis.com. Same families the Google import served. */
+@font-face { font-family: 'Inter'; font-style: normal; font-weight: 400 600; font-display: swap; src: url('ds/fonts/inter-latin-variable.woff2') format('woff2'); }
+@font-face { font-family: 'JetBrains Mono'; font-style: normal; font-weight: 400 500; font-display: swap; src: url('ds/fonts/jetbrains-mono-latin-variable.woff2') format('woff2'); }
+@font-face { font-family: 'Newsreader'; font-style: normal; font-weight: 400 500; font-display: swap; src: url('ds/fonts/newsreader-latin-variable.woff2') format('woff2'); }
 
 .fld {
   --ink: #141414;

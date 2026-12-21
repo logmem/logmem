@@ -22,6 +22,36 @@
       "permanent": true
     },
     {
+      "source": "/login",
+      "destination": "/sign-in",
+      "permanent": false
+    },
+    {
+      "source": "/signup",
+      "destination": "/sign-in",
+      "permanent": false
+    },
+    {
+      "source": "/dashboard",
+      "destination": "/app",
+      "permanent": false
+    },
+    {
+      "source": "/billing",
+      "destination": "/app#/account/billing",
+      "permanent": false
+    },
+    {
+      "source": "/upgrade",
+      "destination": "/pricing",
+      "permanent": false
+    },
+    {
+      "source": "/checkout",
+      "destination": "/app#/account/billing",
+      "permanent": false
+    },
+    {
       "source": "/decisions",
       "destination": "/app#/decisions",
       "permanent": false

@@ -1,5 +1,6 @@
 // Public entry keeps crawlable content and adds a guided path in the same page.
 import {html,render} from '/vendor/lit-html-3.2.1/lit-html.js';
+import { applySignupGate } from './app/signup-gate.js';
 import './app/setup-guide.js';
 import {readGuide,clientId,saveGuide} from './app/setup-model.js';
 const main=document.querySelector('.agent-main');
@@ -15,3 +16,6 @@ if(main){
  if(selected&&!saved.closed)open(selected, saved.client===selected?saved.step:1);
  else if(saved.client)closed();
 }
+
+// Hosted signup gets one voice: swap the invite-only lines only when the flag says it is open.
+applySignupGate({ root: document }).catch(() => {});
