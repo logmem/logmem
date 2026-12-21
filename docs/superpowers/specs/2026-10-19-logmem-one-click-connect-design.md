@@ -152,8 +152,11 @@ Plan numbers come from `cloud/plans.json` and are never hard-coded.
 **Customer Redis ACL.** The user `logmem-app` may use these key patterns:
 - `~lm:oauth:*` and `~lm:agentkey:*`
 - `~lm:account:*` and `~lm:invite:*`
+- `~lm:square:*` (added 2026-12-20: `lm:square:event:*`, `lm:square:sub:*`, `lm:square:order:*`, `lm:square:cust:*`)
 - `~lm:t-*`
 - `~acmi:cloud:*`
+
+The Square billing webhook joined this list late. The pattern was missing until 2026-12-20, so every Square test event to `logmem-billing` failed with `NOPERM` on `lm:square:event:<id>` and the endpoint answered 500.
 
 It may run the commands LogMem uses, including `EVAL` and `EVALSHA`, because the meter's atomic reservation runs a Lua script. The code jail in 4.5 still stops users from reaching `EVAL`. The `default` user is off.
 
