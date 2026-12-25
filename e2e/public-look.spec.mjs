@@ -1,6 +1,6 @@
 import {test,expect} from '@playwright/test';
 
-const PAGES=['/docs','/scorecard','/pricing','/agents','/onboarding','/sign-in'];
+const PAGES=['/docs','/scorecard','/pricing','/skills','/onboarding','/sign-in'];
 const CANVAS={white:'rgb(242, 246, 243)',sage:'rgb(234, 241, 236)',sand:'rgb(246, 240, 229)'};
 
 for(const path of PAGES){
@@ -19,8 +19,10 @@ for(const path of PAGES){
   });
 }
 
-test('the homepage is light only and keeps pricing in the footer',async({page})=>{
-  await page.goto('/');
+for(const path of ['/','/agents','/agents/claude'])test('the new look on '+path+' is light only and keeps pricing in the footer',async({page})=>{
+  await page.addInitScript(()=>localStorage.setItem('lm-app-theme','midnight'));
+  await page.goto(path);
+  await expect(page.locator('html')).toHaveAttribute('data-theme','light');
   await expect(page.locator('header.nav[data-site-nav]')).toBeVisible();
   await expect(page.locator('.setup-theme-picker')).toHaveCount(0);
   await expect(page.locator('#lm-meadow-footer a[href="/pricing"]')).toHaveCount(1);
@@ -32,7 +34,7 @@ test('picking a theme on one public page carries to the others and to the app',a
   await page.goto('/pricing');
   await page.locator('.setup-theme-picker').hover();
   await page.getByRole('button',{name:'sage theme',exact:true}).click();
-  for(const path of ['/docs','/agents']){
+  for(const path of ['/docs','/skills']){
     await page.goto(path);
     await expect(page.locator('html')).toHaveAttribute('data-app-theme','sage');
   }
