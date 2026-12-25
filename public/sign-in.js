@@ -29,7 +29,7 @@
    signUpForceRedirectUrl:destination,
    appearance:{
     variables:{colorPrimary:color('--action'),colorText:color('--text'),colorTextSecondary:color('--text-muted'),colorBackground:color('--surface'),colorInputBackground:color('--surface-sunken'),borderRadius:'12px',fontFamily:'inherit'},
-    elements:{rootBox:{width:'100%'},cardBox:{width:'100%',boxShadow:'none'},card:{boxShadow:'none',padding:'0',border:'0'},header:{display:'none'},formButtonPrimary:{boxShadow:'none',textTransform:'none'}}
+    elements:{rootBox:{width:'100%'},cardBox:{width:'100%',boxShadow:'none',overflow:'visible'},card:{boxShadow:'none',padding:'0',border:'0',overflow:'visible'},header:{display:'none'},footer:{background:'none',marginTop:'16px'},formButtonPrimary:{boxShadow:'none',textTransform:'none'}}
    }
   });
   status.textContent = '';
