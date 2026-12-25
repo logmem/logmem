@@ -1,27 +1,10 @@
 /* docs.css — Developer Documentation & Interactive Walkthrough
    Tokens from ds/tokens/logmem.css and components from ds/components/bundle.css */
 
-.docs-shell {
-  display: flex;
-  min-height: 100vh;
-}
+.docs-shell{box-sizing:border-box;max-width:1240px;margin:0 auto;padding:clamp(48px,8vh,96px) 24px 130px;display:grid;grid-template-columns:260px minmax(0,1fr);gap:14px;align-items:start}
 
 /* Sidebar rail */
-.docs-rail {
-  width: 280px;
-  flex: 0 0 280px;
-  position: sticky;
-  top: 86px;
-  height: calc(100vh - 86px);
-  overflow-y: auto;
-  border-right: 1px solid var(--border);
-  background: var(--surface);
-  padding: var(--space-4);
-  box-sizing: border-box;
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-4);
-}
+.docs-rail{position:sticky;top:96px;box-sizing:border-box;max-height:calc(100vh - 116px);overflow-y:auto;padding:20px;display:flex;flex-direction:column;gap:var(--space-4)}
 
 .docs-rail-header {
   display: flex;
@@ -87,34 +70,18 @@
 }
 
 /* Main Content Area */
-.docs-main {
-  flex: 1 1 auto;
-  min-width: 0;
-  padding: var(--space-6) var(--space-6) var(--space-8);
-  max-width: 960px;
-  margin: 0 auto;
-}
-
-.docs-header {
-  margin-bottom: var(--space-6);
-  padding-bottom: var(--space-5);
-  border-bottom: 1px solid var(--border);
-}
-
-.docs-section {
-  scroll-margin-top: 24px;
-  margin-bottom: var(--space-8);
-}
-
-.docs-prose {
-  font-size: 15px;
-  line-height: 24px;
-  color: var(--text);
-}
-
-.docs-prose p {
-  margin: 0 0 16px;
-}
+.docs-main{padding:clamp(24px,4vw,52px)}
+.docs-header{margin-bottom:var(--space-6);padding-bottom:var(--space-5);border-bottom:1px solid var(--border)}
+.docs-section{scroll-margin-top:100px;margin-bottom:56px}
+.docs-section .docs-section{margin:40px 0}
+.interior .docs-main h1{margin:10px 0 14px;font-size:clamp(34px,4.4vw,54px)}
+.interior .docs-main h2{margin-bottom:16px;font-size:clamp(28px,3vw,36px)}
+.interior .docs-main h3{margin-bottom:12px;font-size:25px}
+.docs-prose{font-size:16px;line-height:1.65;color:var(--text)}
+.docs-prose li{margin:8px 0}
+.interior .docs-main p.docs-prose{max-width:70ch;margin-bottom:16px}
+.interior .docs-main .docs-prose p{max-width:70ch;margin-bottom:16px}
+.interior .docs-main .docs-callout p{margin:0}
 
 .docs-prose code {
   font-family: var(--font-mono);
@@ -130,22 +97,8 @@
 .docs-callout {
   padding: var(--space-4);
   border-radius: var(--radius-md);
-  border-left: 4px solid var(--brand);
-  background: var(--surface);
-  border-top: 1px solid var(--border);
-  border-right: 1px solid var(--border);
-  border-bottom: 1px solid var(--border);
+  background: var(--surface-sunken);
   margin: 20px 0;
-}
-
-.docs-callout--decision {
-  border-left-color: var(--decision);
-  background: var(--surface);
-}
-
-.docs-callout--warning {
-  border-left-color: var(--warning);
-  background: var(--surface);
 }
 
 .docs-callout-title {
@@ -229,7 +182,7 @@
   display: flex;
   gap: 2px;
   border-bottom: 1px solid var(--border);
-  margin-bottom: var(--space-3);
+  margin-bottom: 0;
   background: var(--surface-sunken);
   padding: 4px 4px 0;
   border-radius: var(--radius-md) var(--radius-md) 0 0;
@@ -323,14 +276,15 @@ pre.code-block {
 
 .docs-search input {
   width: 100%;
-  padding: 8px 12px 8px 30px;
-  font-size: 13px;
+  box-sizing: border-box;
+  min-height: 44px;
+  padding: 8px 12px;
+  font-size: 16px;
   font-family: var(--font-sans);
   background: var(--surface-sunken);
   border: 1px solid var(--border);
   border-radius: var(--radius-sm);
   color: var(--text);
-  outline: none;
 }
 
 .docs-search input:focus {
@@ -347,25 +301,14 @@ pre.code-block {
   color: var(--text-subtle);
 }
 
-@media (max-width: 900px) {
-  .docs-shell {
-    flex-direction: column;
-  }
-  .docs-rail {
-    width: 100%;
-    height: auto;
-    top: auto;
-    position: static;
-    border-right: none;
-    border-bottom: 1px solid var(--border);
-  }
+/* One column on tablets and phones. Wide tables and code scroll inside their own box. */
+.docs-main .lm-table-wrap{max-width:100%;overflow-x:auto}
+.interior .docs-main .lm-table td{padding-block:10px}
+.interior .docs-main .lm-table code{white-space:nowrap}
+@media (max-width:900px){.docs-main .lm-table{min-width:720px}}
+@media (max-width:900px){
+  .docs-shell{grid-template-columns:minmax(0,1fr)}
+  .docs-rail{position:static;max-height:300px}
+  .persona-tabs{flex-wrap:wrap}
 }
-
-/* Phones: let the content shrink to the screen. Wide tables scroll inside their own box. */
-.docs-main { min-width: 0; }
-@media (max-width: 900px) {
-  .docs-main { margin: 0; width: 100%; box-sizing: border-box; padding-left: 16px; padding-right: 16px; }
-  .docs-main pre.code-block { overflow-x: auto; }
-  .docs-main .lm-table-wrap { max-width: 100%; overflow-x: auto; }
-  .persona-tabs { flex-wrap: wrap; }
-}
+@media (max-width:560px){.docs-shell{padding:36px 14px 90px}}

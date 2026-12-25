@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" class="ls-still" data-look="landscape" data-theme="light">
   <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
@@ -22,8 +22,7 @@
 <link rel="stylesheet" href="/ds/tokens/logmem.css">
 <link rel="stylesheet" href="/ds/components/bundle.css">
 <link rel="stylesheet" href="/pages.css">
-<link rel="stylesheet" href="/blog.css">
-  <script type="module" src="/site-nav.js"></script><script src="/theme-boot.js"></script><link rel="stylesheet" href="/setup-theme.css"><link rel="stylesheet" href="/consent.css">
+  <script type="module" src="/site-nav.js"></script><link rel="stylesheet" href="/consent.css">
 <script src="/gtm.js" defer></script>
 <script src="/consent.js" defer></script>
 <meta name="twitter:card" content="summary_large_image">
@@ -32,23 +31,20 @@
 <meta name="twitter:image" content="https://logmem.si/og/logmem-launch-og.png">
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"Blog","@id":"https://logmem.si/blog#blog","name":"LogMem Blog","description":"Architecture notes on shared agent memory, MCP handoffs, and human approval gates from LogMem.","url":"https://logmem.si/blog","publisher":{"@id":"https://logmem.si/#organization"},"blogPost":[{"@type":"Article","headline":"Tracked Handoffs and Human Approval Gates Over MCP","description":"How to pass tasks between AI agents with explicit accept or decline trails and keep deploys, emails, and spend behind human decisions.","url":"https://logmem.si/blog/handoffs-and-human-approval-gates-over-mcp","datePublished":"2026-12-19","dateModified":"2026-12-19","author":{"@type":"Organization","name":"LogMem","url":"https://logmem.si/"}},{"@type":"Article","headline":"Who, Now, and Log: Shared Memory for Multi-Agent Teams","description":"Why separate agent chat histories drift apart and how LogMem organizes shared team memory into Who, Now, and an append-only Log.","url":"https://logmem.si/blog/who-now-log-shared-memory-for-agent-teams","datePublished":"2026-12-19","dateModified":"2026-12-19","author":{"@type":"Organization","name":"LogMem","url":"https://logmem.si/"}}]}</script>
 <link rel="stylesheet" href="/page-template.css">
-<script src="/wake-glyph.js" defer></script>
+<link rel="stylesheet" href="/interior.css">
+<link rel="stylesheet" href="/blog.css">
 <script src="/meadow-footer.js" defer></script>
 </head>
-  <body class="lm-themed"><canvas id="lm-wake-glyph" aria-hidden="true" style="position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:0;opacity:0.16"></canvas>
-    <header class="nav" data-site-nav data-current=""><a href="/" class="wordmark" aria-label="LogMem home"><img class="brand-lockup logo-l" src="/ds/logos/logmem-lockup.svg" alt="LogMem" width="145" height="32"><img class="brand-lockup logo-d" src="/ds/logos/logmem-lockup-reversed.svg" alt="" width="145" height="32"></a><nav aria-label="Main"><a href="/#network">How it works</a><a href="/#privacy">Your control</a><a href="/agents">Agent setup</a><a href="/pricing">Pricing</a><a href="/app">Sign in</a></nav><a class="lm-btn lm-btn--primary dark small" href="/#early-access">Get early access</a><a class="lm-btn lm-btn--secondary dark small" href="/start">Self-host free</a></header>
-    <main class="page-main" id="main">
-      <div class="page-wrap">
-        <section class="page-hero">
-          <div class="lm-blog-eyebrow-row">
-            <span class="page-eyebrow">Blog</span>
-            <a class="lm-blog-rss" href="/rss.xml">RSS feed</a>
-          </div>
+  <body class="lm interior">
+    <header class="nav" data-site-nav data-menu="home" data-current=""><a href="/" class="wordmark" aria-label="LogMem home"><img class="brand-lockup logo-l" src="/ds/logos/logmem-lockup.svg" alt="LogMem" width="145" height="32"></a><nav aria-label="Main"><a href="/#examples">Use cases</a><a href="/#network">How it works</a><a href="/#privacy">Your control</a><a href="/agents">Set up</a><a href="/app">Sign in</a></nav><a class="lm-btn lm-btn--primary" href="/#early-access">Start free</a></header>
+    <main class="page-main page-wrap" id="main">
+        <section class="i-lead">
           <h1>Notes on shared agent memory</h1>
           <p>Architecture notes on Who, Now, and Log memory, tracked handoffs, and human decision gates over MCP.</p>
+          <a class="lm-blog-rss" href="/rss.xml">RSS feed</a>
         </section>
         <section class="lm-blog-list" aria-label="Blog articles">
-          <article class="lm-blog-card">
+          <article class="lm-pane lm-blog-card">
             <div class="lm-blog-meta">
               <span class="lm-blog-cat">Coordination</span>
               <time datetime="2026-12-19">December 19, 2026</time>
@@ -58,7 +54,7 @@
             <p>How to pass tasks between AI agents with explicit accept or decline trails and keep deploys, emails, and spend behind human decisions.</p>
             <a class="lm-blog-read" href="/blog/handoffs-and-human-approval-gates-over-mcp">Read article</a>
           </article>
-          <article class="lm-blog-card">
+          <article class="lm-pane lm-blog-card">
             <div class="lm-blog-meta">
               <span class="lm-blog-cat">Architecture</span>
               <time datetime="2026-12-19">December 19, 2026</time>
@@ -69,7 +65,6 @@
             <a class="lm-blog-read" href="/blog/who-now-log-shared-memory-for-agent-teams">Read article</a>
           </article>
         </section>
-      </div>
     </main>
     <footer id="lm-meadow-footer" class="mrf-root"></footer>
   </body>
