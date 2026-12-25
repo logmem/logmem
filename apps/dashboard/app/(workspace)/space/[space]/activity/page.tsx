@@ -1,6 +1,6 @@
 import { requireSpace } from '../../../../../lib/server/auth';
 import { getActivityData } from '../../../../../lib/server/activity';
-import { PageHeader, StatePanel, StatusStrip } from '../../../../../components/ui';
+import { PageHeader, StatePanel, RetryButton, StatusStrip } from '../../../../../components/ui';
 import { ActivityView } from '../components/activity-view';
 
 export const dynamic = 'force-dynamic';
@@ -25,7 +25,8 @@ export default async function ActivityPage({ params }: { params: Promise<{ space
         <StatePanel
           variant="error"
           title="Activity log could not be read right now."
-          detail="Nothing is shown because an empty log would be wrong. Reload to try again."
+          detail="Nothing is shown because an empty log would be wrong."
+          action={<RetryButton />}
         />
       ) : (
         <ActivityView entries={entries} now={now} />

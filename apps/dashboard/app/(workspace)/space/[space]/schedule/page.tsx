@@ -3,7 +3,7 @@ import { requireSpace } from '../../../../../lib/server/auth';
 import { getScheduleData } from '../../../../../lib/server/schedule';
 import { buildShiftTimeline } from '../../../../../lib/schedule-model.mjs';
 import { relativeTime } from '../../../../../lib/inbox-model.mjs';
-import { CopyId, KindChip, PageHeader, StatePanel } from '../../../../../components/ui';
+import { CopyId, KindChip, PageHeader, StatePanel, RetryButton } from '../../../../../components/ui';
 import {
   ScheduleTimelineView,
   type ShiftTimelineRow,
@@ -25,7 +25,8 @@ export default async function SchedulePage({ params }: { params: Promise<{ space
         <StatePanel
           variant="error"
           title="Schedule data could not be read right now."
-          detail="Nothing is shown because an empty schedule would be wrong. Reload to try again."
+          detail="Nothing is shown because an empty schedule would be wrong."
+          action={<RetryButton />}
         />
       </div>
     );
@@ -50,7 +51,8 @@ export default async function SchedulePage({ params }: { params: Promise<{ space
           <StatePanel
             variant="error"
             title="Planned runs could not be read right now."
-            detail="Nothing is shown because a guess about which runs ran would be wrong. Reload to try again."
+            detail="Nothing is shown because a guess about which runs ran would be wrong."
+            action={<RetryButton />}
           />
         )}
       </section>

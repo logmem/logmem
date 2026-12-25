@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useEffect, useRef, useState } from 'react';
 import { UserButton } from '@clerk/nextjs';
+import { LinkPending } from './link-pending';
 import {
   Activity,
   Bot,
@@ -82,6 +83,18 @@ export function NavRail({
       document.removeEventListener('mousedown', onClick);
     };
   }, [switcherOpen]);
+
+  // The menus stay open until the next page is ready, so the pending dot stays in view.
+  useEffect(() => {
+    setMoreOpen(false);
+    setSwitcherOpen(false);
+  }, [pathname]);
+  /** A link to the page already open changes no path, so it closes the menu itself. */
+  const closeIfHere = (href: string) => {
+    if (href.split('?')[0] !== pathname) return;
+    setMoreOpen(false);
+    setSwitcherOpen(false);
+  };
 
   const primaryLinks = [
     { href: `/space/${space}/today`, label: 'Brief', icon: Inbox },
@@ -181,7 +194,7 @@ export function NavRail({
                       <Link
                         key={s.id}
                         href={`/space/${s.id}/today`}
-                        onClick={() => setSwitcherOpen(false)}
+                        onClick={() => closeIfHere(`/space/${s.id}/today`)}
                         className={`flex min-h-[36px] items-center justify-between gap-2 rounded-[var(--radius-sm)] px-2.5 py-1.5 text-xs transition-colors ${FOCUS} ${
                           current
                             ? 'bg-[var(--brand-subtle)] font-semibold text-[var(--brand)]'
@@ -190,6 +203,7 @@ export function NavRail({
                       >
                         <span className="truncate">{s.name}</span>
                         <span className="flex shrink-0 items-center gap-1.5">
+                          <LinkPending />
                           <span className="font-mono text-[10px] text-[var(--text-subtle)]">{s.role}</span>
                           {current ? <Check className="h-3.5 w-3.5 text-[var(--brand)]" aria-hidden="true" /> : null}
                         </span>
@@ -205,29 +219,30 @@ export function NavRail({
                 {canCreateSpace ? (
                   <Link
                     href="/select-space?create=1"
-                    onClick={() => setSwitcherOpen(false)}
                     className={`flex min-h-[34px] items-center gap-2 rounded-[var(--radius-sm)] px-2.5 text-xs font-medium text-[var(--text)] hover:bg-[var(--surface-sunken)] ${FOCUS}`}
                   >
                     <Plus className="h-3.5 w-3.5 text-[var(--brand)]" aria-hidden="true" />
                     <span>New space</span>
+                    <LinkPending />
                   </Link>
                 ) : null}
                 {canImport ? (
                   <Link
                     href={`/space/${space}/settings?tab=import`}
-                    onClick={() => setSwitcherOpen(false)}
+                    onClick={() => closeIfHere(`/space/${space}/settings`)}
                     className={`flex min-h-[34px] items-center gap-2 rounded-[var(--radius-sm)] px-2.5 text-xs font-medium text-[var(--text)] hover:bg-[var(--surface-sunken)] ${FOCUS}`}
                   >
                     <Upload className="h-3.5 w-3.5 text-[var(--brand)]" aria-hidden="true" />
                     <span>Import space</span>
+                    <LinkPending />
                   </Link>
                 ) : null}
                 <Link
                   href="/select-space"
-                  onClick={() => setSwitcherOpen(false)}
                   className={`flex min-h-[34px] items-center rounded-[var(--radius-sm)] px-2.5 text-xs text-[var(--text-muted)] hover:bg-[var(--surface-sunken)] hover:text-[var(--text)] ${FOCUS}`}
                 >
                   All spaces
+                  <LinkPending className="ml-2" />
                 </Link>
               </div>
             </div>
@@ -256,6 +271,7 @@ export function NavRail({
                   />
                   <span>{link.label}</span>
                 </span>
+                <LinkPending />
               </Link>
             );
           })}
@@ -283,6 +299,7 @@ export function NavRail({
                   />
                   <span>{link.label}</span>
                 </span>
+                <LinkPending />
               </Link>
             );
           })}
@@ -307,12 +324,13 @@ export function NavRail({
               key={link.href}
               href={link.href}
               aria-current={active ? 'page' : undefined}
-              className={`flex min-h-[44px] flex-col items-center justify-center gap-0.5 rounded-[var(--radius-sm)] text-[11px] ${FOCUS} ${
+              className={`relative flex min-h-[44px] flex-col items-center justify-center gap-0.5 rounded-[var(--radius-sm)] text-[11px] ${FOCUS} ${
                 active ? 'font-semibold text-[var(--brand)]' : 'text-[var(--text-muted)]'
               }`}
             >
               <Icon className="h-4 w-4" aria-hidden="true" />
               <span>{link.label}</span>
+              <LinkPending className="absolute right-3 top-2" />
             </Link>
           );
         })}
@@ -365,7 +383,7 @@ export function NavRail({
                     key={link.href}
                     href={link.href}
                     aria-current={active ? 'page' : undefined}
-                    onClick={() => setMoreOpen(false)}
+                    onClick={() => closeIfHere(link.href)}
                     className={`flex min-h-[44px] items-center gap-3 rounded-[var(--radius-md)] px-3 text-sm font-medium ${FOCUS} ${
                       active
                         ? 'bg-[var(--brand-subtle)] font-semibold text-[var(--brand)]'
@@ -374,6 +392,7 @@ export function NavRail({
                   >
                     <Icon className="h-4 w-4 text-[var(--text-subtle)]" aria-hidden="true" />
                     <span>{link.label}</span>
+                    <LinkPending className="ml-auto" />
                   </Link>
                 );
               })}
@@ -381,10 +400,10 @@ export function NavRail({
             <div className="mt-4 flex items-center justify-between border-t border-[var(--border)] pt-3">
               <Link
                 href="/select-space"
-                onClick={() => setMoreOpen(false)}
                 className={`flex min-h-[44px] items-center gap-2 rounded-[var(--radius-md)] border border-[var(--border)] bg-[var(--surface-sunken)] px-3 font-mono text-xs text-[var(--text)] ${FOCUS}`}
               >
                 <span>{spaceName}</span>
+                <LinkPending />
                 <ChevronDown className="h-3.5 w-3.5 text-[var(--text-subtle)]" aria-hidden="true" />
               </Link>
               <UserButton />

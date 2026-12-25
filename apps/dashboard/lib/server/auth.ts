@@ -10,11 +10,15 @@ import { cache } from 'react';
 import { headers } from 'next/headers';
 import { redirect } from 'next/navigation';
 import { customerSession } from '../../../../src/http/clerk.mjs';
-import { listViewerWorkspaces, resolveDashboardViewer } from './viewer';
+import { listViewerWorkspaces as readViewerWorkspaces, resolveDashboardViewer } from './viewer';
+import { retryOnce } from '../live-model.mjs';
 import {
   ACCESS_DENIED_PATH,
+  hasSessionCookie,
   isMembershipDenial,
   isSignInRequired,
+  PATH_HEADER,
+  renewHref,
   safeReturnTo,
   SELECT_SPACE_PATH,
   spacePath,
@@ -47,21 +51,37 @@ function redirectForAccessError(error: unknown, returnTo: string): never {
   throw error;
 }
 
-/** Verified session, or a redirect to sign-in. Expired auth is never shown as "denied". */
-export async function requireSession(returnTo: string) {
+// The layout, the page and its data all ask who this is. React cache answers them from one Clerk
+// check per request. It never outlives the request, so a revoked session is refused on the next one.
+const verifySession = cache(async () => {
   const req = await nodeRequest();
   const origin = `${req.headers['x-forwarded-proto']}://${req.headers.host}`;
-  let session: Session;
   try {
-    session = (await customerSession(req, {
+    // One more try: a short failure must not replace an open screen with the error page.
+    const session = (await retryOnce(() => customerSession(req, {
       env: process.env,
       url: new URL('/api/session', origin).toString(),
-    })) as Session;
+    }))) as Session;
+    return { req, session };
   } catch {
     // Service failure is not a sign-out. Surface it to the error boundary.
     throw new Error('session_unavailable');
   }
-  if (session.status !== 'signed-in' || !session.userId) redirect(signInHref(returnTo));
+});
+
+const listViewerWorkspaces = cache((userId: string) => readViewerWorkspaces(userId));
+
+/** Verified session, or a redirect to renew it or sign in. Expired auth is never shown as "denied". */
+export async function requireSession(returnTo: string) {
+  const { req, session } = await verifySession();
+  if (session.status !== 'signed-in' || !session.userId) {
+    // Clerk tokens last 60 s, so a sleeping tab returns with a stale one. Renew it on the same
+    // screen first. /renew goes to sign-in when that fails.
+    if (hasSessionCookie(req.headers.cookie)) {
+      redirect(renewHref((await headers()).get(PATH_HEADER) ?? returnTo));
+    }
+    redirect(signInHref(returnTo));
+  }
   return { req, session: session as Required<Pick<Session, 'userId'>> & Session };
 }
 

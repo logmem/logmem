@@ -19,6 +19,8 @@ import { getAgentSlotsView, getLocalSlotDate } from "../core/sync.mjs";
 import { activityPage, parseCursor } from "../core/activity.mjs";
 
 const MAX_LOGS = 300;
+const READ_BATCH = 25; // logs read at once
+const AGENT_BATCH = 8; // agents read at once, five reads each
 const GROUP = Object.fromEntries(Object.entries(KINDS).map(([k, d]) => [k, d.group]));
 export const groupOf = (kind) => GROUP[kind] || "system";
 
@@ -58,18 +60,23 @@ export async function allEntries(store, r, space, { limit = 200 } = {}) {
   // Job and channel logs first: an entry written to several logs (handoff,
   // ask) is shown once, where the work lives, not on each agent's log too.
   const keys = (await scanKeys(r, `lm:${space}:*:log`)).sort((a, b) => (a.includes(":agent:") ? 1 : 0) - (b.includes(":agent:") ? 1 : 0)).slice(0, MAX_LOGS);
+  const re = new RegExp(`^lm:${space}:([^:]+):([^:]+):log$`);
+  const logs = keys.map((k) => k.match(re)).filter(Boolean);
+  // Read in bounded batches. One log at a time took seconds on a real space. inBatches keeps the key
+  // order, so the first copy of a shared entry is still the one where the work lives.
+  const rows = await inBatches(logs, READ_BATCH, async ([, ns, id]) => ({
+    from: `${ns}:${id}`, entries: await store.readLog(ns, id, { reverse: true, limit: 100 }),
+  }));
   const merged = [];
   const seenSig = new Set();
-  for (const k of keys) {
-    const m = k.match(new RegExp(`^lm:${space}:([^:]+):([^:]+):log$`));
-    if (!m) continue;
-    for (const e of await store.readLog(m[1], m[2], { reverse: true, limit: 100 })) {
+  for (const { from, entries } of rows) {
+    for (const e of entries) {
       // Asks dedupe on their content digest too, so a twin under the same
       // ts/trail/summary can never hide the canonical ask.
       const sig = `${e.ts}|${e.trail}|${e.summary}${e.kind === "approval" ? `|${askDigest(e)}` : ""}`;
       if (seenSig.has(sig)) continue;
       seenSig.add(sig);
-      merged.push(slim(e, `${m[1]}:${m[2]}`));
+      merged.push(slim(e, from));
     }
   }
   merged.sort((a, b) => b.ts - a.ts);
@@ -651,17 +658,16 @@ export async function buildView(redis, space, what, params = {}, now = Date.now(
 
   if (what === "agents" || what === "overview") {
     const ids = await store.list("agent");
-    const agents = [];
-    for (const id of ids) {
+    const agents = (await inBatches(ids, AGENT_BATCH, async (id) => {
       try {
         const [who, nowSlot, last, recap, shifts] = await Promise.all([
           store.getWho("agent", id), store.getNow("agent", id), store.readLog("agent", id, { reverse: true, limit: 1 }), store.getRecap(id), store.recentShifts(id, 1),
         ]);
-        agents.push({ id, who, now: nowSlot, last: last[0] ? slim(last[0], `agent:${id}`) : null, seen: seen(last[0]?.ts, now), recap: recap ? { summary: recap.summary, mode: recap.mode, reason: recap.reason, ended_at: recap.ended_at } : null, shift: shifts[0] || null });
+        return { id, who, now: nowSlot, last: last[0] ? slim(last[0], `agent:${id}`) : null, seen: seen(last[0]?.ts, now), recap: recap ? { summary: recap.summary, mode: recap.mode, reason: recap.reason, ended_at: recap.ended_at } : null, shift: shifts[0] || null };
       } catch {
-        continue;
+        return null; // one unreadable agent does not hide the rest
       }
-    }
+    })).filter(Boolean);
     agents.sort((a, b) => (b.last?.ts || 0) - (a.last?.ts || 0));
     if (what === "agents") {
       let import_receipt = null;
