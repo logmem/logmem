@@ -12,7 +12,7 @@ test('public agent paths and skills are crawlable and listed without protected r
  for(const id of Object.keys(AGENT_CLIENTS)){
   assert.ok(sitemap.includes('https://logmem.si/agents/'+id));
   const html=await read('public/agents/'+id+'.html');
-  assert.ok(html.indexOf('Read the skills first')<html.indexOf('Connect your client'));
+  assert.ok(html.indexOf('Read the skills first')>0&&html.indexOf('Read the skills first')<html.indexOf('id="add"'),id+' puts the skills before the connection');
   assert.match(html,/Sign-in authenticates a person/);assert.match(html,/Verify, then assign work/);
   assert.ok(html.includes('/sign-in?client='+id));assert.ok(html.includes('/skills/logmem-onboard-agent/SKILL.md'));
  }
@@ -42,6 +42,18 @@ test('every web copy of the start prompt equals the canonical skill block',async
   assert.equal(html.match(/<pre>(logmem start [\s\S]*?)<\/pre>/)[1],canon.replaceAll('<agent id>',id),id);
  }
  assert.match(await read('public/app/setup-guide.js'),/startPrompt\(m\.client\)/);
+});
+test('each guide is one flow with three linked steps, and it returns people to setup after sign-in',async()=>{
+ const {setupReturn}=await import('../public/app/setup-model.js');
+ const connect=await read('public/connect.html');
+ for(const id of Object.keys(AGENT_CLIENTS)){
+  const html=await read('public/agents/'+id+'.html');
+  for(const step of ['add','test','start']){assert.equal(html.split('id="'+step+'"').length,2,id);assert.ok(html.includes('href="#'+step+'"'),id+' links to '+step);}
+  assert.ok(html.includes(('href="/sign-in?'+new URLSearchParams({client:id,returnTo:setupReturn(id,2)})).replaceAll('&','&amp;')),id);
+  assert.ok(!html.includes('setup-public.js'),id+' has no second setup tool');
+  const self=html.match(/set itself up<\/summary>[\s\S]*?<pre>([\s\S]*?)<\/pre>/);
+  if(self)assert.ok(connect.includes('>'+self[1]+'</pre>'),id+' self-setup prompt equals the Connect copy');
+ }
 });
 test('branded client sign-in context is allowlisted and does not alter destination validation',async()=>{
  const env={CLERK_PUBLISHABLE_KEY:'pk_test_'+Buffer.from('test-login.clerk.accounts.dev$').toString('base64')};

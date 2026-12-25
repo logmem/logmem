@@ -35,10 +35,10 @@ test("site menu: every header page carries the one header, the script and a vali
   const ids = new Set(MENU.map(i => i.id));
   for (const page of HEADER_PAGES) {
     const html = read(`public/${page}.html`);
-    const home = page === "index";
-    assert.match(html, home ? /<header class="nav" data-site-nav data-menu="home" data-current="">/ : /<header class="nav" data-site-nav data-current="[a-z]*">/, page);
+    const home = html.includes('data-look="landscape"'); // Pages with the new look share the homepage's short menu.
+    assert.match(html, home ? /<header class="nav" data-site-nav data-menu="home" data-current="[a-z]*">/ : /<header class="nav" data-site-nav data-current="[a-z]*">/, page);
     const cur = html.match(/data-current="([a-z]*)"/)[1];
-    assert.ok(cur === "" || ids.has(cur), page);
+    assert.ok(cur === "" || (home ? HOME_MENU.some(i => i.id === cur) : ids.has(cur)), page);
     assert.ok(html.includes('<script type="module" src="/site-nav.js"></script>'), page);
     assert.ok(!html.includes("agent-nav") && !html.includes("ob-header"), page);
     for (const l of home ? HOME_MENU : MENU) assert.ok(html.includes(`href="${l.href}"`), page + " fallback link " + l.href);
