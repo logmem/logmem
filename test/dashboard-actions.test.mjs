@@ -95,6 +95,16 @@ test("the Decisions page sorts asks into open, postponed and answered", async ()
   assert.deepEqual(splitDecisions({ decided: [{ ask: { trail: "x" }, answer: { payload: { verdict: "constructor" } } }, null] }, "ops").answered.map((r) => [r.summary, r.verdict.label]), [["Untitled decision", "Answered"]]);
 });
 
+test("a question that still waits stays in the decisions view after the log moves on", async () => {
+  const t = await setup();
+  const a = await ask(t);
+  for (const [ns, id] of [["job", "ship"], ["agent", "atlas"]]) for (let i = 1; i <= 110; i++) await t.store.append(ns, id, { ts: a.ts + i, kind: "progress", by: "agent:atlas", trail: `p-${ns}-${i}`, summary: `Step ${i}` });
+  const old = await waiting(t);
+  assert.deepEqual([old?.trail, old?.ask_digest, old?.where], [a.trail, a.ask_digest, a.where]);
+  await t.run("decide", { trail: a.trail, verdict: "approve", confirm: "approve", expected_hash: old.ask_digest });
+  assert.equal(await waiting(t), undefined);
+});
+
 test("reject keeps the note, and decide later keeps the decision open", async () => {
   const t = await setup();
   const a = await ask(t, { reversible: true });
