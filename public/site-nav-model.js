@@ -19,8 +19,8 @@ export const MENU = [
 export const HOME_MENU = [
   { id: 'examples', label: 'Use cases', href: '/#examples' },
   { id: 'how', label: 'How it works', href: '/#network' },
-  { id: 'setup', label: 'Set up', href: '/#connect' },
   { id: 'control', label: 'Your control', href: '/#privacy' },
+  { id: 'setup', label: 'Set up', href: '/agents' },
   { id: 'signin', label: 'Sign in', href: '/app' },
 ];
 export const CTA = { label: 'Get early access', href: '/#early-access' };
