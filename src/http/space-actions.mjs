@@ -9,7 +9,8 @@ import { isSuspendedSafe } from "./admin-roles.mjs";
 import { WorkspaceError } from "./workspaces.mjs";
 import { nudge, unblock, confirmDone, keepOpen } from "./work.mjs";
 import { writeDecision } from "../core/tools.mjs";
-import { JOB_ID_RE } from "../core/blockers.mjs";
+import { interact } from "./interactions.mjs";
+import { JOB_ID_RE, getBlocker, setStep, markDone, cantDo } from "../core/blockers.mjs";
 
 /** HTTP status for each DecisionError code. Any other code is a 400. */
 export const DECISION_STATUS = { confirm_required: 428, stale_ask: 409, not_pending: 409, forbidden: 403, not_found: 404, bad_request: 400 };
@@ -37,12 +38,32 @@ function decide(store, b, by) {
   return writeDecision(store, b.trail, { by, verdict: b.verdict, note: b.note, confirm: b.confirm === "approve", expectedHash: b.expected_hash, reclaim: true, via: "web" });
 }
 
+/**
+ * A task this person can act on: one that is for them. A fleet admin acts on any task, as on the
+ * vanilla operator route (api/blockers.mjs). Anyone else gets "not found".
+ */
+async function ownTask(store, b, by, operator) {
+  const trail = String(b.trail || "");
+  const task = await getBlocker(store, trail);
+  if (!task || (task.to !== by && !operator)) throw new WorkspaceError("not_found", 404);
+  return trail;
+}
+
+// The request id makes a second try after a lost answer return the first comment.
+function comment(store, b, by) {
+  return interact(store, { target: { type: "job", id: b.job }, action: "comment", text: b.text, requestId: requestId(b.request_id), by });
+}
+
 const ACTIONS = {
   decide: { permission: "approve", intent: "decide", run: decide },
   confirm_done: { permission: "write", intent: "work", run: (store, b, by) => confirmDone(store, { job: b.job, note: b.note, by }) },
   keep_open: { permission: "write", intent: "work", run: (store, b, by) => keepOpen(store, { job: b.job, note: b.note, by }) },
   nudge: { permission: "write", intent: "work", run: (store, b, by) => nudge(store, { job: b.job, item: b.item, agent: b.agent, note: b.note, request_id: requestId(b.request_id), by }) },
   unblock: { permission: "write", intent: "work", run: (store, b, by) => unblock(store, { job: b.job, note: b.note, by }) },
+  comment: { permission: "write", intent: "work", run: comment },
+  task_step: { permission: "write", intent: "work", run: async (store, b, by, operator) => ({ ok: true, task: await setStep(store, await ownTask(store, b, by, operator), { by, operator, step: b.step, checked: b.checked === true, rev: b.rev }) }) },
+  task_done: { permission: "write", intent: "work", run: async (store, b, by, operator) => ({ ok: true, task: await markDone(store, await ownTask(store, b, by, operator), { by, operator, note: b.note }) }) },
+  task_cant_do: { permission: "write", intent: "work", run: async (store, b, by, operator) => ({ ok: true, task: await cantDo(store, await ownTask(store, b, by, operator), { by, operator, reason: b.reason }) }) },
   create_job: { permission: "write", intent: "work", run: (store, b, by) => createJob(store, { job: b.job, title: b.title, by }) },
 };
 
@@ -71,7 +92,7 @@ export async function runSpaceAction(viewer, body, { redis, env = process.env })
   await viewer.revalidate();
   // The same store the vanilla customer dashboard writes through: no ACMI mirror from this path.
   const store = webStore(viewer.redis, viewer.namespace, { ...env, LOGMEM_MIRROR_ACMI: "" });
-  return ACTIONS[op].run(store, body, viewer.person);
+  return ACTIONS[op].run(store, body, viewer.person, viewer.isFleetAdmin === true);
 }
 
 /** The status and body for a refused action, or null when the error is a server fault. */
@@ -82,6 +103,9 @@ export function actionRefusal(e) {
     if (e.code === "misconfigured") return { status: 503, body: { error: e.code, code: e.code } };
     return { status: DECISION_STATUS[e.code] || 400, body: { error: e.message, code: e.code } };
   }
+  if (e?.name === "InteractionError") return { status: e.status || 400, body: { error: e.message, ...(e.status === 503 ? { code: "delivery_pending" } : {}) } };
+  // Most task refusals mean the task changed since the person read it, so the screen reloads it.
+  if (e?.name === "BlockerError") return { status: 409, body: { error: e.message } };
   if (e?.name === "WorkError") return { status: e.status || 400, body: { error: e.message } };
   return null;
 }
