@@ -17,6 +17,13 @@ colors:
   brand-hover: "#0A524E"
   brand-subtle: "#DDF1EE"
   on-brand: "#FFFFFF"
+  action: "#1E1E1E"
+  action-hover: "#35413D"
+  on-action: "#FFFFFF"
+  trail: "#C8633F"
+  deep: "#0C2420"
+  on-deep: "#EEF5F2"
+  on-deep-muted: "#C3D6CF"
   focus: "#2453D6"
   link: "#0B5E59"
   success: "#1E6B35"
@@ -62,6 +69,9 @@ rounded:
   sm: 4px
   md: 6px
   lg: 10px
+  control: 12px
+  row: 16px
+  pane: 28px
   pill: 999px
 spacing:
   1: 4px
@@ -79,6 +89,30 @@ spacing:
 ## Overview
 
 LogMem is an **Operate** surface for inspecting agent shifts, answering handoffs, reviewing human-gated decisions, and auditing space logs. Both the vanilla dashboard (`public/app/`) and the Next.js dashboard (`apps/dashboard/`) follow one **Instrument Precision** visual contract governed by `public/ds/tokens/logmem.css` and `public/ds/components/bundle.css`.
+
+## Landscape look
+
+The owner approved this look for the public pages and the dashboard on 2026-12-25. A page opts in with `<html data-look="landscape">`. Pages without it keep the values in the rest of this file. When every page has moved, the landscape values become the defaults.
+
+| Token | Light | Dark |
+|---|---|---|
+| `--bg` | `#EEF3F0` | `#0C1211` |
+| `--surface` | `#FDFDFC` | `#121A19` |
+| `--surface-sunken` | `#E2EAE6` | `#080D0C` |
+| `--action` / `--action-hover` | `#1E1E1E` / `#35413D` | `#E9EEEC` / `#CFDCD6` |
+| `--on-action` | `#FFFFFF` | `#121A19` |
+| `--trail` | `#C8633F` | `#F6D3C3` |
+| `--deep` / `--on-deep` | `#0C2420` / `#EEF5F2` | `#080D0C` / `#E9EEEC` |
+
+These rules replace the matching rules below on pages with the look:
+
+- **Main button:** near-black `--action`. Teal `--brand` marks links, the active page and selection.
+- **Type:** `Newsreader` 450 with `-0.035em` tracking for page titles, and for all headings on public pages. `Inter` for text and dashboard section titles. `JetBrains Mono` for commands, ids and times. The smallest text is `12px`.
+- **Orange line:** `--trail` shows step progress. Never use it for text or for one log entry, because it is close to the Error colour.
+- **Radii:** `--radius-pane` for large panes, `--radius-row` for wells, `--radius-control` for public buttons and inputs. Dashboard rows, tables and inputs keep `--radius-md`.
+- **Themes:** public pages are light only, so they also set `data-theme="light"`. The dashboard has one light and one dark theme, with no other palettes. Pages with the look do not load `setup-theme.css`, because it overrides these colours.
+- **Scenery:** public pages show the ridge landscape. The dashboard shows none.
+- **Parts:** `.lm-pane`, `.lm-well`, `.lm-ask`, `.lm-prompt`, `.lm-steps`, `.lm-agent-chip` and `.lm-tip` in `bundle.css`. They hold no text. Pages supply real content.
 
 ## Colors
 
