@@ -1,6 +1,6 @@
 import {test,expect} from '@playwright/test';
 
-const PAGES=['/docs','/scorecard','/pricing','/skills','/onboarding'];
+const PAGES=['/scorecard','/pricing','/onboarding','/how-to'];
 const CANVAS={white:'rgb(242, 246, 243)',sage:'rgb(234, 241, 236)',sand:'rgb(246, 240, 229)'};
 
 for(const path of PAGES){
@@ -19,7 +19,7 @@ for(const path of PAGES){
   });
 }
 
-for(const path of ['/','/agents','/agents/claude','/sign-in'])test('the new look on '+path+' is light only',async({page})=>{
+for(const path of ['/','/agents','/agents/claude','/sign-in','/skills','/docs','/blog','/blog/who-now-log-shared-memory-for-agent-teams'])test('the new look on '+path+' is light only',async({page})=>{
   await page.addInitScript(()=>localStorage.setItem('lm-app-theme','midnight'));
   await page.goto(path);
   await expect(page.locator('html')).toHaveAttribute('data-theme','light');
@@ -34,7 +34,7 @@ test('picking a theme on one public page carries to the others and to the app',a
   await page.goto('/pricing');
   await page.locator('.setup-theme-picker').hover();
   await page.getByRole('button',{name:'sage theme',exact:true}).click();
-  for(const path of ['/docs','/skills']){
+  for(const path of ['/how-to','/scorecard']){
     await page.goto(path);
     await expect(page.locator('html')).toHaveAttribute('data-app-theme','sage');
   }
@@ -46,12 +46,12 @@ test('picking a theme on one public page carries to the others and to the app',a
 
 test('the phone menu opens on the homepage, docs and sign-in',async({page})=>{
   await page.setViewportSize({width:375,height:812});
-  for(const path of ['/','/docs','/sign-in']){
+  for(const path of ['/','/pricing','/docs','/sign-in']){
     await page.goto(path);
     const toggle=page.getByRole('button',{name:'Menu',exact:true});
     await expect(toggle).toBeVisible();
     await toggle.click();
-    await expect(page.locator('#site-menu').getByRole('link',{name:path==='/docs'?'Pricing':'How it works',exact:true})).toBeVisible();
+    await expect(page.locator('#site-menu').getByRole('link',{name:path==='/pricing'?'Pricing':'How it works',exact:true})).toBeVisible();
     expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),path).toBe(true);
   }
 });

@@ -198,7 +198,7 @@ function pageShell({ title, description, canonicalPath, ogType, ogImage, publish
       : "";
 
   return `<!doctype html>
-<html lang="en">
+<html lang="en" class="ls-still" data-look="landscape" data-theme="light">
   <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
@@ -221,8 +221,7 @@ function pageShell({ title, description, canonicalPath, ogType, ogImage, publish
 <link rel="stylesheet" href="/ds/tokens/logmem.css">
 <link rel="stylesheet" href="/ds/components/bundle.css">
 <link rel="stylesheet" href="/pages.css">
-<link rel="stylesheet" href="/blog.css">
-  <script type="module" src="/site-nav.js"></script><script src="/theme-boot.js"></script><link rel="stylesheet" href="/setup-theme.css"><link rel="stylesheet" href="/consent.css">
+  <script type="module" src="/site-nav.js"></script><link rel="stylesheet" href="/consent.css">
 <script src="/gtm.js" defer></script>
 <script src="/consent.js" defer></script>
 <meta name="twitter:card" content="summary_large_image">
@@ -231,15 +230,14 @@ function pageShell({ title, description, canonicalPath, ogType, ogImage, publish
 <meta name="twitter:image" content="${absoluteImage}">
 ${jsonLdScripts.map((schema) => `<script type="application/ld+json">${JSON.stringify(schema)}</script>`).join("\n")}
 <link rel="stylesheet" href="/page-template.css">
-<script src="/wake-glyph.js" defer></script>
+<link rel="stylesheet" href="/interior.css">
+<link rel="stylesheet" href="/blog.css">
 <script src="/meadow-footer.js" defer></script>
 </head>
-  <body class="lm-themed"><canvas id="lm-wake-glyph" aria-hidden="true" style="position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:0;opacity:0.16"></canvas>
-    <header class="nav" data-site-nav data-current=""><a href="/" class="wordmark" aria-label="LogMem home"><img class="brand-lockup logo-l" src="/ds/logos/logmem-lockup.svg" alt="LogMem" width="145" height="32"><img class="brand-lockup logo-d" src="/ds/logos/logmem-lockup-reversed.svg" alt="" width="145" height="32"></a><nav aria-label="Main"><a href="/#network">How it works</a><a href="/#privacy">Your control</a><a href="/agents">Agent setup</a><a href="/pricing">Pricing</a><a href="/app">Sign in</a></nav><a class="lm-btn lm-btn--primary dark small" href="/#early-access">Get early access</a><a class="lm-btn lm-btn--secondary dark small" href="/start">Self-host free</a></header>
-    <main class="page-main" id="main">
-      <div class="page-wrap">
+  <body class="lm interior">
+    <header class="nav" data-site-nav data-menu="home" data-current=""><a href="/" class="wordmark" aria-label="LogMem home"><img class="brand-lockup logo-l" src="/ds/logos/logmem-lockup.svg" alt="LogMem" width="145" height="32"></a><nav aria-label="Main"><a href="/#examples">Use cases</a><a href="/#network">How it works</a><a href="/#privacy">Your control</a><a href="/agents">Set up</a><a href="/app">Sign in</a></nav><a class="lm-btn lm-btn--primary" href="/#early-access">Start free</a></header>
+    <main class="page-main page-wrap" id="main">
 ${bodyHtml}
-      </div>
     </main>
     <footer id="lm-meadow-footer" class="mrf-root"></footer>
   </body>
@@ -269,7 +267,7 @@ function buildBlogIndex(posts) {
 
   const cards = posts
     .map(
-      (p) => `          <article class="lm-blog-card">
+      (p) => `          <article class="lm-pane lm-blog-card">
             <div class="lm-blog-meta">
               <span class="lm-blog-cat">${escapeHtml(p.category)}</span>
               <time datetime="${escapeHtml(p.publishedAt)}">${escapeHtml(formatDate(p.publishedAt))}</time>
@@ -282,13 +280,10 @@ function buildBlogIndex(posts) {
     )
     .join("\n");
 
-  const bodyHtml = `        <section class="page-hero">
-          <div class="lm-blog-eyebrow-row">
-            <span class="page-eyebrow">Blog</span>
-            <a class="lm-blog-rss" href="/rss.xml">RSS feed</a>
-          </div>
+  const bodyHtml = `        <section class="i-lead">
           <h1>Notes on shared agent memory</h1>
           <p>Architecture notes on Who, Now, and Log memory, tracked handoffs, and human decision gates over MCP.</p>
+          <a class="lm-blog-rss" href="/rss.xml">RSS feed</a>
         </section>
         <section class="lm-blog-list" aria-label="Blog articles">
 ${cards}
@@ -339,13 +334,13 @@ function buildPostPage(post, allPosts) {
     ? `\n        <section class="lm-blog-related" aria-label="More articles">\n          <h2>More from LogMem</h2>\n          <div class="lm-blog-list">\n${related
         .map(
           (r) =>
-            `            <article class="lm-blog-card">\n              <div class="lm-blog-meta"><span class="lm-blog-cat">${escapeHtml(r.category)}</span><time datetime="${escapeHtml(r.publishedAt)}">${escapeHtml(formatDate(r.publishedAt))}</time></div>\n              <h3><a href="/blog/${escapeHtml(r.slug)}">${escapeHtml(r.title)}</a></h3>\n              <p>${escapeHtml(r.description)}</p>\n            </article>`
+            `            <article class="lm-pane lm-blog-card">\n              <div class="lm-blog-meta"><span class="lm-blog-cat">${escapeHtml(r.category)}</span><time datetime="${escapeHtml(r.publishedAt)}">${escapeHtml(formatDate(r.publishedAt))}</time></div>\n              <h3><a href="/blog/${escapeHtml(r.slug)}">${escapeHtml(r.title)}</a></h3>\n              <p>${escapeHtml(r.description)}</p>\n            </article>`
         )
         .join("\n")}\n          </div>\n        </section>`
     : "";
 
   const bodyHtml = `        <nav class="lm-blog-crumb" aria-label="Breadcrumb"><a href="/blog">Blog</a> <span aria-hidden="true">/</span> <span>${escapeHtml(post.category)}</span></nav>
-        <section class="page-hero">
+        <section class="i-lead">
           <div class="lm-blog-meta">
             <span class="lm-blog-cat">${escapeHtml(post.category)}</span>
             <time datetime="${escapeHtml(post.publishedAt)}">${escapeHtml(formatDate(post.publishedAt))}</time>
@@ -354,17 +349,17 @@ function buildPostPage(post, allPosts) {
           <h1>${escapeHtml(post.title)}</h1>
           <p>${escapeHtml(post.description)}</p>
         </section>
-        <article class="prose lm-blog-article">
+        <article class="lm-pane i-prose lm-blog-article">
           ${post.html}
         </article>
-        <aside class="lm-blog-cta">
+        <aside class="i-start lm-blog-cta">
           <div>
             <h2>Give your agents shared memory</h2>
             <p>Connect local stdio MCP or hosted OAuth in minutes and keep irreversible actions behind human decisions.</p>
           </div>
           <div class="lm-blog-cta-actions">
-            <a class="lm-btn lm-btn--primary dark small" href="/start">Self-host free</a>
-            <a class="lm-btn lm-btn--secondary dark small" href="/agents">Agent setup</a>
+            <a class="lm-btn lm-btn--secondary" href="/start">Self-host free</a>
+            <a class="lm-btn lm-btn--secondary" href="/agents">Agent setup</a>
           </div>
         </aside>${relatedHtml}`;
 

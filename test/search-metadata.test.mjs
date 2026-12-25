@@ -120,7 +120,7 @@ test("search: setup indexes explain paths and skill purposes in static HTML", ()
     assert.ok(skills.includes(phrase), phrase);
   }
   assert.match(agents, /<section class="lm-pane i-split" aria-labelledby="connection-paths">/);
-  assert.match(skills, /<section class="agent-step step-card" aria-labelledby=/);
+  assert.match(skills, /<section class="lm-pane i-split" aria-labelledby="choose-skills">/);
 });
 
 test("search: docs title is concise and terms metadata remains consistent", () => {
