@@ -19,8 +19,11 @@ export function TaskView({ space, task, canWrite }: { space: string; task: TaskD
   const [error, setError] = useState('');
   const [reply, setReply] = useState(task.reply);
   const [cantDo, setCantDo] = useState(false);
-  const left = task.steps.filter((s) => !s.done).length;
-  const canAct = task.mine && canWrite && !task.closed;
+  // The tick just saved. It shows until the refresh brings the new task.
+  const [sent, setSent] = useState<{ task: TaskDetail; step: number; checked: boolean } | null>(null);
+  const isDone = (i: number) => (sent?.task === task && sent.step === i ? sent.checked : task.steps[i].done);
+  const left = task.steps.filter((_, i) => !isDone(i)).length;
+  const canAct = task.canFinish && canWrite && !task.closed;
 
   const tick = async (step: number, checked: boolean) => {
     if (saving !== null) return;
@@ -29,7 +32,8 @@ export function TaskView({ space, task, canWrite }: { space: string; task: TaskD
     // rev names the instructions on screen. If they changed, the server refuses the tick.
     const res = await run('task_step', { trail: task.trail, step, checked, rev: task.rev });
     setSaving(null);
-    if (!res.ok) setError(res.error);
+    if (res.ok) setSent({ task, step, checked });
+    else setError(res.error);
   };
 
   const finish = async (e: React.FormEvent) => {
@@ -74,7 +78,7 @@ export function TaskView({ space, task, canWrite }: { space: string; task: TaskD
                 <input
                   id={`step-${i}`}
                   type="checkbox"
-                  checked={s.done}
+                  checked={isDone(i)}
                   disabled={!canAct || saving !== null}
                   onChange={(e) => tick(i, e.target.checked)}
                   className={`mt-0.5 h-5 w-5 shrink-0 accent-[var(--brand)] ${FOCUS}`}
@@ -140,7 +144,7 @@ export function TaskView({ space, task, canWrite }: { space: string; task: TaskD
         </form>
       )}
       {!task.closed && !canAct && (
-        <p className="text-sm text-[var(--text-muted)]">{task.mine ? 'Your role cannot change tasks in this space.' : `Only ${task.to.startsWith('user_') ? 'the person it is for' : task.to} can finish this task.`}</p>
+        <p className="text-sm text-[var(--text-muted)]">{task.canFinish ? 'Your role cannot change tasks in this space.' : `Only ${task.to.startsWith('user_') ? 'the person it is for' : task.to} can finish this task.`}</p>
       )}
 
       {cantDo && (

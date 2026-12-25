@@ -151,6 +151,15 @@ test("renewal returns only to a dashboard page", () => {
   assert.equal(renewHref("/space/abc/work"), "/renew?returnTo=%2Fspace%2Fabc%2Fwork");
 });
 
+test("the proxy sees every space page, also when a job id contains .js", () => {
+  const src = readFileSync(join(ROOT, "apps/dashboard/proxy.ts"), "utf8");
+  const rules = [...src.matchAll(/^ {4}'(.+)',$/gm)].map((m) => new RegExp(`^${m[1].replaceAll("\\\\", "\\")}$`));
+  const seen = (path) => rules.some((r) => r.test(path));
+  assert.equal(rules.length, 3);
+  for (const path of ["/space/a/work", "/space/a/work/upgrade-next.js-16", "/space/a/tasks/x.css"]) assert.equal(seen(path), true, path);
+  assert.equal(seen("/logo.svg"), false);
+});
+
 test("only a browser that had a session is sent to renewal", () => {
   assert.equal(hasSessionCookie("a=1; __session=x.y.z"), true);
   assert.equal(hasSessionCookie("__client_uat=1790000000"), true);

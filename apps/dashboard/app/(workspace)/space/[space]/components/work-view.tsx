@@ -47,6 +47,7 @@ export function WorkView({
   now: number;
 }) {
   const run = useSpaceAction(space);
+  // Job links do not prefetch: a board has hundreds, and each live refresh would ask for them again.
   const jobHref = (id: string) => `/space/${space}/work/${encodeURIComponent(id)}`;
   const [newId, setNewId] = useState('');
   const [blocked, setBlocked] = useState<BlockedDialog | null>(null);
@@ -182,7 +183,7 @@ export function WorkView({
             const job = jobs.find((j) => j.id === task.id);
             return (
               <div className="mt-3 flex flex-wrap items-center gap-2">
-                <Link href={jobHref(task.id)} aria-label={`Open job: ${task.title}`} className={ACTION_BUTTON}>
+                <Link prefetch={false} href={jobHref(task.id)} aria-label={`Open job: ${task.title}`} className={ACTION_BUTTON}>
                   Open
                 </Link>
                 {jobAction(job)}
@@ -202,7 +203,7 @@ export function WorkView({
                   <div className="flex flex-wrap items-center gap-2">
                     <KindChip kind={STAGE_KIND[j.stage] || j.stage} />
                     <h2 className="break-words text-sm font-semibold text-[var(--text)]">
-                      <Link href={jobHref(j.id)} className="hover:text-[var(--link)] hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus)]">
+                      <Link prefetch={false} href={jobHref(j.id)} className="hover:text-[var(--link)] hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus)]">
                         {j.title}
                       </Link>
                     </h2>

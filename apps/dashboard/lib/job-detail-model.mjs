@@ -69,9 +69,9 @@ export function buildComments(discussion) {
   return (discussion?.entries || []).map((e) => ({ ...entryRow(e), action: text(e.payload?.interaction) || 'comment' }));
 }
 
-/** The task page. Only the person it is for, and the one who asked, may read it. */
-export function buildTask(rec, person) {
-  if (!rec || (rec.to !== person && rec.by !== person)) return null;
+/** The task page. Only the person it is for, the one who asked, and a fleet admin may read it. */
+export function buildTask(rec, person, operator = false) {
+  if (!rec || (rec.to !== person && rec.by !== person && !operator)) return null;
   const w = rec.walkthrough || {};
   const done = new Set(rec.steps_done || []);
   return {
@@ -80,6 +80,7 @@ export function buildTask(rec, person) {
     by: shortName(rec.by),
     to: shortName(rec.to),
     mine: rec.to === person,
+    canFinish: rec.to === person || operator,
     job: String(rec.where || '').startsWith('job:') ? String(rec.where).slice(4) : null,
     rev: Number.isInteger(rec.rev) ? rec.rev : 0,
     time: text(w.time),

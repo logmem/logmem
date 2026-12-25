@@ -17,6 +17,8 @@ import { normalizeJobs } from "../apps/dashboard/lib/work-model.mjs";
 import { buildComments, buildJobDetail, buildTask, recordId, safeHref } from "../apps/dashboard/lib/job-detail-model.mjs";
 import { discussion } from "../src/http/interactions.mjs";
 import { createBlocker, getBlocker, normalizeWalkthrough } from "../src/core/blockers.mjs";
+import { FLEET_WORKSPACE_ID } from "../src/http/fleet-admin.mjs";
+import { setRole } from "../src/http/admin-roles.mjs";
 import { createLogmem } from "./space-context.mjs";
 
 const OWNER = "user_owner0000000001", GUEST = "user_guest0000000001";
@@ -172,6 +174,19 @@ test("only the person a task is for can tick, finish or send it back", async () 
   await assert.rejects(t.run("task_cant_do", { trail: "t-2", reason: " " }), refused(409));
   await t.run("task_cant_do", { trail: "t-2", reason: "No access" });
   assert.deepEqual(buildTask(await getBlocker(t.store, "t-2"), me).closed, { cantDo: true, note: "No access" });
+});
+
+test("a fleet admin can open and finish a task that names another person", async () => {
+  const redis = createMemoryRedis(), fleetRedis = createMemoryRedis(), env = { LOGMEM_CUSTOMER_DASHBOARD: "1", LOGMEM_VIEW_SPACES: "madez", LOGMEM_REST_URL: "https://fleet.example.test", LOGMEM_REST_TOKEN: "t" };
+  await setRole({ actorId: "break-glass", userId: OWNER, role: "admin", redis });
+  const viewer = await resolveDashboardViewer({ workspaceId: FLEET_WORKSPACE_ID, spaceId: "madez", action: "write" }, { redis, fleetRedis, env, session: async () => ({ status: "signed-in", userId: OWNER }) });
+  const store = createStore(fleetRedis, { space: "madez" });
+  await createBlocker(store, { trail: "t-1", to: "human:mikey", by: "agent:atlas", where: "job:task-1", summary: "Add the token", created_at: 1, walkthrough: normalizeWalkthrough({ steps: [{ title: "Open" }] }) });
+  const page = async () => buildTask(await getBlocker(store, "t-1"), viewer.person, viewer.isFleetAdmin);
+  assert.deepEqual([(await page()).mine, (await page()).canFinish], [false, true]);
+  await runSpaceAction(viewer, { op: "task_step", trail: "t-1", step: 0, checked: true, rev: 0 }, { redis, env });
+  await runSpaceAction(viewer, { op: "task_done", trail: "t-1" }, { redis, env });
+  assert.equal((await getBlocker(store, "t-1")).done_by, viewer.person);
 });
 
 test("the job page shows the stored job, and nothing for an unknown one", async () => {

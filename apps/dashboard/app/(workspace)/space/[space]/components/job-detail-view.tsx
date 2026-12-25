@@ -24,10 +24,12 @@ interface Props {
   person: string;
   canWrite: boolean;
   canComment: boolean;
+  moreComments: boolean;
+  operator: boolean;
   now: number;
 }
 
-export function JobDetailView({ space, job, comments, commentsFailed, older, person, canWrite, canComment, now }: Props) {
+export function JobDetailView({ space, job, comments, commentsFailed, older, person, canWrite, canComment, moreComments, operator, now }: Props) {
   const run = useSpaceAction(space);
   const [blocked, setBlocked] = useState<BlockedDialog | null>(null);
   const [notice, setNotice] = useState('');
@@ -112,7 +114,7 @@ export function JobDetailView({ space, job, comments, commentsFailed, older, per
                     {t.steps > 0 && ` · ${t.stepsDone} of ${t.steps} steps`}
                   </p>
                 </div>
-                {(t.to === person || t.by === person) && (
+                {(operator || t.to === person || t.by === person) && (
                   <Link href={`/space/${space}/tasks/${encodeURIComponent(t.trail)}`} className={ACTION_BUTTON}>Open task</Link>
                 )}
               </li>
@@ -140,6 +142,7 @@ export function JobDetailView({ space, job, comments, commentsFailed, older, per
             ))}
           </ul>
         )}
+        {moreComments && <p className="text-xs text-[var(--text-muted)]">These are the newest {comments.length} comments. Older ones are in the log below.</p>}
       </section>
 
       <section aria-labelledby="job-log" className="space-y-2">
