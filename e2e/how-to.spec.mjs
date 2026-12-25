@@ -15,8 +15,8 @@ test('/how-to: the seed prompt shows, switches to the software version, and copi
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
 });
 
-test('the header links to How to use on a public page', async ({ page }) => {
+test('the footer links to How to use on a public page', async ({ page }) => {
   await page.goto('/pricing');
-  const link = page.locator('header.nav a[href="/how-to"]').first();
+  const link = page.locator('#lm-meadow-footer a[href="/how-to"]').first();
   await expect(link).toHaveCount(1);
 });

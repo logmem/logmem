@@ -1,3 +1,42 @@
+/* Setup flow on the landscape look. onboarding.css keeps the layout, this file loads last. */
+.wrap{box-sizing:border-box;max-width:1240px;margin:0 auto;padding-inline:24px}
+.interior .ob-subbar{padding-top:clamp(36px,6vh,64px)}
+.interior .ob-layout{gap:14px;padding-top:20px;padding-bottom:130px}
+.muted{color:var(--text-muted)}.subtle{color:var(--text-subtle)}.mono{font-family:var(--font-mono)}
+.lm-avatar{display:inline-grid;place-items:center;width:24px;height:24px;border-radius:6px;color:#fff;font-size:11px;font-weight:600}
+.interior pre.code{margin:0;padding:18px 20px;border-radius:var(--radius-row);background:var(--deep);color:var(--on-deep);font:400 14px/1.6 var(--font-mono);white-space:pre-wrap;overflow-wrap:anywhere}
+
+/* Steps list */
+.interior .ob-step[aria-current]{border:0;border-radius:14px;background:var(--surface)}
+.interior .ob-step[aria-current]::after{content:none}
+.interior .ob-dot{border-radius:50%}
+.interior .ob-dot[data-s="done"]{transform:none;background:var(--trail);border-color:var(--trail)}
+.interior .ob-step-sub{color:var(--text-muted)}
+
+/* Cards */
+.interior .ob-card,.interior .ob-card:not(.ob-fork){padding:clamp(22px,4vw,44px);border:0;border-radius:var(--radius-pane);background:var(--surface);box-shadow:var(--shadow-pane)}
+.interior .ob-card:not(.ob-fork):is(*,[data-step])::before,.interior .ob-card:not(.ob-fork):is(*,[data-step])::after,.interior .ob-card .ob-step-title::after,.interior .ob-card .lm-btn::after,.interior .ob-sketch::before,.interior .ob-sketch::after,.interior .ob-oval::before,.interior .ob-oval::after{content:none}
+.interior main .ob-card .ob-step-title{font-size:clamp(28px,3.4vw,40px);line-height:1.08}
+.interior .ob-main p.ob-lede{margin-top:12px}
+.interior .ob-main .ob-note{font-size:15px;line-height:1.5;color:var(--text-muted)}
+.interior .ob-choice{padding:26px;border:0;border-radius:var(--radius-row);background:var(--surface-sunken)}
+.interior .ob-fork-grid{gap:14px}
+.interior main .ob-choice h3{font-size:26px}
+.interior .ob-oval{padding:3px 10px;border:0;border-radius:8px;transform:none;background:var(--brand-subtle);color:var(--brand)}
+.interior .ob-chip{display:table;height:auto;margin-bottom:14px;line-height:1.5}
+.interior .lm-tabs>*{flex:none}
+.interior .ob-list{font-size:16px}
+.interior .ob-list>li{padding-left:0}
+.interior .ob-list>li::before{content:none}
+.interior .ob-list--stars{list-style:disc;padding-left:20px}
+.interior .ob-card .lm-btn{border-radius:var(--radius-md)}
+.interior .ob-btn-ring--white{border:1px solid var(--border-strong)}
+.interior .ob-scribble{padding:0;background:none}
+.interior :is(.ob-plan,.ob-toggle,.ob-agent,.ob-oss,.ob-extras){border-radius:var(--radius-row)}
+.interior .ob-plan:has(input:checked){border:1px solid var(--brand);box-shadow:0 0 0 1px var(--brand)}
+.interior :is(.ob-agent[data-found],.ob-toggle:has(input:checked)){border:1px solid var(--brand)}
+.interior .ob-prog-fill{background:var(--trail)}
+
 .ob-first-note{padding:18px;border:1px solid var(--border);border-radius:var(--radius-md);background:var(--surface-sunken)}
 .ob-first-note blockquote{margin:10px 0;color:var(--text);font-size:16px;line-height:1.6}
 .ob-extras-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
@@ -5,3 +44,6 @@
 #start-status-card{max-width:620px}
 #first-note-done[aria-pressed="true"]{border-color:var(--success);color:var(--success)}
 @media(max-width:640px){.ob-extras-grid{grid-template-columns:1fr}}
+
+/* The card slides in from 24px to the right. Clip it, so a phone cannot scroll sideways during the slide. */
+.interior .ob-layout{overflow-x:clip}

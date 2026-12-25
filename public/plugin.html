@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en" data-theme="light">
+<html lang="en" class="ls-still" data-look="landscape" data-theme="light">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
@@ -9,27 +9,26 @@
   <link rel="icon" href="/ds/logos/logmem-symbol.svg" type="image/svg+xml">
   <link rel="stylesheet" href="/ds/tokens/logmem.css">
   <link rel="stylesheet" href="/ds/components/bundle.css">
-  <link rel="stylesheet" href="/site.css">
-  <link rel="stylesheet" href="/site-nav.css">
+  <link rel="stylesheet" href="/pages.css">
+  
   <style>
-    .plugin-page{max-width:1120px;margin:0 auto;padding:40px 24px 88px;color:var(--lm-ink,#14211e)}
-    .plugin-hero{max-width:780px;margin:32px auto 48px;text-align:center}
-    .plugin-hero h1{font-size:clamp(2.4rem,6vw,4.8rem);line-height:1.02;letter-spacing:-.055em;margin:.5rem 0 1rem}
-    .plugin-hero p{font-size:1.12rem;line-height:1.65;color:var(--lm-muted,#5b6a65)}
-    .plugin-actions{display:flex;justify-content:center;gap:12px;flex-wrap:wrap;margin:24px 0}
-    .plugin-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px;align-items:start}
-    .plugin-card{border:1px solid var(--lm-border,#d5dfda);border-radius:20px;background:var(--lm-surface,#fff);padding:24px;box-shadow:0 12px 34px #163b2a0b}
-    .plugin-card h2{margin:0 0 10px;font-size:1.35rem}.plugin-card p,.plugin-card li{line-height:1.6;color:var(--lm-muted,#52635d)}
-    .plugin-card ol,.plugin-card ul{padding-left:1.3rem}.plugin-card li+li{margin-top:8px}
-    .plugin-code{position:relative;margin-top:16px}.plugin-code pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#102522;color:#e2f1e9;border-radius:14px;padding:18px;max-height:420px;overflow:auto;font-size:.88rem;line-height:1.55}
-    .plugin-code button{position:absolute;top:10px;right:10px}.plugin-note{padding:14px 16px;border-radius:12px;background:#edf5f0;color:#29463b}
-    .plugin-note strong{display:block;margin-bottom:4px;color:#17352d}
-    .plugin-callout{max-width:850px;margin:18px auto;padding:16px 20px;border:1px solid #d5dfda;border-radius:16px;background:#f4f7f4;text-align:left;line-height:1.6}
-    .plugin-callout strong{display:block;margin-bottom:4px}
-    .plugin-meta{display:flex;justify-content:center;gap:10px;flex-wrap:wrap}.plugin-meta span{border:1px solid #d5dfda;border-radius:999px;padding:7px 12px;font-size:.88rem}
-    @media(max-width:720px){.plugin-page{padding:24px 16px 56px}.plugin-grid{grid-template-columns:1fr}.plugin-hero{margin:22px auto 32px}.plugin-card{padding:20px}}
+    .interior .i-lead .lm-eyebrow{margin:0 0 14px;font-size:14px;line-height:1.4}
+    .plugin-actions{display:flex;justify-content:center;gap:8px;flex-wrap:wrap;margin:24px 0}
+    .plugin-meta{display:flex;justify-content:center;gap:6px 22px;flex-wrap:wrap;font-size:15px;color:var(--text-muted)}
+    .plugin-callout{margin-top:20px;padding:18px 22px;border-radius:var(--radius-row);background:var(--surface);text-align:left}
+    .plugin-callout strong,.plugin-note strong{display:block;margin-bottom:4px}
+    .plugin-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;align-items:start}
+    .plugin-card{padding:28px}
+    .interior .plugin-card h2{margin-bottom:12px;font-size:28px}
+    .interior .plugin-card p{margin:12px 0}
+    .plugin-card :is(p,li){color:var(--text-muted)}
+    .plugin-card :is(ol,ul){margin:12px 0;padding-left:22px}.plugin-card li{margin:8px 0}
+    .plugin-code{display:grid;gap:10px;margin-top:16px}.plugin-code button{justify-self:start}
+    .plugin-code pre{box-sizing:border-box;width:100%;max-height:420px;margin:0;padding:18px;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere;border-radius:var(--radius-row);background:var(--deep);color:var(--on-deep);font:400 14px/1.6 var(--font-mono)}
+    .interior .plugin-card .plugin-note{padding:14px 18px;border-radius:var(--radius-row);background:var(--surface-sunken);color:var(--text)}
+    @media(max-width:800px){.plugin-grid{grid-template-columns:minmax(0,1fr)}.plugin-card{padding:22px}}
   </style>
-  <script src="/theme-boot.js"></script>
+  
   <script type="module" src="/site-nav.js"></script>
 <meta property="og:title" content="LogMem Fleet for ChatGPT and agents">
 <meta property="og:description" content="Download LogMem Fleet, connect ChatGPT with OAuth, and install seven LogMem skills for people and agents.">
@@ -44,24 +43,24 @@
 <meta name="twitter:image" content="https://logmem.si/og/logmem-launch-og.png">
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"LogMem Fleet for ChatGPT and agents","description":"Download LogMem Fleet, connect ChatGPT with OAuth, and install seven LogMem skills for people and agents.","url":"https://logmem.si/plugin","image":"https://logmem.si/og/logmem-launch-og.png","datePublished":"2026-11-01","dateModified":"2026-11-30","author":{"@type":"Organization","name":"LogMem","url":"https://logmem.si/"},"publisher":{"@id":"https://logmem.si/#organization"}}</script>
 <link rel="stylesheet" href="/page-template.css">
-<script src="/wake-glyph.js" defer></script>
+<link rel="stylesheet" href="/interior.css">
 <script src="/meadow-footer.js" defer></script>
 </head>
-<body class="lm lm-themed"><canvas id="lm-wake-glyph" aria-hidden="true" style="position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:0;opacity:0.16"></canvas>
+<body class="lm interior">
   <a class="skip" href="#main">Skip to content</a>
-  <header class="nav" data-site-nav data-current=""><a href="/" class="wordmark" aria-label="LogMem home"><img class="brand-lockup logo-l" src="/ds/logos/logmem-lockup.svg" alt="LogMem" width="145" height="32"><img class="brand-lockup logo-d" src="/ds/logos/logmem-lockup-reversed.svg" alt="" width="145" height="32"></a><nav aria-label="Main"><a href="/#network">How it works</a><a href="/#privacy">Your control</a><a href="/agents">Agent setup</a><a href="/pricing">Pricing</a><a href="/app">Sign in</a></nav></header>
-  <main id="main" class="plugin-page">
-    <section class="plugin-hero" id="chatgpt-setup">
+  <header class="nav" data-site-nav data-menu="home" data-current=""><a href="/" class="wordmark" aria-label="LogMem home"><img class="brand-lockup logo-l" src="/ds/logos/logmem-lockup.svg" alt="LogMem" width="145" height="32"></a><nav aria-label="Main"><a href="/#examples">Use cases</a><a href="/#network">How it works</a><a href="/#privacy">Your control</a><a href="/agents">Set up</a><a href="/app">Sign in</a></nav><a class="lm-btn lm-btn--primary" href="/#early-access">Start free</a></header>
+  <main id="main" class="page-main page-wrap plugin-page">
+    <section class="i-lead" id="chatgpt-setup">
       <p class="lm-eyebrow">ChatGPT setup starts on the web</p>
       <h1>Connect ChatGPT before you ask it to use LogMem.</h1>
       <p>First connect and install LogMem in ChatGPT. Then use Plugin Creator to add the seven LogMem skills. The iPhone app cannot add custom MCP connections.</p>
-      <div class="plugin-actions"><a class="lm-btn lm-btn--primary dark" href="https://chatgpt.com/plugins" target="_blank" rel="noopener">Open ChatGPT Plugins on web ↗</a><a class="lm-btn" href="/downloads/logmem-fleet-v0.1.1.zip" download>Download LogMem Fleet v0.1.1</a></div>
+      <div class="plugin-actions"><a class="lm-btn lm-btn--primary" href="https://chatgpt.com/plugins" target="_blank" rel="noopener">Open ChatGPT Plugins on web ↗</a><a class="lm-btn" href="/downloads/logmem-fleet-v0.1.1.zip" download>Download LogMem Fleet v0.1.1</a></div>
       <div class="plugin-meta"><span>1. Connect with OAuth</span><span>2. Add skills with Plugin Creator</span><span>3. Test in Work mode</span></div>
       <div class="plugin-callout"><strong>On iPhone?</strong> Save this page and finish setup at <a href="https://chatgpt.com/plugins" target="_blank" rel="noopener">chatgpt.com/plugins</a> in a desktop browser. OpenAI supports custom MCP setup on the web, not in the iPhone app. <a href="https://help.openai.com/en/articles/12584461-connecting-custom-mcp-servers-in-chatgpt" target="_blank" rel="noopener">See OpenAI's availability notes ↗</a></div>
     </section>
 
     <section class="plugin-grid" aria-label="Setup instructions">
-      <article class="plugin-card">
+      <article class="lm-pane plugin-card">
         <h2>Step 1 · Connect LogMem on ChatGPT web</h2>
         <p>Use ChatGPT on the web. Open Plugins, select <strong>+</strong>, then choose <strong>Add custom MCP server</strong>.</p>
         <ol>
@@ -73,11 +72,11 @@
         <p class="plugin-note"><strong>Do not paste the starter prompt yet.</strong> First confirm that LogMem is installed and OAuth has completed. If a protected call returns 401, finish sign-in once. If access still fails, stop and check account or workspace access. Do not repeat the same blocked call.</p>
         <p>Full MCP access depends on your ChatGPT plan and workspace permissions. <a href="https://help.openai.com/en/articles/12584461-connecting-custom-mcp-servers-in-chatgpt" target="_blank" rel="noopener">Check OpenAI's current availability rules ↗</a></p>
       </article>
-      <article class="plugin-card">
+      <article class="lm-pane plugin-card">
         <h2>Step 2 · Add skills with Plugin Creator</h2>
         <p>Download and extract the ZIP on your computer. Open ChatGPT Work on the web or desktop. Give Plugin Creator access to the extracted folder or attach the ZIP.</p>
         <p>Copy this prompt. Replace the sample connection ID with your real ID. Attach the ZIP or give Plugin Creator its extracted folder.</p>
-        <div class="plugin-code"><button type="button" class="lm-btn small" id="copy-prompt">Copy Plugin Creator prompt</button><pre id="creator-prompt">@plugin-creator create a personal ChatGPT and Codex plugin named LogMem Fleet.
+        <div class="plugin-code"><button type="button" class="lm-btn lm-btn--secondary" id="copy-prompt">Copy Plugin Creator prompt</button><pre id="creator-prompt">@plugin-creator create a personal ChatGPT and Codex plugin named LogMem Fleet.
 
 Use my existing ChatGPT MCP connection ID: plugin_asdk_app_REPLACE_WITH_YOURS.
 Do not create another MCP connection or change its authentication settings.
@@ -96,7 +95,7 @@ protected LogMem read after OAuth. Do not write to a space until I confirm it.
 If you edit the package manifest or skills, bump its version before saving.
 Show validation errors and name the field that needs a fix.</pre></div>
       </article>
-      <article class="plugin-card">
+      <article class="lm-pane plugin-card">
         <h2>Step 3 · Install and verify</h2>
         <ol>
           <li>Install LogMem Fleet from your personal Plugins directory.</li>
@@ -105,7 +104,7 @@ Show validation errors and name the field that needs a fix.</pre></div>
         </ol>
         <p>If the protected read fails after OAuth, stop. Check the app connection and account permissions before you retry.</p>
       </article>
-      <article class="plugin-card">
+      <article class="lm-pane plugin-card">
         <h2>For agents and developers</h2>
         <p>Use the remote MCP server with OAuth. Then install the skill folders from the ZIP in your client's supported skill directory.</p>
         <ul>
@@ -116,12 +115,12 @@ Show validation errors and name the field that needs a fix.</pre></div>
         </ul>
         <p>Sign in and confirm the active space before writing. A public initialize response does not prove access.</p>
       </article>
-      <article class="plugin-card">
+      <article class="lm-pane plugin-card">
         <h2>Public directory submission is separate</h2>
         <p>You do not need to submit this ZIP to install a personal plugin. Public publishing uses the official submission process, where you upload a ZIP for review.</p>
         <p><a href="https://developers.openai.com/plugins/deploy/submission" target="_blank" rel="noopener">Read OpenAI's ZIP submission guide ↗</a></p>
       </article>
-      <article class="plugin-card">
+      <article class="lm-pane plugin-card">
         <h2>Seven skills in the package</h2>
         <ul>
           <li>LogMem daily memory and coordination</li>
