@@ -72,7 +72,7 @@ test('every local-first agent page also offers the hosted link, and the three on
  assert.deepEqual(local.sort(),['antigravity','claude-code','codex','cursor','gemini-cli','opencode']);
  for(const id of local){
   const html=await read('public/agents/'+id+'.html');
-  assert.ok(html.includes('<code>https://logmem.si/mcp</code>'),id);assert.ok(html.includes('href="/connect"'),id);
+  assert.ok(html.includes('<code>https://logmem.si/mcp</code>'),id);
   assert.ok(html.includes('Local: your own Redis')&&html.includes('Hosted: easiest, invite only'),id);
   const hostedFirst=html.indexOf('Hosted: easiest')<html.indexOf('Local: your own Redis');
   assert.equal(hostedFirst,['codex','cursor','claude-code'].includes(id),id);

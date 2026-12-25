@@ -24,3 +24,12 @@ test('/connect without JavaScript still shows the link and a prompt', async ({ b
   await expect(page.locator('#prompt-claude')).toContainText('Set up Claude with LogMem.');
   await ctx.close();
 });
+
+test('/connect fits a small phone for every AI', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 700 });
+  await page.goto('/connect');
+  for (const pill of await page.locator('.client-pill').all()) {
+    await pill.click();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= screen.width), await pill.textContent()).toBe(true);
+  }
+});

@@ -42,15 +42,16 @@ export const RENEW_PATH = '/renew';
 /** proxy.ts puts the requested path here, so a renewed sign-in returns to the same screen. */
 export const PATH_HEADER = 'x-logmem-path';
 
-const AGENT_SEGMENT = /^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$/;
+// An id may hold : @ or +, which a link writes as %3A, %40 or %2B.
+const RECORD_SEGMENT = /^[A-Za-z0-9_](?:[A-Za-z0-9._:@+-]|%3A|%40|%2B){0,199}$/i;
 
-/** Like safeReturnTo, and it also keeps the settings and agent pages. */
+/** Like safeReturnTo, and it also keeps the settings page and the agent, job and task pages. */
 export function safeRenewTarget(path) {
   if (typeof path !== 'string') return SELECT_SPACE_PATH;
-  const match = /^\/space\/([^/]+)\/(settings|agents\/([^/]+))$/.exec(path);
+  const match = /^\/space\/([^/]+)\/(settings|(?:agents|work|tasks)\/([^/]+))$/.exec(path);
   if (!match) return safeReturnTo(path);
-  const [, space, page, agent] = match;
-  if (!validSpaceId(space) || (agent && (!AGENT_SEGMENT.test(agent) || agent.includes('..')))) return SELECT_SPACE_PATH;
+  const [, space, page, record] = match;
+  if (!validSpaceId(space) || (record && (!RECORD_SEGMENT.test(record) || record.includes('..')))) return SELECT_SPACE_PATH;
   return `/space/${space}/${page}`;
 }
 

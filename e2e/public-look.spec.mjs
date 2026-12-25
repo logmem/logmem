@@ -1,6 +1,6 @@
 import {test,expect} from '@playwright/test';
 
-const PAGES=['/docs','/scorecard','/pricing','/skills','/onboarding','/sign-in'];
+const PAGES=['/docs','/scorecard','/pricing','/skills','/onboarding'];
 const CANVAS={white:'rgb(242, 246, 243)',sage:'rgb(234, 241, 236)',sand:'rgb(246, 240, 229)'};
 
 for(const path of PAGES){
@@ -19,13 +19,13 @@ for(const path of PAGES){
   });
 }
 
-for(const path of ['/','/agents','/agents/claude'])test('the new look on '+path+' is light only and keeps pricing in the footer',async({page})=>{
+for(const path of ['/','/agents','/agents/claude','/sign-in'])test('the new look on '+path+' is light only',async({page})=>{
   await page.addInitScript(()=>localStorage.setItem('lm-app-theme','midnight'));
   await page.goto(path);
   await expect(page.locator('html')).toHaveAttribute('data-theme','light');
   await expect(page.locator('header.nav[data-site-nav]')).toBeVisible();
   await expect(page.locator('.setup-theme-picker')).toHaveCount(0);
-  await expect(page.locator('#lm-meadow-footer a[href="/pricing"]')).toHaveCount(1);
+  if(path!=='/sign-in')await expect(page.locator('#lm-meadow-footer a[href="/pricing"]')).toHaveCount(1); // Sign-in has no footer.
   expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
 });
 
@@ -51,7 +51,7 @@ test('the phone menu opens on the homepage, docs and sign-in',async({page})=>{
     const toggle=page.getByRole('button',{name:'Menu',exact:true});
     await expect(toggle).toBeVisible();
     await toggle.click();
-    await expect(page.locator('#site-menu').getByRole('link',{name:path==='/'?'How it works':'Pricing',exact:true})).toBeVisible();
+    await expect(page.locator('#site-menu').getByRole('link',{name:path==='/docs'?'Pricing':'How it works',exact:true})).toBeVisible();
     expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),path).toBe(true);
   }
 });
