@@ -67,6 +67,13 @@ export function ActionDialog({
         e.preventDefault();
         if (!busy) onClose();
       }}
+      onClose={(e) => {
+        // The browser lets a page cancel only the first Escape. A save that still runs must stay
+        // visible, so its error is not lost.
+        if (e.currentTarget.open) return;
+        if (busy) e.currentTarget.showModal();
+        else onClose();
+      }}
       className="m-auto w-[min(480px,calc(100vw-2rem))] rounded-[var(--radius-lg)] border border-[var(--border)] bg-[var(--surface)] p-0 text-[var(--text)] shadow-[var(--shadow-3)] backdrop:bg-black/40"
     >
       <form onSubmit={submit} className="space-y-3 p-4">

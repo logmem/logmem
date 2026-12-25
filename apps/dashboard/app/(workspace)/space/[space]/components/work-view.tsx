@@ -150,38 +150,30 @@ export function WorkView({
     </>
   );
 
-  if (jobs.length === 0) {
-    return (
-      <>
+  const newTaskButton = canWrite ? (
+    <button type="button" onClick={newTask} className={ACTION_BUTTON}>
+      <Plus className="h-3.5 w-3.5" aria-hidden="true" />
+      New task
+    </button>
+  ) : undefined;
+
+  // The dialogs keep one place in the tree. The first job to arrive must not replace an open form.
+  return (
+    <>
+      {overlays}
+      {jobs.length === 0 ? (
         <StatePanel
           variant="empty"
           title="No jobs in this space yet."
           detail="Agents open jobs with logmem_assign. Once created, jobs appear here with their owner, plan, and stage."
-          action={
-            canWrite ? (
-              <button type="button" onClick={newTask} className={ACTION_BUTTON}>
-                <Plus className="h-3.5 w-3.5" aria-hidden="true" />
-                New task
-              </button>
-            ) : undefined
-          }
+          action={newTaskButton}
         />
-        {overlays}
-      </>
-    );
-  }
-
-  return (
+      ) : (
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <AgeBucketChips options={options} value={stage} onChange={setStage} ariaLabel="Filter jobs by stage" />
         <div className="flex flex-wrap items-center gap-2">
-          {canWrite && (
-            <button type="button" onClick={newTask} className={ACTION_BUTTON}>
-              <Plus className="h-3.5 w-3.5" aria-hidden="true" />
-              New task
-            </button>
-          )}
+          {newTaskButton}
           <div
             className="inline-flex rounded-[var(--radius-md)] border border-[var(--border)] bg-[var(--surface-sunken)] p-1"
             role="tablist"
@@ -267,7 +259,8 @@ export function WorkView({
           ))}
         </ul>
       )}
-      {overlays}
     </div>
+      )}
+    </>
   );
 }

@@ -84,6 +84,7 @@ export function blockedJobAction(job) {
   // An answer in the Inbox unblocks these.
   if (job.blockedType === 'decision' || job.blockedType === 'task') return null;
   if (job.blockedType === 'agent') return { op: 'nudge', agent: shortName(job.blockedRef) === 'unknown' ? undefined : shortName(job.blockedRef), label: 'Nudge' };
-  if (job.blockedType) return { op: 'unblock', label: 'Unblock' };
+  // Only an agent can get a nudge. With no agent to ask, a person says why the job can move.
+  if (job.blockedType || !job.owner || job.ownerIsPerson) return { op: 'unblock', label: 'Unblock' };
   return { op: 'nudge', label: 'Ask owner why' };
 }

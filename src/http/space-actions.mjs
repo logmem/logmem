@@ -17,11 +17,17 @@ export const DECISION_STATUS = { confirm_required: 428, stale_ask: 409, not_pend
 /** A person adds a task: an open job they own, in the general plan. */
 export async function createJob(store, { job, title, by, now = Date.now }) {
   if (!JOB_ID_RE.test(job || "") || typeof title !== "string" || !title.trim() || title.length > 120) throw new WorkspaceError("invalid_job");
-  if (await store.getWho("job", job)) throw new WorkspaceError("job_exists", 409);
-  const name = title.trim();
-  await store.setWho("job", job, { title: name, plan: "general", created_by: by, created_at: now() });
-  await store.setNow("job", job, { stage: "open", owner: by });
-  await store.append("job", job, { ts: now(), kind: "progress", by, via: "web", trail: "created-" + job, summary: "Task created: " + name });
+  const name = title.trim(), trail = "created-" + job;
+  const who = await store.getWho("job", job);
+  if (who) {
+    // A first try can stop after any of the three writes. The same person sending the same task
+    // again completes it. A task with its entry is complete.
+    const mine = who.created_by === by && who.title === name;
+    if (!mine || (await store.readLog("job", job)).some((e) => e.trail === trail)) throw new WorkspaceError("job_exists", 409);
+  } else await store.setWho("job", job, { title: name, plan: "general", created_by: by, created_at: now() });
+  // An agent may have moved the job since the first try, so a stage that is there stays.
+  if (!(await store.getNow("job", job))?.stage) await store.setNow("job", job, { stage: "open", owner: by });
+  await store.append("job", job, { ts: now(), kind: "progress", by, via: "web", trail, summary: "Task created: " + name });
   return { ok: true, job };
 }
 

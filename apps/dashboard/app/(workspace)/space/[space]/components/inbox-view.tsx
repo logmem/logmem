@@ -173,7 +173,6 @@ export function InboxView({
   const [archiveWindow, setArchiveWindow] = useState<ArchiveWindow>('all');
 
   // Keyboard navigation
-  const [kbIndex, setKbIndex] = useState(-1);
   const comboboxInputRef = useRef<HTMLInputElement>(null);
 
   const agentOptions = useMemo(() => {
@@ -365,6 +364,8 @@ export function InboxView({
       if (!pending) return;
       clearTimeout(pending.timer);
       pendingRef.current = null;
+      // Undo no longer works from here. A page restored by Back must not still show it.
+      setUndoState((cur) => ({ ...cur, open: false }));
       void commitReviews(pending.items, leaving);
     },
     [commitReviews],
@@ -397,10 +398,7 @@ export function InboxView({
         status: 'pending',
         message: `Confirmed ${valid.length} job${valid.length === 1 ? '' : 's'} done`,
       });
-      const timer = setTimeout(() => {
-        setUndoState((cur) => ({ ...cur, open: false }));
-        flushReviews();
-      }, UNDO_MS);
+      const timer = setTimeout(() => flushReviews(), UNDO_MS);
       pendingRef.current = { items: valid, timer };
     },
     [ackedJobs, flushReviews],
@@ -497,28 +495,21 @@ export function InboxView({
       }
       const nodes = [...document.querySelectorAll<HTMLElement>('[data-cockpit-item]')];
       if (nodes.length === 0) return;
+      // The highlighted item itself is the position. An index would point elsewhere after a refresh.
+      const at = nodes.findIndex((n) => n.hasAttribute('data-kb-active'));
       if (e.key === 'j' || e.key === 'k') {
         e.preventDefault();
-        setKbIndex((prev) => {
-          const next =
-            e.key === 'j'
-              ? prev < nodes.length - 1
-                ? prev + 1
-                : 0
-              : prev > 0
-                ? prev - 1
-                : nodes.length - 1;
-          nodes.forEach((n, idx) => {
-            if (idx === next) n.setAttribute('data-kb-active', 'true');
-            else n.removeAttribute('data-kb-active');
-          });
-          nodes[next]?.scrollIntoView({ block: 'nearest' });
-          return next;
+        const next = e.key === 'j' ? (at + 1) % nodes.length : at > 0 ? at - 1 : nodes.length - 1;
+        nodes.forEach((n, idx) => {
+          if (idx === next) n.setAttribute('data-kb-active', 'true');
+          else n.removeAttribute('data-kb-active');
         });
+        nodes[next].scrollIntoView({ block: 'nearest' });
         return;
       }
-      const activeNode = kbIndex >= 0 && kbIndex < nodes.length ? nodes[kbIndex] : nodes[0];
-      if (!activeNode) return;
+      // These keys can save an answer, so they need a highlighted item and one press each.
+      const activeNode = nodes[at];
+      if (!activeNode || e.repeat) return;
       if (e.key === 'a') {
         const primary = activeNode.querySelector<HTMLButtonElement>('[data-kb-primary]');
         if (primary && !primary.disabled) {
@@ -535,7 +526,7 @@ export function InboxView({
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [kbIndex, mapOpen]);
+  }, [mapOpen]);
 
   const bucketOptions = [
     { id: 'all' as BucketTab, label: 'All', count: counts.all, alwaysEnabled: true },

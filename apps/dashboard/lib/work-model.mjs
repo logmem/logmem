@@ -15,6 +15,7 @@ export function normalizeJobs(rawJobs = []) {
         title: String(j.title || j.id || 'Untitled job'),
         stage,
         owner: j.owner ? shortName(String(j.owner)) : null,
+        ownerIsPerson: String(j.owner || '').startsWith('human:'),
         plan: j.plan ? String(j.plan) : null,
         track: j.track ? String(j.track) : null,
         due: j.due ? String(j.due) : null,

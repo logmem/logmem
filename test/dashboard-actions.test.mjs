@@ -10,9 +10,10 @@ import { createStore } from "../src/core/store.mjs";
 import { createCoordItem } from "../src/core/coord.mjs";
 import { buildView } from "../src/http/view.mjs";
 import { createWorkspace, setMembership } from "../src/http/workspaces.mjs";
-import { actionRefusal, actionRule, runSpaceAction } from "../src/http/space-actions.mjs";
+import { actionRefusal, actionRule, createJob, runSpaceAction } from "../src/http/space-actions.mjs";
 import { resolveDashboardViewer } from "../apps/dashboard/lib/server/viewer.mjs";
 import { ActionError, approveProblem, blockedJobAction, decisionLock, sendAction } from "../apps/dashboard/lib/actions-model.mjs";
+import { normalizeJobs } from "../apps/dashboard/lib/work-model.mjs";
 import { createLogmem } from "./space-context.mjs";
 
 const OWNER = "user_owner0000000001", GUEST = "user_guest0000000001";
@@ -123,6 +124,20 @@ test("a new task is open, owned by the person, and cannot be added twice", async
   for (const bad of [{ job: "a:b", title: "x" }, { job: "ok", title: " " }, { job: "ok", title: "x".repeat(121) }]) await assert.rejects(t.run("create_job", bad), refused("invalid_job"));
 });
 
+test("a second try completes a new task that stopped half way", async () => {
+  for (const broken of ["setNow", "append"]) {
+    const t = await setup();
+    const fails = { ...t.store, [broken]: async () => { throw new Error("storage"); } };
+    await assert.rejects(createJob(fails, { job: "task-1", title: "Call", by: me }), /storage/);
+    await assert.rejects(createJob(t.store, { job: "task-1", title: "Call", by: `human:${GUEST}` }), refused("job_exists"));
+    await createJob(t.store, { job: "task-1", title: "Call", by: me });
+    const now = await t.store.getNow("job", "task-1");
+    assert.deepEqual([now.stage, now.owner], ["open", me]);
+    assert.equal((await t.store.readLog("job", "task-1")).length, 1);
+    await assert.rejects(createJob(t.store, { job: "task-1", title: "Call", by: me }), refused("job_exists"));
+  }
+});
+
 test("a suspended account and a changed membership cannot write", async () => {
   const t = await setup();
   const old = await t.viewer(OWNER, "write");
@@ -178,6 +193,9 @@ test("the screen offers only what the person can do", () => {
   assert.match(approveProblem({ ask_digest: "h", payload: {} }), /exact action/);
   assert.match(approveProblem({ payload: { action: "x" } }), /Reload/);
   const op = (job) => blockedJobAction({ stage: "blocked", ...job })?.op ?? null;
-  assert.deepEqual([op({ blockedType: "external" }), op({ blockedType: "agent" }), op({}), op({ blockedType: "decision" }), op({ blockedType: "task" }), op({ stage: "active" })], ["unblock", "nudge", "nudge", null, null, null]);
+  assert.deepEqual([op({ blockedType: "external" }), op({ blockedType: "agent" }), op({ owner: "quill" }), op({ blockedType: "decision" }), op({ blockedType: "task" }), op({ stage: "active" })], ["unblock", "nudge", "nudge", null, null, null]);
   assert.equal(blockedJobAction({ stage: "blocked", blockedType: "agent", blockedRef: "agent:quill" }).agent, "quill");
+  // Only an agent can be nudged.
+  const [person, agent] = normalizeJobs([{ id: "a", stage: "blocked", owner: me }, { id: "b", stage: "blocked", owner: "agent:quill" }]);
+  assert.deepEqual([op(person), op(agent), op({})], ["unblock", "nudge", "unblock"]);
 });
