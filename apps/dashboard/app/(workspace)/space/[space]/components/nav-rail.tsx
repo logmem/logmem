@@ -138,8 +138,9 @@ export function NavRail({
     : spaces;
 
   const at = (href: string) => pathname === href || pathname?.startsWith(`${href}/`);
-  /** Plans is a tab of Work, so Work stays marked there. */
-  const isActive = (href: string) => at(href) || (href.endsWith('/work') && at(href.replace(/work$/, 'plans')));
+  /** Plans opens from Work and Decisions from the Inbox, so that link stays marked there. */
+  const isActive = (href: string) =>
+    at(href) || (href.endsWith('/work') && at(href.replace(/work$/, 'plans'))) || (href.endsWith('/inbox') && at(href.replace(/inbox$/, 'decisions')));
   const inMore = moreLinks.some((l) => isActive(l.href));
 
   return (

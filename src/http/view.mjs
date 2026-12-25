@@ -802,7 +802,15 @@ export async function buildView(redis, space, what, params = {}, now = Date.now(
     };
   }
 
-  if (what === "decisions") return withState(await allEntries(store, r, space, { limit: 500 }));
+  if (what === "decisions") {
+    // The log scan is a recent window. The ask registry also holds the older asks that still wait.
+    const [view, pending] = await Promise.all([
+      allEntries(store, r, space, { limit: 500 }).then(withState),
+      pendingDecisions(store, r, space, { secret }),
+    ]);
+    const listed = new Set([...view.waiting, ...view.decided.map((d) => d.ask)].map((a) => a.trail));
+    return { ...view, waiting: [...view.waiting, ...pending.filter((a) => !listed.has(a.trail))].sort((a, b) => b.ts - a.ts) };
+  }
 
   if (what === "recall") {
     const q = String(params.q || "").slice(0, 200);

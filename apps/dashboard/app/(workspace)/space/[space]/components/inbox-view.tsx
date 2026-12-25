@@ -37,7 +37,8 @@ import type {
   InboxReview,
   InboxTask,
 } from '../../../../../lib/server/inbox';
-import { approveProblem, decisionLock } from '../../../../../lib/actions-model.mjs';
+import { toTrayItem } from '../../../../../lib/decisions-model.mjs';
+import { useDecisionAnswer } from './use-decision-answer';
 import { useSpaceAction } from './use-space-action';
 import {
   ActionDialog,
@@ -52,7 +53,6 @@ import {
   StatePanel,
   StatusStrip,
 } from '../../../../../components/ui';
-import type { DecisionTrayItem, DecisionVerdict } from '../../../../../components/ui/decision-approval-card';
 import type { HeatMapCell, KnowledgeGraphLink, KnowledgeGraphNode } from '../../../../../components/ui';
 
 type BucketTab = 'all' | 'overdue' | 'awaiting';
@@ -446,32 +446,7 @@ export function InboxView({
     );
   };
 
-  const answerDecision = async (
-    item: DecisionTrayItem,
-    verdict: DecisionVerdict,
-    note: string,
-    confirmed: boolean,
-  ): Promise<string | null> => {
-    // The digest comes from the item the person read. If the action changed since, the server refuses.
-    const res = await run('decide', {
-      trail: item.trail,
-      verdict,
-      expected_hash: item.digest,
-      ...(note ? { note } : {}),
-      ...(confirmed ? { confirm: 'approve' } : {}),
-    });
-    if (!res.ok) return res.error;
-    setNotice({
-      error: false,
-      message:
-        verdict === 'approve'
-          ? 'Approval saved. The agent sees it in its next Brief.'
-          : verdict === 'reject'
-            ? 'Change request saved. The agent sees your note.'
-            : 'Postponed. The decision stays open.',
-    });
-    return null;
-  };
+  const answerDecision = useDecisionAnswer(space, (message) => setNotice({ error: false, message }));
 
   const canNudge = (item: InboxItem) => canWrite && !String(item.to).startsWith('human:');
   const startNudge = (item: InboxItem) => setNudging({ item, requestId: crypto.randomUUID() });
@@ -857,10 +832,10 @@ export function InboxView({
                 </span>
               </h2>
               <Link
-                href={`/space/${space}/today`}
+                href={`/space/${space}/decisions`}
                 className={`rounded-[var(--radius-sm)] px-2.5 py-1 text-xs font-medium text-[var(--text-muted)] hover:bg-[var(--surface-sunken)] hover:text-[var(--text)] ${FOCUS}`}
               >
-                Brief view
+                All decisions
               </Link>
             </div>
             <p className="rounded-[var(--radius-md)] border border-[var(--border)] bg-[var(--surface)] px-3.5 py-2.5 text-sm text-[var(--text-muted)]">
@@ -869,26 +844,12 @@ export function InboxView({
           </>
         ) : (
           <DecisionApprovalTray
-            items={visibleDecisions.map((d) => ({
-              trail: d.trail,
-              digest: d.ask_digest,
-              summary: d.summary,
-              byLabel: shortName(d.by),
-              ageLabel: relativeTime(d.ts, now),
-              whereLabel: d.where ? d.where.replace(/^job:/, '') : undefined,
-              action: d.payload?.action,
-              touches: d.where ? d.where.replace(/^job:/, '') : undefined,
-              blockedAgent: d.payload?.reversible !== true ? shortName(d.by) : undefined,
-              irreversible: d.payload?.reversible !== true,
-              deferred: Boolean(d.deferred),
-              locked: decisionLock(d, { person, canApprove }),
-              approveProblem: approveProblem(d),
-            }))}
+            items={visibleDecisions.map((d) => toTrayItem(d, { space, person, canApprove, now }))}
             onAction={answerDecision}
             totalCount={sortedDecisions.length}
             showAll={showAllDecisions}
             onToggleShowAll={() => setShowAllDecisions((v) => !v)}
-            boardHref={`/space/${space}/today`}
+            allHref={`/space/${space}/decisions`}
             commentHref={`/space/${space}/activity`}
             onCopyAction={(act) => copy(act, 'Proposed action copied')}
           />

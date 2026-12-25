@@ -7,6 +7,7 @@ import { planName } from '../plans-model.mjs';
 export const SPACE_PAGES = Object.freeze([
   'today',
   'inbox',
+  'decisions',
   'chat',
   'schedule',
   'work',
