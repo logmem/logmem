@@ -54,6 +54,22 @@ export function splitDecisions(view, space) {
   };
 }
 
+/** Every search word must be in the row. */
+export function filterAnswered(rows, { query = '', agent = '' } = {}) {
+  const words = query.toLowerCase().split(/\s+/).filter(Boolean);
+  return rows.filter((d) => {
+    if (agent && d.askedBy !== agent) return false;
+    const row = [d.summary, d.askedBy, d.answeredBy, d.verdict.label, d.note, d.action, d.where].join(' ').toLowerCase();
+    return words.every((w) => row.includes(w));
+  });
+}
+
+/** The answered list as plain text, for a report or a chat. */
+export function answeredText(rows, space) {
+  const line = (d) => [d.summary, d.verdict.label, d.answeredBy ?? 'unknown', d.at ? new Date(d.at).toISOString() : 'time unknown', `trail ${d.trail}`].join(' | ');
+  return ['LogMem answered decisions', `Space: ${space}`, ...rows.map((d) => `- ${line(d)}`)].join('\n');
+}
+
 /** What the decision card shows, and what this person can do with it. */
 export function toTrayItem(d, { space, person, canApprove, now }) {
   const where = d.where ? d.where.replace(/^job:/, '') : undefined;

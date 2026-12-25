@@ -761,15 +761,14 @@ export async function buildView(redis, space, what, params = {}, now = Date.now(
 
   if (what === "channels") {
     const ids = await store.list("channel");
-    const channels = [];
-    for (const id of ids) {
+    const channels = (await inBatches(ids, READ_BATCH, async (id) => {
       try {
         const last = await store.readLog("channel", id, { reverse: true, limit: 1 });
-        channels.push({ id, last: last[0] ? slim(last[0], `channel:${id}`) : null });
+        return { id, last: last[0] ? slim(last[0], `channel:${id}`) : null };
       } catch {
-        continue;
+        return null; // one unreadable channel does not hide the rest
       }
-    }
+    })).filter(Boolean);
     const pick = params.id || channels[0]?.id;
     // Who and Now ride on the selected channel only, the same way the job
     // branch reads them: one GET each, null on error. The list stays one read
