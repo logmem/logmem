@@ -77,9 +77,10 @@ export function PlanPriority({ plan, priority: { saving, statusOf, choose } }: {
           key={p.id}
           type="button"
           aria-pressed={statusOf(plan) === p.id}
-          disabled={saving}
+          // Not disabled: a disabled button loses keyboard focus. choose() ignores a press during a save.
+          aria-disabled={saving}
           onClick={() => choose(plan, p.id)}
-          className="min-h-[34px] rounded-[var(--radius-sm)] px-3 text-xs font-semibold text-[var(--text-muted)] hover:text-[var(--text)] aria-pressed:bg-[var(--surface)] aria-pressed:text-[var(--text)] aria-pressed:shadow-xs disabled:opacity-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus)]"
+          className="min-h-[34px] rounded-[var(--radius-sm)] px-3 text-xs font-semibold text-[var(--text-muted)] hover:text-[var(--text)] aria-pressed:bg-[var(--surface)] aria-pressed:text-[var(--text)] aria-pressed:shadow-xs aria-disabled:opacity-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus)]"
         >
           {p.label}
         </button>

@@ -16,6 +16,12 @@ const rank = (status) => {
   return at === -1 ? PRIORITIES.length : at;
 };
 const text = (v) => (typeof v === 'string' && v.trim() ? v.trim() : null);
+/** Why a plan waits and, when an agent gave it, when it can move again. */
+const pauseReason = (lane) => {
+  const why = text(lane?.why);
+  const until = text(lane?.until);
+  return why && until ? `${why} · until ${until}` : why;
+};
 const percent = (done, total) => (total ? Math.round((done / total) * 100) : 0);
 
 export const todayISO = (now = Date.now()) => new Date(now).toISOString().slice(0, 10);
@@ -63,7 +69,7 @@ export function buildPlanRows(lanes = [], jobs = [], now = Date.now()) {
         title: general ? 'Not in a plan' : text(l.title) || String(l.id),
         general,
         status: general ? NONE : known(l.lane?.status),
-        why: text(l.lane?.why),
+        why: pauseReason(l.lane),
         total,
         done,
         percent: percent(done, total),
@@ -127,7 +133,7 @@ export function buildPlanDetail(view, name, now = Date.now()) {
     general: view.plan === 'general',
     desc: text(view.desc),
     status: view.plan === 'general' ? NONE : known(view.lane?.status),
-    why: text(view.lane?.why),
+    why: pauseReason(view.lane),
     total: items.length,
     done,
     percent: percent(done, items.length),

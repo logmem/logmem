@@ -64,6 +64,12 @@ test("a person sets the priority, one plan is Top priority, and a pause needs a 
   assert.equal((await t.store.readLog("channel", "lanes")).length, 3);
 });
 
+test("a paused plan shows why it waits and until when", () => {
+  const lane = { status: "parked", why: "Waits on the sponsor", until: "contract signed" };
+  assert.equal(buildPlanRows([{ id: "p", lane }], [], NOW)[0].why, "Waits on the sponsor · until contract signed");
+  assert.equal(buildPlanDetail({ plan: "p", lane }, "p", NOW).why, "Waits on the sponsor · until contract signed");
+});
+
 test("odd names and dates are safe", () => {
   assert.deepEqual(["Old%20plan", "%E0", "", "x".repeat(201)].map(planName), ["Old plan", null, null, null]);
   assert.deepEqual([0, 1, -1, 5, null].map(dayText), ["today", "in 1 day", "1 day ago", "in 5 days", null]);

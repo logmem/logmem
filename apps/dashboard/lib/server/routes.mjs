@@ -2,6 +2,8 @@
 // Workspace screens are /space/[space]/[page]. /app is the existing customer
 // app on the main site and is not a route in this app.
 
+import { planName } from '../plans-model.mjs';
+
 export const SPACE_PAGES = Object.freeze([
   'today',
   'inbox',
@@ -52,6 +54,12 @@ export function safeRenewTarget(path) {
   const match = /^\/space\/([^/]+)\/(settings|(?:agents|work|plans|tasks)\/([^/]+))$/.exec(path);
   if (!match) return safeReturnTo(path);
   const [, space, page, record] = match;
+  if (page.startsWith('plans/')) {
+    // An old plan name may hold spaces or accents, so it is decoded, checked and encoded again.
+    const name = planName(record);
+    if (!validSpaceId(space) || !name || /[/\\\p{Cc}]|\.\./u.test(name)) return SELECT_SPACE_PATH;
+    return `/space/${space}/plans/${encodeURIComponent(name)}`;
+  }
   if (!validSpaceId(space) || (record && (!RECORD_SEGMENT.test(record) || record.includes('..')))) return SELECT_SPACE_PATH;
   return `/space/${space}/${page}`;
 }
