@@ -7,7 +7,7 @@ import {
   blockedRows, coverageNotice, needsRows, recentRows, todayCounts,
 } from '../../../../../lib/today-model.mjs';
 import {
-  ChronoBoard, CopyId, KindChip, PageHeader, StatTile, StatePanel, StatusStrip,
+  ChronoBoard, CopyId, KindChip, PageHeader, StatTile, StatePanel, RetryButton, StatusStrip,
   type ChronoTone,
 } from '../../../../../components/ui';
 import { ImportBanner } from '../components/import-banner';
@@ -30,7 +30,8 @@ export default async function TodayPage({ params }: { params: Promise<{ space: s
         <StatePanel
           variant="error"
           title="LogMem could not read this space."
-          detail="Nothing is shown because an empty page would be wrong. Reload to try again."
+          detail="Nothing is shown because an empty page would be wrong."
+          action={<RetryButton />}
         />
       </div>
     );

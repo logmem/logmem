@@ -11,6 +11,7 @@ export { ReadOnlyFlag } from './readonly-flag';
 export { ChatStateOrb } from './chat-state-orb';
 export type { OrbState } from './chat-state-orb';
 export { StatePanel, PageSkeleton } from './state-panel';
+export { RetryButton } from './retry-button';
 export { Slider } from './slider';
 export type { SliderProps } from './slider';
 export {

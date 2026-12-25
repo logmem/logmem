@@ -1,6 +1,6 @@
 import { requireSpace } from '../../../../../lib/server/auth';
 import { getAccessData } from '../../../../../lib/server/access';
-import { PageHeader, ReadOnlyFlag, StatePanel } from '../../../../../components/ui';
+import { PageHeader, ReadOnlyFlag, StatePanel, RetryButton } from '../../../../../components/ui';
 import { ConnectSnippetPanel } from '../components/access-view';
 import Integrations from '@/components/ui/integrations-02';
 
@@ -22,7 +22,8 @@ export default async function AccessPage({ params }: { params: Promise<{ space: 
         <StatePanel
           variant="error"
           title="Space status could not be read right now."
-          detail="Environment flags are temporarily unavailable. Reload to try again."
+          detail="Environment flags are temporarily unavailable."
+          action={<RetryButton />}
         />
       ) : (
         <section

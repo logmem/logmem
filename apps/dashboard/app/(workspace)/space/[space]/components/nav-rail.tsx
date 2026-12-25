@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useEffect, useRef, useState } from 'react';
 import { UserButton } from '@clerk/nextjs';
+import { LinkPending } from './link-pending';
 import {
   Activity,
   Bot,
@@ -256,6 +257,7 @@ export function NavRail({
                   />
                   <span>{link.label}</span>
                 </span>
+                <LinkPending />
               </Link>
             );
           })}
@@ -283,6 +285,7 @@ export function NavRail({
                   />
                   <span>{link.label}</span>
                 </span>
+                <LinkPending />
               </Link>
             );
           })}
@@ -307,12 +310,13 @@ export function NavRail({
               key={link.href}
               href={link.href}
               aria-current={active ? 'page' : undefined}
-              className={`flex min-h-[44px] flex-col items-center justify-center gap-0.5 rounded-[var(--radius-sm)] text-[11px] ${FOCUS} ${
+              className={`relative flex min-h-[44px] flex-col items-center justify-center gap-0.5 rounded-[var(--radius-sm)] text-[11px] ${FOCUS} ${
                 active ? 'font-semibold text-[var(--brand)]' : 'text-[var(--text-muted)]'
               }`}
             >
               <Icon className="h-4 w-4" aria-hidden="true" />
               <span>{link.label}</span>
+              <LinkPending className="absolute right-3 top-2" />
             </Link>
           );
         })}
