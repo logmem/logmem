@@ -9,6 +9,11 @@ export function cleanQuery(raw) {
   return typeof raw === 'string' ? raw.trim().slice(0, MAX_QUERY) : '';
 }
 
+/** The server reads words of two or more letters a to z or digits. Without one it searches nothing. */
+export function canSearch(query) {
+  return /[a-z0-9]{2}/.test(String(query ?? '').toLowerCase());
+}
+
 const words = (v) => String(v ?? '').toLowerCase().split(/[^\p{L}\p{N}_]+/u).filter((w) => w.length > 1);
 
 /** Split a text into parts, with the words of the query marked. */

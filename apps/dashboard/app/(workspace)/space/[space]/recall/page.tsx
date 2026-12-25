@@ -1,7 +1,7 @@
 import Link from 'next/link';
 import { requireSpace } from '../../../../../lib/server/auth';
 import { getRecall, type RecallRow } from '../../../../../lib/server/recall';
-import { cleanQuery, highlight } from '../../../../../lib/recall-model.mjs';
+import { canSearch, cleanQuery, highlight } from '../../../../../lib/recall-model.mjs';
 import { relativeTime } from '../../../../../lib/inbox-model.mjs';
 import { CopyId, KindChip, PageHeader, RetryButton, StatePanel } from '../../../../../components/ui';
 import { RecallForm } from '../components/recall-form';
@@ -13,7 +13,7 @@ export default async function RecallPage({ params, searchParams }: { params: Pro
   const { space } = await params;
   await requireSpace(space, 'read');
   const query = cleanQuery((await searchParams).q);
-  const { data, now } = await getRecall(space, query);
+  const { data, now } = await getRecall(space, canSearch(query) ? query : '');
 
   return (
     <div className="space-y-6 font-sans">
@@ -22,6 +22,8 @@ export default async function RecallPage({ params, searchParams }: { params: Pro
 
       {!query ? (
         <StatePanel variant="empty" title="Type the words you remember." detail="Recall looks for the words, not the meaning. It reads the newest 500 entries of each log." />
+      ) : !canSearch(query) ? (
+        <StatePanel variant="empty" title="Recall cannot search for these words." detail="It finds words of two or more letters from a to z, or digits. Nothing was searched." />
       ) : !data ? (
         <StatePanel variant="error" title="The logs could not be searched right now." detail="Nothing is shown because an empty result would be wrong." action={<RetryButton />} />
       ) : (
