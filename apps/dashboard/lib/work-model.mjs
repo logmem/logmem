@@ -22,6 +22,8 @@ export function normalizeJobs(rawJobs = []) {
           j.blocked_on && typeof j.blocked_on === 'object' && j.blocked_on.note
             ? String(j.blocked_on.note)
             : null,
+        blockedType: typeof j.blocked_on?.type === 'string' ? j.blocked_on.type : null,
+        blockedRef: typeof j.blocked_on?.ref === 'string' ? j.blocked_on.ref : null,
         lastSummary: j.last?.summary ? String(j.last.summary) : null,
         updatedAt: Number.isFinite(ts) && ts > 0 ? ts : null,
       };

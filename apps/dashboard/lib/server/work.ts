@@ -12,6 +12,8 @@ export interface WorkJob {
   track: string | null;
   due: string | null;
   blockedNote: string | null;
+  blockedType: string | null;
+  blockedRef: string | null;
   lastSummary: string | null;
   updatedAt: number | null;
 }

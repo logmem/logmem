@@ -3,7 +3,7 @@
 // Adapted from 21st.dev component 35702 (sltowl — Undo Feedback),
 // restyled strictly to LogMem semantic var(--*) tokens (zero raw hex).
 import * as React from 'react';
-import { CheckCircle2, RotateCcw, X } from 'lucide-react';
+import { AlertTriangle, CheckCircle2, RotateCcw, X } from 'lucide-react';
 
 export interface InboxUndoToastProps {
   open: boolean;
@@ -11,6 +11,8 @@ export interface InboxUndoToastProps {
   onUndo: () => void;
   onDismiss: () => void;
   status?: 'pending' | 'restored' | 'error';
+  /** Sits above another toast. */
+  raised?: boolean;
 }
 
 const FOCUS =
@@ -22,6 +24,7 @@ export function InboxUndoToast({
   onUndo,
   onDismiss,
   status = 'pending',
+  raised = false,
 }: InboxUndoToastProps) {
   if (!open) return null;
 
@@ -30,16 +33,17 @@ export function InboxUndoToast({
     <div
       role="status"
       aria-live="polite"
-      className={`fixed bottom-5 right-5 z-50 flex max-w-[min(420px,calc(100vw-2rem))] items-center gap-3 rounded-[var(--radius-md)] border px-3.5 py-2.5 text-sm shadow-[var(--shadow-3)] ${
+      className={`fixed ${raised ? 'bottom-24' : 'bottom-5'} right-5 z-50 flex max-w-[min(420px,calc(100vw-2rem))] items-center gap-3 rounded-[var(--radius-md)] border px-3.5 py-2.5 text-sm shadow-[var(--shadow-3)] ${
         isError
           ? 'border-[var(--danger)] bg-[var(--danger-subtle)] text-[var(--danger)]'
           : 'border-[var(--border-strong)] bg-[var(--surface-raised)] text-[var(--text)]'
       }`}
     >
-      <CheckCircle2
-        className={`h-4 w-4 shrink-0 ${isError ? 'text-[var(--danger)]' : 'text-[var(--success)]'}`}
-        aria-hidden="true"
-      />
+      {isError ? (
+        <AlertTriangle className="h-4 w-4 shrink-0 text-[var(--danger)]" aria-hidden="true" />
+      ) : (
+        <CheckCircle2 className="h-4 w-4 shrink-0 text-[var(--success)]" aria-hidden="true" />
+      )}
       <span className="min-w-0 flex-1 font-medium">{message}</span>
       {status === 'pending' && (
         <button
