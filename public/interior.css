@@ -43,6 +43,30 @@ html:root:root:has(>.interior){background:var(--bg)}
 .i-prose pre{overflow-x:auto;padding:16px;border-radius:var(--radius-row);background:var(--deep);color:var(--on-deep);font:400 14px/1.6 var(--font-mono)}
 .i-prose pre code{padding:0;background:none;color:inherit;overflow-wrap:normal}
 
+.i-read{box-sizing:border-box;max-width:820px;margin-inline:auto}
+.i-prose>:first-child,.interior main .i-prose>:first-child{margin-top:0}
+.interior .i-prose .updated{font-size:15px;color:var(--text-muted)}
+.interior main .i-prose .lm-btn--primary{color:var(--on-action)}
+.interior main .i-prose .lm-btn--secondary{color:var(--text)}
+
+/* Content sections: how-to, connect and pricing */
+.i-part{padding:clamp(22px,4vw,44px);margin-top:14px;scroll-margin-top:100px}
+.interior main .i-part>h2{margin-bottom:16px;font-size:clamp(28px,3.4vw,38px)}
+.interior main .i-part h3{font-size:24px}
+.interior .i-part>p,.i-part li,.i-part dd{max-width:72ch;color:var(--text-muted)}
+.interior .i-part>p{margin:12px 0}
+.interior .i-part>:last-child{margin-bottom:0}
+.i-part :is(ol,ul){margin:16px 0 0;padding-left:24px}
+.i-part li{margin:9px 0;padding-left:4px}
+.i-part ol>li::marker{color:var(--trail);font-weight:600}
+.i-part strong{color:var(--text)}
+.i-num{color:var(--trail)}
+.interior .i-part .hint,.interior .billing-note{font-size:15px;color:var(--text-muted)}
+.i-band{justify-content:flex-start;padding:32px}
+.i-band>*{flex-basis:100%}
+.interior .i-band p{max-width:62ch;color:var(--on-deep-muted)}
+.i-band .cta-row{margin-top:0}
+
 /* Agent choice */
 .interior .agent-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;margin:0}
 .interior .agent-card{display:grid;align-content:start;gap:4px;padding:22px;border:0;text-decoration:none;transition:transform .25s}

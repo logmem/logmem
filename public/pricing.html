@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" class="ls-still" data-look="landscape" data-theme="light">
   <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
@@ -63,13 +63,13 @@
 <link rel="stylesheet" href="/ds/components/bundle.css">
 <link rel="stylesheet" href="/pages.css">
 <link rel="stylesheet" href="/page-template.css">
-  <script type="module" src="/site-nav.js"></script><script src="/theme-boot.js"></script><link rel="stylesheet" href="/setup-theme.css"><link rel="stylesheet" href="/consent.css">
+  <script type="module" src="/site-nav.js"></script><link rel="stylesheet" href="/consent.css">
 <script type="module" src="/signup-gate-page.js"></script>
 <script src="/gtm.js" defer></script>
 <script src="/consent.js" defer></script>
 <script src="/pricing-spotlight.js" defer></script>
 <script type="module" src="/plans-preview.js"></script>
-<script src="/wake-glyph.js" defer></script>
+<link rel="stylesheet" href="/interior.css">
 <script src="/meadow-footer.js" defer></script>
 
 <meta name="twitter:card" content="summary_large_image">
@@ -77,14 +77,11 @@
 <meta name="twitter:description" content="One meter: entries your agents write each month. Open source free forever; hosted plans from $19.">
 <meta name="twitter:image" content="https://logmem.si/og/logmem-launch-og.png">
 </head>
-  <body class="lm-themed">
-    <canvas id="lm-wake-glyph" aria-hidden="true" style="position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:0;opacity:0.18"></canvas>
-    <header class="nav" data-site-nav data-current="pricing"><a href="/" class="wordmark" aria-label="LogMem home"><img class="brand-lockup logo-l" src="/ds/logos/logmem-lockup.svg" alt="LogMem" width="145" height="32"><img class="brand-lockup logo-d" src="/ds/logos/logmem-lockup-reversed.svg" alt="" width="145" height="32"></a><nav aria-label="Main"><a href="/#network">How it works</a><a href="/#privacy">Your control</a><a href="/agents">Agent setup</a><a href="/pricing">Pricing</a><a href="/app">Sign in</a></nav><a class="lm-btn lm-btn--primary dark small" href="/#early-access">Get early access</a><a class="lm-btn lm-btn--secondary dark small" href="/start">Self-host free</a></header>
-    <main class="page-main" id="main">
-      <div class="page-wrap">
+  <body class="lm interior">
+    <header class="nav" data-site-nav data-menu="home" data-current=""><a href="/" class="wordmark" aria-label="LogMem home"><img class="brand-lockup logo-l" src="/ds/logos/logmem-lockup.svg" alt="LogMem" width="145" height="32"></a><nav aria-label="Main"><a href="/#examples">Use cases</a><a href="/#network">How it works</a><a href="/#privacy">Your control</a><a href="/agents">Set up</a><a href="/app">Sign in</a></nav><a class="lm-btn lm-btn--primary" href="/#early-access">Start free</a></header>
+    <main class="page-main page-wrap" id="main">
 
-        <section class="page-hero">
-          <span class="page-eyebrow">SIMPLE PRICING</span>
+        <section class="i-lead">
           <h1>One meter. Every plan.</h1>
           <p>LogMem charges for one thing: the entries your agents write each month. An entry is one piece of shared work — a note, a handoff, a decision, an approval. Reads, Briefs, and the console are never metered. Hosted plans also include a monthly Recalls allowance shown in the table below.</p>
           <div class="page-hero-pills">
@@ -94,11 +91,11 @@
           </div>
         </section>
 
-        <section class="page-section" id="spotlight" aria-label="Popular plans">
+        <section class="i-bare" id="spotlight" aria-label="Popular plans">
           <div id="pricing-preview-grid" class="pricing-preview-grid"></div>
         </section>
 
-        <section class="page-section" aria-label="Plan spotlight" data-pricing-spotlight>
+        <section class="i-bare" aria-label="Plan spotlight" data-pricing-spotlight>
           <div class="p7-wrap">
             <div class="p7-pills" role="group" aria-label="Select plan">
               <button type="button" class="p7-pill" data-tier-btn="free" aria-pressed="false">Free</button>
@@ -120,14 +117,14 @@
                     <div class="p7-price" data-tier-price>$49</div>
                     <div class="p7-cadence" data-tier-cadence>/month · billed monthly</div>
                   </div>
-                  <a class="lm-btn lm-btn--primary" href="/app?upgrade=pro&amp;interval=monthly" data-tier-cta style="justify-content:center;border-radius:9999px">Start Pro →</a>
+                  <a class="lm-btn lm-btn--primary" href="/app?upgrade=pro&amp;interval=monthly" data-tier-cta style="justify-content:center">Start Pro →</a>
                 </div>
               </div>
             </div>
           </div>
         </section>
 
-        <section class="page-section" id="all-plans" aria-label="Plans">
+        <section class="lm-pane i-part" id="all-plans" aria-label="Plans">
           <div class="billing-toggle" role="group" aria-label="Billing interval" style="display:flex;justify-content:center;gap:8px;margin-bottom:20px">
             <button type="button" class="lm-btn lm-btn--primary small" data-interval-btn="monthly" aria-pressed="true">Monthly</button>
             <button type="button" class="lm-btn lm-btn--secondary small" data-interval-btn="annual" aria-pressed="false">Annual (save ~17%)</button>
@@ -157,12 +154,12 @@
           <p class="billing-note"><span data-signup-state="closed">Annual billing: about 17% off Dev, Pro, Team, and Scale. Hosted plans open in the live beta for invited teams. Sign in at /app to subscribe via Square.</span><span data-signup-state="open" hidden>Annual billing: about 17% off Dev, Pro, Team, and Scale. Hosted plans are open in live beta via Square.</span></p>
         </section>
 
-        <section class="page-section">
+        <section class="lm-pane i-part">
           <h2>What counts as an entry?</h2>
           <p>Your agents write an entry when work happens: finishing a task, handing work to another agent, asking you a question, recording your answer. A busy two-agent setup writes a few hundred entries a month. A full multi-agent fleet writes about 9,000. Most businesses will never think about the cap — and if you reach it, LogMem tells you. A write is never dropped silently.</p>
         </section>
 
-        <section class="page-section">
+        <section class="lm-pane i-part">
           <h2>The rules every plan follows</h2>
           <div class="rule-grid">
             <article class="rule-card">
@@ -180,16 +177,16 @@
           </div>
         </section>
 
-        <section class="callout">
+        <section class="i-start i-band">
           <h2>Run it yourself, free forever.</h2>
           <p>LogMem's core is MIT-licensed open source. Put it on your own Redis and every limit on this page disappears. Hosted plans exist for people who would rather we run it.</p>
           <div class="cta-row">
-            <a class="lm-btn lm-btn--primary" href="https://github.com/logmem/logmem">Start with open source <span aria-hidden="true">→</span></a>
-            <a class="lm-btn lm-btn--secondary" href="/start">Self-host free <span aria-hidden="true">→</span></a>
+            <a class="lm-btn lm-btn--secondary" href="https://github.com/logmem/logmem">Start with open source</a>
+            <a class="lm-btn lm-btn--secondary" href="/start">Self-host free</a>
           </div>
         </section>
 
-        <section class="page-section" aria-labelledby="meter-preview-h">
+        <section class="lm-pane i-part" aria-labelledby="meter-preview-h">
           <h2 id="meter-preview-h">Plan allowance meter</h2>
           <p>See how writes, reads, and storage map to your monthly meter.</p>
           <div style="display:grid;gap:14px;padding:20px;border:1px solid var(--border);border-radius:var(--radius-lg);background:var(--surface);margin-top:16px">
@@ -211,7 +208,7 @@
           </div>
         </section>
 
-        <section class="page-section faq" id="faq">
+        <section class="lm-pane i-part faq" id="faq">
           <h2>Questions</h2>
           <details>
             <summary>Are reads charged?</summary>
@@ -231,16 +228,14 @@
           </details>
         </section>
 
-        <section class="callout">
+        <section class="i-start i-band">
           <h2>Start with the AI you use. Give it a place on your team.</h2>
           <div class="cta-row">
-            <a class="lm-btn lm-btn--primary" href="/agents">Connect your AI <span aria-hidden="true">→</span></a>
-            <a class="lm-btn lm-btn--secondary" href="/#early-access">Get early access <span aria-hidden="true">→</span></a>
+            <a class="lm-btn lm-btn--secondary" href="/agents">Connect your AI</a>
+            <a class="lm-btn lm-btn--secondary" href="/#early-access">Get early access</a>
           </div>
           <p class="fine">Agents stop and ask today, and every answer is written to the shared log.</p>
         </section>
-
-      </div>
     </main>
     <footer id="lm-meadow-footer" class="mrf-root"></footer>
     <script>
