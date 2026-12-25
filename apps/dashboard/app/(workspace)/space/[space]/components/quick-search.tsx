@@ -1,7 +1,7 @@
 'use client';
 
 // Quick search: Cmd or Ctrl K. A native <dialog> traps focus, closes on Escape and returns focus.
-import { useEffect, useId, useMemo, useRef, useState, useTransition } from 'react';
+import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
 import { useAuth } from '@clerk/nextjs';
 import { pageItems, searchRows } from '../../../../../lib/search-model.mjs';
@@ -37,7 +37,8 @@ function SearchDialog({ space, data, setData, onClose }: { space: string; data: 
   const { getToken } = useAuth();
   const ref = useRef<HTMLDialogElement>(null);
   const [query, setQuery] = useState('');
-  const [pick, setPick] = useState(0);
+  // The key of the picked row, not its number: the rows move when the list arrives.
+  const [picked, setPicked] = useState<string | null>(null);
   const [showAll, setShowAll] = useState(false);
   const [state, setState] = useState<'loading' | 'ready' | 'failed'>('loading');
   const [attempt, setAttempt] = useState(0);
@@ -45,7 +46,8 @@ function SearchDialog({ space, data, setData, onClose }: { space: string; data: 
   const [pending, startOpen] = useTransition();
   const id = useId();
 
-  useEffect(() => {
+  // A layout effect closes the dialog while it is still in the page. Only then does the browser return the focus.
+  useLayoutEffect(() => {
     const el = ref.current;
     if (el && !el.open) el.showModal();
     return () => el?.close();
@@ -77,9 +79,10 @@ function SearchDialog({ space, data, setData, onClose }: { space: string; data: 
     if (opening && !pending) onClose();
   }, [opening, pending, onClose]);
 
-  const items = useMemo(() => [...(data?.items ?? []), ...pageItems(space)], [data, space]);
-  const rows = useMemo(() => searchRows(items, query, { space, showAll }) as Row[], [items, query, space, showAll]);
-  const at = Math.min(pick, rows.length - 1);
+  const items = useMemo(() => [...pageItems(space), ...(data?.items ?? [])], [data, space]);
+  const rows = useMemo(() => searchRows(items, query, { space, showAll, keep: picked ?? '' }) as Row[], [items, query, space, showAll, picked]);
+  // Without a pick, the first row. A picked row that is gone gives none, so Enter never opens another item.
+  const at = picked === null ? Math.min(0, rows.length - 1) : rows.findIndex((r) => r.key === picked);
 
   useEffect(() => {
     document.getElementById(`${id}-${at}`)?.scrollIntoView({ block: 'nearest' });
@@ -87,7 +90,12 @@ function SearchDialog({ space, data, setData, onClose }: { space: string; data: 
 
   const choose = (row: Row | undefined) => {
     if (!row || opening) return;
-    if (!row.href) { setShowAll(true); return; }
+    if (!row.href) {
+      // The first row that was hidden takes the place of this one.
+      setPicked((searchRows(items, query, { space, showAll: true }) as Row[])[at]?.key ?? null);
+      setShowAll(true);
+      return;
+    }
     const { href } = row;
     setOpening(row.key);
     startOpen(() => router.push(href));
@@ -117,12 +125,12 @@ function SearchDialog({ space, data, setData, onClose }: { space: string; data: 
           spellCheck={false}
           maxLength={200}
           value={query}
-          onChange={(e) => { setQuery(e.target.value); setPick(0); setShowAll(false); }}
+          onChange={(e) => { setQuery(e.target.value); setPicked(null); setShowAll(false); }}
           onKeyDown={(e) => {
             // Enter that ends an input method, as for Japanese, is not a choice.
             if (e.nativeEvent.isComposing) return;
-            if (e.key === 'ArrowDown') { e.preventDefault(); setPick(Math.min(rows.length - 1, at + 1)); }
-            else if (e.key === 'ArrowUp') { e.preventDefault(); setPick(Math.max(0, at - 1)); }
+            if (e.key === 'ArrowDown') { e.preventDefault(); setPicked(rows[at + 1]?.key ?? rows[at]?.key ?? null); }
+            else if (e.key === 'ArrowUp') { e.preventDefault(); setPicked(rows[Math.max(0, at - 1)]?.key ?? null); }
             else if (e.key === 'Enter') { e.preventDefault(); choose(rows[at]); }
           }}
           className="min-h-[52px] w-full shrink-0 border-b border-[var(--border)] bg-transparent px-4 text-base text-[var(--text)] outline-none placeholder:text-[var(--text-subtle)] md:text-sm"
@@ -134,7 +142,7 @@ function SearchDialog({ space, data, setData, onClose }: { space: string; data: 
               id={`${id}-${n}`}
               role="option"
               aria-selected={n === at}
-              onMouseMove={() => { if (n !== at) setPick(n); }}
+              onMouseMove={() => { if (n !== at) setPicked(row.key); }}
               onClick={() => choose(row)}
               className={`flex min-h-[44px] cursor-pointer items-center gap-3 rounded-[var(--radius-md)] px-3 py-2 text-sm ${n === at ? 'bg-[var(--brand-subtle)]' : ''}`}
             >

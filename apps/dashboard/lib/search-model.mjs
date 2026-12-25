@@ -35,12 +35,15 @@ export function findItems(items, query) {
     .map((r) => r.item);
 }
 
-/** The rows on screen: matches, then "show all" when some are hidden, then the search of the logs. */
-export function searchRows(items, query, { space, showAll = false }) {
+/**
+ * The rows on screen: matches, then "show all" when some are hidden, then the search of the logs.
+ * `keep` is the key of the picked row. It stays on screen when better matches arrive.
+ */
+export function searchRows(items, query, { space, showAll = false, keep = '' }) {
   const found = findItems(items, query);
   const q = String(query ?? '').trim();
   if (!q) return found.map((i) => ({ ...i, key: i.href }));
-  const rows = (showAll ? found : found.slice(0, SEARCH_LIMIT)).map((i) => ({ ...i, key: i.href }));
+  const rows = found.filter((i, n) => showAll || n < SEARCH_LIMIT || i.href === keep).map((i) => ({ ...i, key: i.href }));
   if (rows.length < found.length) rows.push({ key: 'more', kind: 'More', label: `Show all ${found.length} matches`, sub: '', href: null });
   if (SPACE_PAGES.includes('recall')) rows.push({ key: 'recall', kind: 'Recall', label: `Search the logs for “${q}”`, sub: '', href: `/space/${space}/recall?q=${encodeURIComponent(q)}` });
   return rows;

@@ -55,6 +55,8 @@ test("twelve matches are shown, then a row shows the rest", () => {
   assert.deepEqual([short[12].label, short[12].href], ["Show all 15 matches", null]);
   assert.equal(own(searchRows(items, "task", { space: "ops", showAll: true })).length, 15);
   assert.equal(own(searchRows(items.slice(0, 12), "task", { space: "ops" })).length, 12);
+  const kept = own(searchRows(items, "task", { space: "ops", keep: "/j/14" }));
+  assert.deepEqual([kept.length, kept[12].key, kept[13].key], [14, "/j/14", "more"], "the picked row stays when better matches arrive");
   const recall = searchRows(items, "a&b #1", { space: "ops" }).find((r) => r.kind === "Recall");
   if (SPACE_PAGES.includes("recall")) assert.equal(recall.href, "/space/ops/recall?q=a%26b%20%231");
   else assert.equal(recall, undefined);
