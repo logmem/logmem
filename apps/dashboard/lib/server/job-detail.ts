@@ -13,6 +13,7 @@ export interface JobEntry {
   summary: string;
   trail: string | null;
   origin: string | null;
+  unverified: boolean;
 }
 export type JobComment = JobEntry & { action: string };
 

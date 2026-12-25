@@ -3,9 +3,11 @@
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import { DecisionApprovalTray, InboxUndoToast, StatePanel } from '../../../../../components/ui';
-import { toTrayItem } from '../../../../../lib/decisions-model.mjs';
+import { answeredText, filterAnswered, toTrayItem } from '../../../../../lib/decisions-model.mjs';
 import { relativeTime } from '../../../../../lib/inbox-model.mjs';
 import type { AnsweredDecision, DecisionsData } from '../../../../../lib/server/decisions';
+import { ACTION_BUTTON } from './action-button';
+import { useCopy } from './use-copy';
 import { useDecisionAnswer } from './use-decision-answer';
 
 const FOCUS =
@@ -19,7 +21,6 @@ const TONE: Record<string, string> = {
 
 export function DecisionsView({ space, open, later, answered, person, canApprove, now }: DecisionsData & { space: string }) {
   const [notice, setNotice] = useState('');
-  const [showAll, setShowAll] = useState(false);
   const answer = useDecisionAnswer(space, setNotice);
 
   useEffect(() => {
@@ -48,31 +49,63 @@ export function DecisionsView({ space, open, later, answered, person, canApprove
 
       {later.length > 0 && <section aria-labelledby="decisions-later">{tray('decisions-later', 'Postponed', 'still open, with their original age', later)}</section>}
 
-      <section aria-labelledby="decisions-answered" className="space-y-2">
-        <h2 id="decisions-answered" className="font-heading text-base font-semibold text-[var(--text)]">
-          Answered <span className="font-mono text-xs font-normal tabular-nums text-[var(--text-muted)]">{answered.length}</span>
-        </h2>
-        {answered.length === 0 ? (
-          <p className="text-sm text-[var(--text-muted)]">No answered decisions in the recent log.</p>
-        ) : (
-          <>
-            <ul className="divide-y divide-[var(--border)] rounded-[var(--radius-md)] border border-[var(--border)] bg-[var(--surface)]">
-              {answered.slice(0, showAll ? undefined : FIRST).map((d) => (
-                <AnsweredRow key={d.trail} d={d} now={now} />
-              ))}
-            </ul>
-            {answered.length > FIRST && (
-              <button type="button" aria-expanded={showAll} onClick={() => setShowAll((v) => !v)} className={`min-h-[44px] text-sm font-medium text-[var(--link)] hover:underline ${FOCUS}`}>
-                {showAll ? `Show the newest ${FIRST}` : `Show all ${answered.length}`}
-              </button>
-            )}
-            <p className="text-xs text-[var(--text-muted)]">This list covers recent log entries. An older answer stays on its job log.</p>
-          </>
-        )}
-      </section>
+      <AnsweredSection space={space} answered={answered} now={now} />
 
       <InboxUndoToast open={Boolean(notice)} message={notice} status="restored" onUndo={() => {}} onDismiss={() => setNotice('')} />
     </div>
+  );
+}
+
+function AnsweredSection({ space, answered, now }: { space: string; answered: AnsweredDecision[]; now: number }) {
+  const [showAll, setShowAll] = useState(false);
+  const [query, setQuery] = useState('');
+  const [agent, setAgent] = useState('');
+  const { copy, toast } = useCopy();
+  const agents = [...new Set(answered.map((d) => d.askedBy))].sort();
+  const shown: AnsweredDecision[] = filterAnswered(answered, { query, agent });
+  const field = `min-h-[44px] rounded-[var(--radius-md)] border border-[var(--border)] bg-[var(--surface)] px-3 text-sm text-[var(--text)] placeholder:text-[var(--text-subtle)] ${FOCUS}`;
+
+  return (
+    <section aria-labelledby="decisions-answered" className="space-y-2">
+      {toast}
+      <h2 id="decisions-answered" className="scroll-mt-16 font-heading text-base font-semibold text-[var(--text)]">
+        Answered <span className="font-mono text-xs font-normal tabular-nums text-[var(--text-muted)]">{answered.length}</span>
+      </h2>
+      {answered.length === 0 ? (
+        <p className="text-sm text-[var(--text-muted)]">No answered decisions in the recent log.</p>
+      ) : (
+        <>
+          <div className="flex flex-wrap items-center gap-2">
+            <input type="search" aria-label="Search answered decisions" placeholder="Search answered decisions" value={query} onChange={(e) => setQuery(e.target.value)} className={`${field} w-full sm:w-64`} />
+            <select aria-label="Asked by" value={agent} onChange={(e) => setAgent(e.target.value)} className={field}>
+              <option value="">All agents</option>
+              {/* The chosen agent stays in the list, also when a refresh drops its last answer. */}
+              {[...new Set([...agents, ...(agent ? [agent] : [])])].map((a) => (
+                <option key={a}>{a}</option>
+              ))}
+            </select>
+            <button type="button" disabled={shown.length === 0} onClick={() => copy(answeredText(shown, space), `${shown.length} ${shown.length === 1 ? 'decision' : 'decisions'} copied.`)} className={ACTION_BUTTON}>
+              Copy list
+            </button>
+          </div>
+          {shown.length === 0 ? (
+            <StatePanel variant="empty" title="No answered decisions match." detail="Clear the search or pick All agents." />
+          ) : (
+            <ul className="divide-y divide-[var(--border)] rounded-[var(--radius-md)] border border-[var(--border)] bg-[var(--surface)]">
+              {shown.slice(0, showAll ? undefined : FIRST).map((d) => (
+                <AnsweredRow key={d.trail} d={d} now={now} />
+              ))}
+            </ul>
+          )}
+          {shown.length > FIRST && (
+            <button type="button" aria-expanded={showAll} onClick={() => setShowAll((v) => !v)} className={`min-h-[44px] text-sm font-medium text-[var(--link)] hover:underline ${FOCUS}`}>
+              {showAll ? `Show the newest ${FIRST}` : `Show all ${shown.length}`}
+            </button>
+          )}
+          <p className="text-xs text-[var(--text-muted)]">This list covers recent log entries. An older answer stays on its job log.</p>
+        </>
+      )}
+    </section>
   );
 }
 

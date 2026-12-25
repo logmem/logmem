@@ -69,6 +69,7 @@ export interface InboxArchiveEntry {
   ts: number;
   summary: string;
   where?: string;
+  unverified?: boolean;
 }
 
 export interface InboxData {
@@ -188,6 +189,7 @@ export async function getInboxData(space: string): Promise<InboxData> {
         ts: Number(e.ts) || 0,
         summary: String(e.summary ?? ''),
         where: e.where ? String(e.where) : undefined,
+        unverified: e.unverified === true,
       }));
   } else {
     sectionErrors.archive = 'Accepted archive could not be loaded right now.';

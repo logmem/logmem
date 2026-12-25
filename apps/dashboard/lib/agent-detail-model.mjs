@@ -25,7 +25,7 @@ function mapSpanStatus(kind) {
 }
 
 function conciseLabel(entry) {
-  const kind = String(entry.kind || 'entry');
+  const kind = `${entry.unverified === true ? 'unverified ' : ''}${entry.kind || 'entry'}`;
   if (entry.job && typeof entry.job === 'string') {
     const cleanJob = entry.job.replace(/^(job|channel|agent):/, '');
     return `${kind} · ${cleanJob}`;

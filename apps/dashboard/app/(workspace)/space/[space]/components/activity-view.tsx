@@ -58,8 +58,8 @@ export function ActivityView({ entries, now }: { entries: ActivityEntry[]; now: 
         at: e.ts || now,
         actor: e.actor ?? undefined,
         title: e.summary,
-        meta: [e.kind, e.where, e.via ? `via ${e.via}` : null].filter(Boolean).join(' · ') || undefined,
-        tone: entryTone(e.kind),
+        meta: [e.unverified ? 'Unverified' : null, e.kind, e.where, e.via ? `via ${e.via}` : null].filter(Boolean).join(' · ') || undefined,
+        tone: e.unverified ? 'neutral' : entryTone(e.kind),
         detail: (
           <div className="space-y-2">
             <div className="flex flex-wrap items-center gap-2">
@@ -146,6 +146,7 @@ export function ActivityView({ entries, now }: { entries: ActivityEntry[]; now: 
               trail={e.trail}
               origin={e.origin}
               via={e.via}
+              unverified={e.unverified}
             />
           ))}
         </ul>

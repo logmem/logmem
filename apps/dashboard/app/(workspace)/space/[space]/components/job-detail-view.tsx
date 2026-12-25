@@ -152,7 +152,7 @@ export function JobDetailView({ space, job, comments, commentsFailed, older, per
         ) : (
           <ul className={`${CARD} divide-y divide-[var(--border)] overflow-hidden`}>
             {log.log.map((e, i) => (
-              <EntryRow key={`${e.trail}:${e.ts}:${i}`} timeLabel={relativeTime(e.ts, now)} timeTitle={fullTime.format(e.ts)} kind={e.kind} actor={e.by} summary={e.summary} trail={e.trail} origin={e.origin} />
+              <EntryRow key={`${e.trail}:${e.ts}:${i}`} timeLabel={relativeTime(e.ts, now)} timeTitle={fullTime.format(e.ts)} kind={e.kind} actor={e.by} summary={e.summary} trail={e.trail} origin={e.origin} unverified={e.unverified} />
             ))}
           </ul>
         )}
