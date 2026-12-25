@@ -6,7 +6,6 @@
   if (!form) return;
 
   var email = document.getElementById('early-access-email');
-  var agents = document.getElementById('early-access-agents');
   var status = document.getElementById('early-access-status');
   var success = document.getElementById('early-access-success');
   var submit = document.getElementById('early-access-submit');
@@ -44,8 +43,6 @@
     var address = email.value.trim();
     var audienceInput = form.querySelector('input[name="audience"]:checked');
     var audience = audienceInput && audienceInput.value;
-    var countText = agents.value.trim();
-    var count = countText ? Number(countText) : null;
     var emailOk = /^[^\s@]+@[^\s@]+\.[a-z]{2,}$/i.test(address) && address.length <= 254;
 
     if (!emailOk) {
@@ -56,20 +53,11 @@
       return;
     }
     email.removeAttribute('aria-invalid');
-    if (!audiences.includes(audience)) {
-      showMessage('Choose the option that best describes you.');
-      form.querySelector('input[name="audience"]')?.focus();
-      return;
-    }
-    if (countText && (!Number.isInteger(count) || count < 1 || count > 10000)) {
-      showMessage('Enter a whole number from 1 to 10,000, or leave this blank.');
-      agents.focus();
-      return;
-    }
+    if (!audiences.includes(audience)) audience = null; // optional
 
     submit.disabled = true;
     submit.setAttribute('aria-busy', 'true');
-    track('early_access_submit', { audience: audience, agents_count_set: count !== null });
+    track('early_access_submit', { audience: audience || 'not_given' });
     fetch('/api/onboarding/waitlist', {
       method: 'POST',
       cache: 'no-store',
@@ -77,7 +65,6 @@
       body: JSON.stringify({
         email: address,
         audience: audience,
-        agents: count,
         plan: 'free',
         website: (document.getElementById('early-access-website') || {}).value || '',
         attribution: window.lmAttribution ? window.lmAttribution() : { landing_path: location.pathname },
@@ -91,7 +78,7 @@
         form.hidden = true;
         success.hidden = false;
         success.focus();
-        track('early_access_success', { audience: audience, agents_count_set: count !== null });
+        track('early_access_success', { audience: audience || 'not_given' });
       } else if (result.status === 400) {
         showMessage('Check your email address and try again.');
       } else if (result.status === 429) {

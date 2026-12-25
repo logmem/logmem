@@ -1,6 +1,6 @@
 // site-nav.js: builds the one site menu into header.nav[data-site-nav]. The static links in the page stay as the no-script fallback.
 // Desktop: links with a small button that opens each sub menu. Phone: a menu button that opens a panel with the same sub menus.
-import { MENU, CTA, SECONDARY_CTA, WIDE_AFTER } from './site-nav-model.js';
+import { MENU, HOME_MENU, CTA, SECONDARY_CTA, WIDE_AFTER } from './site-nav-model.js';
 import { THEMES, readTheme, writeTheme } from './app/theme.js';
 
 const el = (tag, attrs = {}, kids = []) => {
@@ -28,7 +28,7 @@ function build(header) {
   const here = href => href.split('#')[0].replace(/\/$/, '') === path && !href.includes('#');
   const list = el('ul', { class: 'nav-list' });
   const subButtons = [];
-  for (const item of MENU) {
+  for (const item of header.dataset.menu === 'home' ? HOME_MENU : MENU) {
     const li = el('li', { class: 'nav-item' });
     li.append(el('a', { href: item.href, 'aria-current': item.id === current ? 'page' : false }, [item.label]));
     if (item.sub) {
@@ -51,7 +51,8 @@ function build(header) {
     return el('a', { class: classes.join(' '), href: ownCta.getAttribute('href') || fallback.href }, [ownCta.textContent.replace('↗', '').trim() || fallback.label]);
   });
   const extra = el('div', { id: 'nav-extra', class: 'nav-extra' });
-  extra.append(themePicker());
+  // Pages with the landscape look are light only.
+  if (document.documentElement.dataset.look !== 'landscape') extra.append(themePicker());
   const nav = el('nav', { id: 'site-menu', 'aria-label': 'Main' }, [list, ...menuCtas, extra]);
   header.querySelector('nav')?.replaceWith(nav);
   ownCtas.forEach(button => button.classList.add('nav-cta'));

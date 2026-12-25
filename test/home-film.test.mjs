@@ -5,11 +5,14 @@ import { existsSync, readFileSync, statSync } from "node:fs";
 const url = (p) => new URL("../" + p, import.meta.url);
 const read = (p) => readFileSync(url(p), "utf8");
 const html = read("public/index.html");
-const film = html.match(/<section class="section film"[\s\S]*?<\/section>/)?.[0] || "";
+const film = html.match(/<section class="ls-film"[\s\S]*?<\/section>/)?.[0] || "";
 
-test("home film: loads on demand, never plays by itself, and has captions", () => {
+test("home film: has controls without scripts, only ever starts muted, and has captions", () => {
   assert.match(film, /<video[^>]*\bcontrols\b/);
-  assert.match(film, /preload="none"/);
+  assert.match(film, /preload="metadata"/);
+  const js = read("public/landscape.js");
+  assert.match(js, /if \(!still\) \{ vid\.controls = false; vid\.muted = true; \}/, "reduced motion keeps the controls and never starts the film");
+  assert.match(js, /saveData/);
   assert.doesNotMatch(film, /autoplay/);
   assert.match(film, /<track kind="captions"/);
 });
@@ -28,4 +31,5 @@ test("home film: play, halfway and complete are tracked", () => {
   assert.match(html, /src="\/home-film\.js"/);
   const js = read("public/home-film.js");
   for (const step of ["play", "halfway", "complete"]) assert.match(js, new RegExp(`track\\('${step}'\\)`));
+  assert.match(js, /if \(video\.muted \|\| sent\[step\]\) return;/, "the silent scroll preview is not a view");
 });

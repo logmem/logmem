@@ -89,6 +89,18 @@ test("applySignupGate: rewrites only on a positive answer", async () => {
   assert.equal(unknown.childNodes[0].childNodes[0].nodeValue, "Managed access is invite only.");
 });
 
+test("applySignupGate: works the way the pages call it, with a document and the browser's own fetch", async () => {
+  const page = el("HTML", el("P", text("Managed access is invite only.")));
+  const realFetch = globalThis.fetch;
+  globalThis.fetch = async () => ({ ok: true, json: async () => ({ open: true }) });
+  try {
+    assert.equal(await applySignupGate({ root: { nodeType: 9, childNodes: [page] } }), true);
+  } finally {
+    globalThis.fetch = realFetch;
+  }
+  assert.equal(page.childNodes[0].childNodes[0].nodeValue, "Managed access is open in the live beta.");
+});
+
 test("the public pages load the gate and the server gates the sign-in line", () => {
   assert.match(read("public/setup-public.js"), /applySignupGate\(/, "agent pages run the gate");
   assert.match(read("public/signup-gate-page.js"), /applySignupGate\(/, "marketing pages run the gate");

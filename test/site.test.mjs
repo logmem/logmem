@@ -169,10 +169,11 @@ test("homepage: shared-space examples, honest access, safe prompts and self-cont
   assert.match(html, /<title>LogMem:/);
   assert.match(html, /One shared memory for your agent fleet\./);
   assert.doesNotMatch(html + js, /Field Notes|fieldnotes|quill|atlas|tally|issue 14/i);
-  assert.match(html, /Live beta is open/);
-  assert.doesNotMatch(html, /Hosted access is waitlist only/);
+  assert.match(html, /Hosted LogMem is in live beta and invite only for now\./);
+  assert.match(html, /data-signup-state="open" hidden><a class="lm-btn lm-btn--primary" href="\/app">Create your space<\/a>/);
+  assert.match(html, /src="\/signup-gate-page\.js"/, "the page follows the real signup switch");
   for (const key of ["agent_fleet", "business_ai", "agency_clients"]) assert.ok(html.includes(`value="${key}"`));
-  assert.match(html, /Agent count <span class="subtle">\(optional\)<\/span>/);
+  assert.match(html, /What is it for\? <span class="subtle">\(optional\)<\/span>/);
   assert.match(html, /Self-host in 5 minutes/);
   assert.match(html, /Read the docs/);
   assert.match(html, /I have an invite/);
