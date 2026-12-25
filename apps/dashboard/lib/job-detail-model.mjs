@@ -32,6 +32,8 @@ const entryRow = (e) => ({
   summary: String(e.summary || ''),
   trail: text(e.trail),
   origin: text(e.origin),
+  // The same mark as in normalizeEntries.
+  unverified: e.unverified === true,
 });
 
 /** The job page. Null when the space has no such job. */

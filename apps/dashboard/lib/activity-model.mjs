@@ -50,6 +50,8 @@ export function normalizeEntries(rawEntries = []) {
         trail: e.trail ? String(e.trail) : null,
         origin: e.origin ? String(e.origin) : null,
         via: e.via ? String(e.via) : null,
+        // The server could not match this decision to its question and a valid signature.
+        unverified: e.unverified === true,
       };
     })
     .sort((a, b) => b.ts - a.ts);

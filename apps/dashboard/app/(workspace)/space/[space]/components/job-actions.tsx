@@ -4,10 +4,10 @@
 import { ActionDialog } from '../../../../../components/ui';
 import { blockedJobAction } from '../../../../../lib/actions-model.mjs';
 import type { WorkJob } from '../../../../../lib/server/work';
+import { ACTION_BUTTON } from './action-button';
 import type { RunSpaceAction } from './use-space-action';
 
-export const ACTION_BUTTON =
-  'inline-flex min-h-[34px] items-center gap-1.5 rounded-[var(--radius-md)] border border-[var(--border)] bg-[var(--surface)] px-3 text-xs font-semibold text-[var(--text)] hover:border-[var(--border-strong)] disabled:opacity-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus)]';
+export { ACTION_BUTTON };
 
 export type ActionJob = Pick<WorkJob, 'id' | 'title' | 'stage' | 'owner' | 'ownerIsPerson' | 'blockedNote' | 'blockedType' | 'blockedRef'>;
 export type BlockedDialog = { job: ActionJob; action: NonNullable<ReturnType<typeof blockedJobAction>> };

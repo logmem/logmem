@@ -102,7 +102,7 @@ function ActivityRow({
   const rowHeader = (
     <>
       <span className="min-w-0 flex-1 text-left">
-        <span className="block text-sm leading-snug text-[var(--text-muted)]">
+        <span className="block text-sm leading-snug text-[var(--text-muted)] break-words">
           {row.actor ? (
             <span className="font-semibold text-[var(--text)]">{row.actor} </span>
           ) : null}
