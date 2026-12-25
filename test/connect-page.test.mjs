@@ -103,9 +103,9 @@ test('/connect live beta wording reflects open self-serve hosted plans and self-
 
 test('the homepage says the same thing about live beta and the order', async () => {
   const html = await read('public/index.html');
-  assert.match(html, /Live beta is open\. Request hosted early access or self-host with your own Redis\./);
-  assert.match(html, /Get early access/);
-  assert.match(html, /Self-host free/);
+  assert.match(html, /Hosted LogMem is in live beta and invite only for now\./);
+  assert.match(html, /Request an invite/);
+  assert.match(html, /<a href="\/start">Self-host free<\/a>/);
   assert.doesNotMatch(html, /November 16|Nov\.? 16/);
   assert.match(html, /paste the prompt into your AI\. It gets the skills and connects/);
 });

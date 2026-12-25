@@ -189,7 +189,7 @@
     if (rockfg) rockfg.style.transform = rz;
   }
 
-  if (navigator.webdriver) {
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) {
     root.classList.add('still');
     render(9, 0);
     return;
