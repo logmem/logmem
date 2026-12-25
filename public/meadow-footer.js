@@ -214,6 +214,7 @@
     syncThemeVars(root);
 
     var year = new Date().getFullYear();
+    var landscape = document.documentElement.dataset.look === 'landscape'; // One action on pages with the new look.
     root.innerHTML =
       '<div class="mrf-scene" id="mrf-scene"><canvas id="mrf-canvas" aria-hidden="true"></canvas></div>' +
       '<div class="mrf-hero" id="mrf-hero">' +
@@ -223,8 +224,8 @@
       "  </h2>" +
       '  <p class="mrf-sub mrf-r" style="--d:950">Shared memory and clean handoffs across Claude Code, Cursor, Codex, Gemini, and ChatGPT.</p>' +
       '  <div class="mrf-cta-wrap mrf-r" style="--d:1100">' +
-      '    <a class="mrf-cta" href="/#early-access"><span>Get early access</span><span class="mrf-cta-arrow"><svg viewBox="0 0 16 16" width="12" height="12" aria-hidden="true"><path d="M4.5 11.5l7-7M5.5 4.5h6v6" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></span></a>' +
-      '    <a class="mrf-cta mrf-cta-secondary" href="/start"><span>Self-host free</span><span class="mrf-cta-arrow"><svg viewBox="0 0 16 16" width="12" height="12" aria-hidden="true"><path d="M4.5 11.5h7M8 4.5v7" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></span></a>' +
+      '    <a class="mrf-cta js-early-access" href="/#early-access"><span>' + (landscape ? 'Start free' : 'Get early access') + '</span><span class="mrf-cta-arrow"><svg viewBox="0 0 16 16" width="12" height="12" aria-hidden="true"><path d="M4.5 11.5l7-7M5.5 4.5h6v6" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></span></a>' +
+      (landscape ? '' : '    <a class="mrf-cta mrf-cta-secondary" href="/start"><span>Self-host free</span><span class="mrf-cta-arrow"><svg viewBox="0 0 16 16" width="12" height="12" aria-hidden="true"><path d="M4.5 11.5h7M8 4.5v7" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></span></a>') +
       "  </div>" +
       "</div>" +
       '<div class="mrf-body">' +

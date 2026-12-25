@@ -15,4 +15,5 @@ export function writeTheme(value, storage, root = globalThis.document?.documentE
   try { (storage || globalThis.localStorage)?.setItem('lm-app-theme', theme); } catch { /* Appearance still changes when storage is blocked. */ }
   return theme;
 }
-if (globalThis.document) applyTheme(readTheme());
+// Pages with the landscape look are light only, so a saved theme must not change them.
+if (globalThis.document && document.documentElement.dataset.look !== 'landscape') applyTheme(readTheme());

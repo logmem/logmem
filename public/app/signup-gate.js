@@ -30,7 +30,7 @@ export function swapInviteCopy(root, open) {
       }
       return;
     }
-    if (node.nodeType !== 1) return;
+    if (node.nodeType !== 1 && node.nodeType !== 9) return; // an element, or the whole document
     const tag = String(node.tagName || "").toUpperCase();
     if (tag === "SCRIPT" || tag === "STYLE") return;
     for (const child of Array.from(node.childNodes || [])) walk(child);
@@ -70,7 +70,7 @@ export function applyStateBlocks(root, open) {
 }
 
 /** Apply the gate to a document. Returns true when the copy was rewritten. */
-export async function applySignupGate({ root, fetchFn } = {}) {
+export async function applySignupGate({ root, fetchFn = globalThis.fetch?.bind(globalThis) } = {}) {
   const open = await fetchSignupOpen(fetchFn);
   if (open === null) return false;
   const phrases = open ? swapInviteCopy(root, open) : 0;

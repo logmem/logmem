@@ -15,6 +15,14 @@ export const MENU = [
   { id: 'pricing', label: 'Pricing', href: '/pricing' },
   { id: 'signin', label: 'Sign in', href: '/app' },
 ];
+// The homepage menu follows the page. Agent setup, pricing and self-hosting are in the footer.
+export const HOME_MENU = [
+  { id: 'examples', label: 'Use cases', href: '/#examples' },
+  { id: 'how', label: 'How it works', href: '/#network' },
+  { id: 'setup', label: 'Set up', href: '/#connect' },
+  { id: 'control', label: 'Your control', href: '/#privacy' },
+  { id: 'signin', label: 'Sign in', href: '/app' },
+];
 export const CTA = { label: 'Get early access', href: '/#early-access' };
 export const SECONDARY_CTA = { label: 'Self-host free', href: '/start' };
 /** A sub list longer than this opens in two columns on a wide screen. */
