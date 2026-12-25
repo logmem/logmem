@@ -2,7 +2,7 @@
 // Access is invite-only, so no sign-up link is shown.
 import { Suspense } from 'react';
 import { SignIn } from '@clerk/nextjs';
-import { safeReturnTo } from '../../../lib/server/auth';
+import { safeRenewTarget } from '../../../lib/server/routes.mjs';
 
 export const dynamic = 'force-dynamic';
 
@@ -11,7 +11,7 @@ export default async function SignInPage({
 }: {
   searchParams: Promise<{ returnTo?: string }>;
 }) {
-  const returnTo = safeReturnTo((await searchParams).returnTo || '/select-space');
+  const returnTo = safeRenewTarget((await searchParams).returnTo || '/select-space');
   return (
     <main className="min-h-screen flex flex-col items-center justify-center gap-6 bg-[var(--color-bg)] text-[var(--color-fg)] p-4">
       <div className="text-center">

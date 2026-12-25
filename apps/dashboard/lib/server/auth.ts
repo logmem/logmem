@@ -11,6 +11,7 @@ import { headers } from 'next/headers';
 import { redirect } from 'next/navigation';
 import { customerSession } from '../../../../src/http/clerk.mjs';
 import { listViewerWorkspaces as readViewerWorkspaces, resolveDashboardViewer } from './viewer';
+import { retryOnce } from '../live-model.mjs';
 import {
   ACCESS_DENIED_PATH,
   hasSessionCookie,
@@ -56,10 +57,11 @@ const verifySession = cache(async () => {
   const req = await nodeRequest();
   const origin = `${req.headers['x-forwarded-proto']}://${req.headers.host}`;
   try {
-    const session = (await customerSession(req, {
+    // One more try: a short failure must not replace an open screen with the error page.
+    const session = (await retryOnce(() => customerSession(req, {
       env: process.env,
       url: new URL('/api/session', origin).toString(),
-    })) as Session;
+    }))) as Session;
     return { req, session };
   } catch {
     // Service failure is not a sign-out. Surface it to the error boundary.

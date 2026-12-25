@@ -4,23 +4,26 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
-import { createLiveLoop, nextDelay, POLL_MS, MAX_BACKOFF_MS, withTimeout } from "../apps/dashboard/lib/live-model.mjs";
+import { createLiveLoop, nextDelay, POLL_MS, MAX_BACKOFF_MS, retryOnce, withTimeout } from "../apps/dashboard/lib/live-model.mjs";
 import { hasSessionCookie, renewHref, safeRenewTarget } from "../apps/dashboard/lib/server/routes.mjs";
 
 const ROOT = join(import.meta.dirname, "..");
 const SPACE_DIR = join(ROOT, "apps/dashboard/app/(workspace)/space/[space]");
 
-function harness(answers, { rev = 5, hidden = false, renew = async () => true } = {}) {
+function harness(answers, { rev = 5, build, hidden = false, renew = async () => true } = {}) {
   const log = { refreshes: 0, statuses: [], renewals: 0, reads: 0 };
   const timers = [];
-  const state = { hidden };
+  const state = { hidden, refreshing: false, still: false };
   const loop = createLiveLoop({
     rev,
+    build,
     read: async () => { log.reads++; const a = answers.shift(); if (a instanceof Error) throw a; return a; },
     renew: async () => { log.renewals++; return renew(); },
     refresh: () => { log.refreshes++; },
     onStatus: (s) => log.statuses.push(s),
     isHidden: () => state.hidden,
+    isRefreshing: () => state.refreshing,
+    isStill: () => state.still,
     setTimer: (fn, ms) => { timers.push({ fn, ms }); return timers.length; },
     clearTimer: () => { timers.length = 0; },
   });
@@ -83,6 +86,47 @@ test("a hidden tab stops reading and checks at once when it returns", async () =
   state.hidden = false;
   await loop.wake();
   assert.deepEqual([log.reads, log.refreshes], [1, 1]);
+});
+
+test("a new deployment stops the loop and does not refresh, so typed text stays", async () => {
+  const { loop, log, tick, timers } = harness([{ rev: 6, build: "b" }], { build: "a" });
+  loop.start(); await tick();
+  assert.deepEqual([log.refreshes, log.statuses, timers.length], [0, ["outdated"], 0]);
+});
+
+test("a refresh that still loads holds the next check, and nothing is missed", async () => {
+  const { loop, log, tick, state } = harness([{ rev: 6 }, { rev: 8 }]);
+  loop.start(); await tick();
+  state.refreshing = true;
+  await tick(); await tick();
+  assert.deepEqual([log.reads, log.refreshes], [1, 1]);
+  state.refreshing = false;
+  await tick();
+  assert.deepEqual([log.reads, log.refreshes], [2, 2]);
+});
+
+test("a page with no live data does not refresh, and the next live page does", async () => {
+  const { loop, log, tick, state } = harness([{ rev: 6 }, { rev: 6 }]);
+  state.still = true;
+  loop.start(); await tick();
+  assert.equal(log.refreshes, 0);
+  state.still = false;
+  await tick();
+  assert.equal(log.refreshes, 1);
+});
+
+test("a short sign-in check failure gets one more try, and a lasting one still throws", async () => {
+  let calls = 0;
+  assert.equal(await retryOnce(async () => { if (++calls === 1) throw new Error("short"); return "ok"; }, 1), "ok");
+  calls = 0;
+  await assert.rejects(retryOnce(async () => { calls++; throw new Error("down"); }, 1), /down/);
+  assert.equal(calls, 2);
+});
+
+test("sign-in after a failed renewal keeps the settings and agent pages", () => {
+  const src = readFileSync(join(ROOT, "apps/dashboard/app/sign-in/[[...sign-in]]/page.tsx"), "utf8");
+  assert.match(src, /safeRenewTarget\(/);
+  assert.doesNotMatch(src, /safeReturnTo/);
 });
 
 test("stop ends the loop, even with a read in flight", async () => {

@@ -1,5 +1,6 @@
 'use client';
 
+import { useEffect, useRef } from 'react';
 import Link from 'next/link';
 
 // Error boundary for the whole dashboard. lib/server/auth.ts throws on a Clerk,
@@ -8,6 +9,12 @@ import Link from 'next/link';
 // It shows no error detail: the message can name internal configuration.
 
 export default function DashboardError({ error, retry }: { error: Error & { digest?: string }; retry: () => void }) {
+  // One retry by itself. A short failure during a live refresh then recovers with no click.
+  const again = useRef(retry);
+  useEffect(() => {
+    const timer = setTimeout(() => again.current(), 5000);
+    return () => clearTimeout(timer);
+  }, []);
   return (
     <main className="min-h-screen flex items-center justify-center bg-[var(--color-bg)] text-[var(--color-fg)] p-4">
       <div role="alert" className="w-full max-w-lg p-8 border border-[var(--color-border)] rounded-lg bg-[var(--color-surface)] shadow-sm">

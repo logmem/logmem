@@ -18,17 +18,31 @@ export function withTimeout(promise, ms = RENEW_MS) {
   return Promise.race([promise, limit]).finally(() => clearTimeout(timer));
 }
 
+/** Runs `fn` again after a short wait when it throws. The second failure is the answer. */
+export async function retryOnce(fn, ms = 250) {
+  try {
+    return await fn();
+  } catch {
+    await new Promise((done) => setTimeout(done, ms));
+    return fn();
+  }
+}
+
 /**
  * @param {object} o
  * @param {number} o.rev        version the server rendered this screen with
- * @param {() => Promise<{rev?: number, signedOut?: boolean}>} o.read
+ * @param {string} [o.build]    build of the code in this tab
+ * @param {() => Promise<{rev?: number, build?: string, signedOut?: boolean}>} o.read
  * @param {() => Promise<boolean>} o.renew  asks for a fresh sign-in token
  * @param {() => void} o.refresh            re-renders the screen in place
- * @param {(s: 'live'|'reconnecting') => void} [o.onStatus]
+ * @param {(s: 'live'|'reconnecting'|'outdated') => void} [o.onStatus]
  * @param {() => boolean} [o.isHidden]
+ * @param {() => boolean} [o.isRefreshing]  true while the last refresh still loads
+ * @param {() => boolean} [o.isStill]       true on a page that shows no live data
  */
 export function createLiveLoop({
-  rev, read, renew, refresh, onStatus = () => {}, isHidden = () => false,
+  rev, build, read, renew, refresh, onStatus = () => {}, isHidden = () => false,
+  isRefreshing = () => false, isStill = () => false,
   setTimer = setTimeout, clearTimer = clearTimeout,
 }) {
   let known = rev;
@@ -46,6 +60,8 @@ export function createLiveLoop({
     if (!running || busy) return;
     // A hidden tab sets no timer. wake() checks at once when the person comes back.
     if (isHidden()) return;
+    // One refresh at a time. A slow page must not start a second one.
+    if (isRefreshing()) return schedule();
     busy = true;
     try {
       let answer = await read();
@@ -58,8 +74,16 @@ export function createLiveLoop({
         return;
       }
       fails = 0;
+      if (build && answer.build && answer.build !== build) {
+        // A new version is live. Next.js would reload the document on the next refresh and lose typed
+        // text, so stop here and let the person choose when to reload.
+        running = false;
+        onStatus('outdated');
+        return;
+      }
       onStatus('live');
-      if (answer.rev !== known) {
+      // A still page keeps the old number, so the next live page refreshes once.
+      if (answer.rev !== known && !isStill()) {
         known = answer.rev;
         refresh();
       }
