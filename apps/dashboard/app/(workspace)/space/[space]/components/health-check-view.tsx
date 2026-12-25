@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { useState } from 'react';
-import { Check, Minus, Pause, X } from 'lucide-react';
+import { Check, Minus, Pause, TriangleAlert, X } from 'lucide-react';
 import { RetryButton, StatePanel } from '../../../../../components/ui';
 import { CHECK_JOB, filterDays } from '../../../../../lib/health-model.mjs';
 import type { HealthData, HealthDay } from '../../../../../lib/server/health';
@@ -32,6 +32,12 @@ export function DailyCheck({ space, check }: { space: string; check: HealthData[
     <section aria-labelledby="health-check" className="space-y-3">
       {title}
       <div className="space-y-4 rounded-[var(--radius-md)] border border-[var(--border)] bg-[var(--surface)] p-4">
+        {check.missed > 0 && (
+          <p className="flex items-start gap-2 rounded-[var(--radius-md)] bg-[var(--danger-subtle)] p-3 text-sm font-semibold text-[var(--danger)]">
+            <TriangleAlert aria-hidden="true" className="mt-0.5 size-4 shrink-0" />
+            The daily check did not run for {check.missed} {check.missed === 1 ? 'day' : 'days'}. It last ran on {days[0].date}, so the numbers below are old.
+          </p>
+        )}
         <div className="space-y-1">
           <p className="text-lg font-semibold text-[var(--text)]">{check.pass ? '7-day gate passed' : `7-day gate: ${check.passing} of 7 days pass`}</p>
           <p className="text-sm text-[var(--text-muted)]">

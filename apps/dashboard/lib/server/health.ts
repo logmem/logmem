@@ -45,6 +45,8 @@ export interface HealthData {
     days: HealthDay[];
     pass: boolean;
     passing: number;
+    /** Full days since the newest check. More than 0 means that the check stopped. */
+    missed: number;
     earliest: { streak: number; date: string } | null;
     deliverable: { job: string | null; stage: string };
   } | null;

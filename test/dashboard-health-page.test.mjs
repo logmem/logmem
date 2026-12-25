@@ -33,7 +33,7 @@ test("a day shows its result, and a copy check that was off is unknown, not zero
 });
 
 test("the earliest pass follows the gate: a gap or a fail restarts the run, a pause does not", () => {
-  const run = (...days) => earliestPass(days, { pass: false });
+  const run = (...days) => earliestPass(days, { pass: false }, Date.parse(`${days.at(-1)?.date ?? "2026-12-01"}T18:00:00Z`));
   assert.deepEqual(run(day(1), day(2), day(3)), { streak: 3, date: "2026-12-07" });
   assert.deepEqual(run(day(1), day(3)), { streak: 1, date: "2026-12-09" });
   assert.deepEqual(run(day(1), day(2, { pass: false })), { streak: 0, date: "2026-12-09" });
@@ -42,6 +42,14 @@ test("the earliest pass follows the gate: a gap or a fail restarts the run, a pa
   assert.equal(run(), null);
   assert.equal(run(...[1, 2, 3, 4, 5, 6, 7].map((d) => day(d))), null);
   assert.equal(earliestPass([day(1)], { pass: true }), null);
+});
+
+test("a check that stopped is named, and no pass date is promised", () => {
+  const at = (now) => buildHealth({ days: [day(9), day(10)] }, "ops", Date.parse(now)).check;
+  assert.deepEqual([at("2026-12-11T23:00:00Z").missed, at("2026-12-11T23:00:00Z").earliest.date], [0, "2026-12-15"]);
+  assert.deepEqual([at("2026-12-12T01:00:00Z").missed, at("2026-12-12T01:00:00Z").earliest], [1, null]);
+  assert.equal(at("2026-12-25T12:00:00Z").missed, 14);
+  assert.equal(buildHealth({ days: [] }, "ops", NOW).check.missed, 0);
 });
 
 test("the real audit view fills the page, and a source that failed is not shown as empty", async () => {

@@ -86,17 +86,22 @@ export function filterDays(days, filter) {
   return filter === 'all' ? days : days.filter((d) => d.signals.some((s) => s.key === filter && s.active));
 }
 
+/** Full UTC days with no saved check. Today does not count, because its check may still come. */
+export function missedDays(lastDate, now = Date.now()) {
+  return Math.max(0, Math.floor(now / DAY) - Math.floor(Date.parse(lastDate) / DAY) - 1);
+}
+
 /**
  * The first date the 7-day gate can pass, if every day from now on passes. A paused day does not
  * count and does not break the run, which is the rule of gate() in scripts/dogfood-check.mjs.
- * Null when the gate passes, when the seven days are there already, or when nothing was checked.
+ * Null when the gate passes, when the seven days are there already, or when the check does not run.
  */
-export function earliestPass(days, gate) {
+export function earliestPass(days, gate, now = Date.now()) {
   const rows = list(days).filter((d) => d && ISO_DAY.test(String(d.date))).sort((a, b) => a.date.localeCompare(b.date));
   if (gate?.pass || !rows.length) return null;
   const last = rows.at(-1);
-  // No date can be promised while the check is paused.
-  if (last.paused) return null;
+  // No date can be promised while the check is paused or stopped.
+  if (last.paused || missedDays(last.date, now)) return null;
   let streak = 0;
   let after = null;
   for (const d of rows.toReversed()) {
@@ -132,7 +137,8 @@ export function buildHealth(view, space, now = Date.now()) {
       days,
       pass: gate.pass === true,
       passing: count(gate.days_passing) ?? 0,
-      earliest: earliestPass(raw, gate),
+      earliest: earliestPass(raw, gate, now),
+      missed: days.length ? missedDays(days[0].date, now) : 0,
       deliverable: { job: text(view?.deliverable?.job), stage: text(view?.deliverable?.stage) ?? 'missing' },
     };
   }
