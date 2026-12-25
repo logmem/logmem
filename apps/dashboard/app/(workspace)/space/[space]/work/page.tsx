@@ -1,6 +1,7 @@
 import { requireSpace } from '../../../../../lib/server/auth';
 import { getWorkData } from '../../../../../lib/server/work';
 import { PageHeader, StatePanel, RetryButton } from '../../../../../components/ui';
+import { WorkTabs } from '../components/work-tabs';
 import { WorkView } from '../components/work-view';
 
 export const dynamic = 'force-dynamic';
@@ -17,6 +18,7 @@ export default async function WorkPage({ params }: { params: Promise<{ space: st
         title="Work"
         subtitle={`Jobs in space:${space} · one owner, one stage, and its own log.`}
       />
+      <WorkTabs space={space} current="work" />
       {unavailable ? (
         <StatePanel
           variant="error"

@@ -45,8 +45,8 @@ const refused = (code) => (e) => { assert.equal(actionRefusal(e)?.body.code ?? a
 
 test("each action needs its own permission, and an unknown one is refused", () => {
   assert.deepEqual(actionRule("decide"), { permission: "approve", intent: "decide" });
-  for (const op of ["confirm_done", "keep_open", "nudge", "unblock", "comment", "task_step", "task_done", "task_cant_do", "create_job"]) assert.deepEqual(actionRule(op), { permission: "write", intent: "work" });
-  for (const op of ["lane", "constructor", "", undefined, {}]) assert.throws(() => actionRule(op), refused("invalid_action"));
+  for (const op of ["confirm_done", "keep_open", "nudge", "unblock", "plan_priority", "comment", "task_step", "task_done", "task_cant_do", "create_job"]) assert.deepEqual(actionRule(op), { permission: "write", intent: "work" });
+  for (const op of ["lanes", "constructor", "", undefined, {}]) assert.throws(() => actionRule(op), refused("invalid_action"));
 });
 
 test("a viewer cannot take any action, and a contributor without approval cannot decide", async () => {
