@@ -5,6 +5,7 @@
 // restyled strictly to LogMem semantic var(--*) tokens (zero raw hex).
 import * as React from 'react';
 import Link from 'next/link';
+import { ActionDialog } from './action-dialog';
 import {
   AlertTriangle,
   Check,
@@ -15,6 +16,8 @@ import {
 
 export interface DecisionTrayItem {
   trail: string;
+  /** Version of the action on screen. An answer is only valid for this version. */
+  digest?: string;
   summary: string;
   byLabel: string;
   ageLabel: string;
@@ -24,7 +27,13 @@ export interface DecisionTrayItem {
   blockedAgent?: string;
   irreversible: boolean;
   deferred?: boolean;
+  /** Why this person cannot answer. Shown in place of the buttons. */
+  locked?: string | null;
+  /** Why Approve is off. The other answers still work. */
+  approveProblem?: string | null;
 }
+
+export type DecisionVerdict = 'approve' | 'reject' | 'defer';
 
 export interface DecisionApprovalTrayProps {
   items: DecisionTrayItem[];
@@ -34,7 +43,13 @@ export interface DecisionApprovalTrayProps {
   boardHref: string;
   commentHref: string;
   onCopyAction?: (action: string) => void;
-  onAction?: (item: DecisionTrayItem, verdict: 'approve' | 'reject' | 'defer', note: string) => void;
+  /** Saves the answer. Resolves with an error to show, or null when it is saved. */
+  onAction: (
+    item: DecisionTrayItem,
+    verdict: DecisionVerdict,
+    note: string,
+    confirmed: boolean,
+  ) => Promise<string | null>;
 }
 
 const FOCUS =
@@ -57,6 +72,9 @@ export function DecisionApprovalTray({
   const [resolved, setResolved] = React.useState<Record<string, { label: string; tone: 'decision' | 'danger' | 'neutral' }>>({});
   const [feedback, setFeedback] = React.useState<Record<string, string>>({});
 
+  const [saving, setSaving] = React.useState<Set<string>>(new Set());
+  const [confirming, setConfirming] = React.useState<DecisionTrayItem | null>(null);
+
   const hasIrreversible = items.some((i) => i.irreversible);
 
   const toggleAction = (trail: string) =>
@@ -66,25 +84,46 @@ export function DecisionApprovalTray({
       return next;
     });
 
-  const handleVerdict = (item: DecisionTrayItem, verdict: 'approve' | 'reject' | 'defer') => {
-    const note = (notes[item.trail] || '').trim();
-    if (verdict === 'reject' && !note) {
+  const send = async (item: DecisionTrayItem, verdict: DecisionVerdict, confirmed = false) => {
+    const { trail } = item;
+    if (saving.has(trail)) return null;
+    setSaving((prev) => new Set(prev).add(trail));
+    setFeedback((prev) => ({ ...prev, [trail]: '' }));
+    const problem = await onAction(item, verdict, (notes[trail] || '').trim(), confirmed);
+    setSaving((prev) => {
+      const next = new Set(prev);
+      next.delete(trail);
+      return next;
+    });
+    // The note stays in its box after a failure.
+    if (problem) return problem;
+    setNoteMode((prev) => ({ ...prev, [trail]: '' }));
+    setNotes((prev) => ({ ...prev, [trail]: '' }));
+    // A postponed decision stays open, so it keeps its buttons.
+    if (verdict !== 'defer') {
+      setResolved((prev) => ({
+        ...prev,
+        [trail]:
+          verdict === 'approve'
+            ? { label: 'Approval saved', tone: 'decision' }
+            : { label: 'Change request saved', tone: 'danger' },
+      }));
+    }
+    return null;
+  };
+
+  const handleVerdict = async (item: DecisionTrayItem, verdict: DecisionVerdict) => {
+    if (verdict === 'reject' && !(notes[item.trail] || '').trim()) {
       setNoteMode((prev) => ({ ...prev, [item.trail]: 'changes' }));
       setFeedback((prev) => ({ ...prev, [item.trail]: 'Add a short note explaining what should change.' }));
       return;
     }
-    setFeedback((prev) => ({ ...prev, [item.trail]: '' }));
-    setNoteMode((prev) => ({ ...prev, [item.trail]: '' }));
-    setResolved((prev) => ({
-      ...prev,
-      [item.trail]:
-        verdict === 'approve'
-          ? { label: 'Approved in session', tone: 'decision' }
-          : verdict === 'reject'
-            ? { label: 'Changes requested', tone: 'danger' }
-            : { label: 'Deferred for later', tone: 'neutral' },
-    }));
-    onAction?.(item, verdict, note);
+    if (verdict === 'approve' && item.irreversible) {
+      setConfirming(item);
+      return;
+    }
+    const problem = await send(item, verdict);
+    if (problem) setFeedback((prev) => ({ ...prev, [item.trail]: problem }));
   };
 
   return (
@@ -136,6 +175,7 @@ export function DecisionApprovalTray({
           const firstLine = actionText.split(/\r?\n/)[0] || '';
           const actionLong = actionText.includes('\n') || actionText.length > 88;
           const settled = resolved[item.trail];
+          const busy = saving.has(item.trail);
 
           return (
             <article
@@ -292,20 +332,27 @@ export function DecisionApprovalTray({
                           <Check className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
                           <span>{settled.label}</span>
                         </div>
+                      ) : item.locked ? (
+                        <p className="text-xs text-[var(--text-muted)]">{item.locked}</p>
                       ) : (
                         <>
+                          {item.approveProblem && (
+                            <p className="text-xs text-[var(--text-muted)]">{item.approveProblem}</p>
+                          )}
                           <div className="flex flex-wrap items-center gap-2">
                             <button
                               type="button"
                               data-kb-primary="true"
+                              disabled={busy || Boolean(item.approveProblem)}
                               onClick={() => handleVerdict(item, 'approve')}
-                              className={`inline-flex min-h-[34px] items-center gap-1.5 rounded-[9px] bg-[var(--decision)] px-3.5 text-xs font-semibold text-[var(--text-inverse)] shadow-[var(--shadow-1)] hover:opacity-90 ${FOCUS}`}
+                              className={`inline-flex min-h-[34px] items-center gap-1.5 rounded-[9px] bg-[var(--decision)] px-3.5 text-xs font-semibold text-[var(--text-inverse)] shadow-[var(--shadow-1)] hover:opacity-90 disabled:opacity-50 ${FOCUS}`}
                             >
                               <Check className="h-3.5 w-3.5" aria-hidden="true" />
-                              Approve
+                              {busy ? 'Saving…' : 'Approve'}
                             </button>
                             <button
                               type="button"
+                              disabled={busy}
                               aria-expanded={mode === 'changes'}
                               onClick={() => {
                                 if ((notes[item.trail] || '').trim()) {
@@ -321,6 +368,7 @@ export function DecisionApprovalTray({
                             {!item.deferred && (
                               <button
                                 type="button"
+                                disabled={busy}
                                 onClick={() => handleVerdict(item, 'defer')}
                                 className={`inline-flex min-h-[34px] items-center rounded-[9px] border border-[var(--border)] bg-[var(--surface)] px-3 text-xs font-medium text-[var(--text-muted)] hover:border-[var(--border-strong)] hover:bg-[var(--surface-sunken)] hover:text-[var(--text)] ${FOCUS}`}
                               >
@@ -362,6 +410,7 @@ export function DecisionApprovalTray({
                               <input
                                 type="text"
                                 autoFocus
+                                maxLength={1000}
                                 value={notes[item.trail] || ''}
                                 onChange={(e) =>
                                   setNotes((prev) => ({ ...prev, [item.trail]: e.target.value }))
@@ -385,6 +434,7 @@ export function DecisionApprovalTray({
                               {mode === 'changes' && (
                                 <button
                                   type="button"
+                                  disabled={busy}
                                   onClick={() => handleVerdict(item, 'reject')}
                                   className={`inline-flex min-h-[36px] items-center rounded-[9px] bg-[var(--danger)] px-3 text-xs font-semibold text-[var(--text-inverse)] hover:opacity-90 ${FOCUS}`}
                                 >
@@ -410,6 +460,25 @@ export function DecisionApprovalTray({
           );
         })}
       </div>
+
+      {confirming && (
+        <ActionDialog
+          title="This can’t be undone"
+          detail={
+            <div className="space-y-2 text-sm text-[var(--text-muted)]">
+              <p className="break-words">{confirming.summary}</p>
+              <pre className="max-h-48 overflow-y-auto rounded-[var(--radius-md)] border border-[var(--border)] bg-[var(--surface-sunken)] p-3 font-mono text-xs text-[var(--text)] whitespace-pre-wrap break-words">
+                {confirming.action}
+              </pre>
+            </div>
+          }
+          fieldLabel="Type approve to confirm"
+          confirmWord="approve"
+          submitLabel="Approve"
+          onSubmit={() => send(confirming, 'approve', true)}
+          onClose={() => setConfirming(null)}
+        />
+      )}
     </div>
   );
 }

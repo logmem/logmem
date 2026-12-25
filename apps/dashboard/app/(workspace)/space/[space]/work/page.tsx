@@ -8,7 +8,7 @@ export const maxDuration = 60;
 
 export default async function WorkPage({ params }: { params: Promise<{ space: string }> }) {
   const { space } = await params;
-  await requireSpace(space, 'read');
+  const viewer = await requireSpace(space, 'read');
   const { jobs, unavailable, now } = await getWorkData(space);
 
   return (
@@ -25,7 +25,7 @@ export default async function WorkPage({ params }: { params: Promise<{ space: st
           action={<RetryButton />}
         />
       ) : (
-        <WorkView jobs={jobs} now={now} />
+        <WorkView space={space} jobs={jobs} canWrite={viewer.permissions.canWrite} now={now} />
       )}
     </div>
   );

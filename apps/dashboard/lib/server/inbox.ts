@@ -23,6 +23,8 @@ export interface InboxDecision {
   trail: string;
   summary: string;
   by: string;
+  /** Set when the ask names one person. Only they can answer it. */
+  to?: string;
   ts: number;
   where?: string;
   ask_digest?: string;
@@ -84,6 +86,10 @@ export interface InboxData {
     fleet?: string;
     archive?: string;
   };
+  /** Who is looking and what their role allows. The action route checks both again. */
+  person: string;
+  canWrite: boolean;
+  canApprove: boolean;
   now: number;
 }
 
@@ -167,6 +173,7 @@ export async function getInboxData(space: string): Promise<InboxData> {
       trail: String(a.trail ?? ''),
       summary: String(a.summary ?? 'Untitled decision'),
       by: String(a.by ?? 'unknown'),
+      to: a.to ? String(a.to) : undefined,
       ts: Number(a.ts) || 0,
       where: a.where ? String(a.where) : undefined,
       ask_digest: a.ask_digest ? String(a.ask_digest) : undefined,
@@ -207,6 +214,9 @@ export async function getInboxData(space: string): Promise<InboxData> {
     agents,
     archive,
     sectionErrors,
+    person: viewer.person,
+    canWrite: viewer.permissions.canWrite,
+    canApprove: viewer.permissions.canApprove,
     now,
   };
 }

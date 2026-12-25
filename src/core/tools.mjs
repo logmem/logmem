@@ -2234,6 +2234,7 @@ const VERDICT_LABEL = { approve: "Approved", reject: "Rejected", defer: "Deferre
 export class DecisionError extends Error {
   constructor(code, message) {
     super(message);
+    this.name = "DecisionError"; // the HTTP handlers map refusals by name
     this.code = code; // bad_request | misconfigured | forbidden | confirm_required | not_found | not_pending | ambiguous
   }
 }

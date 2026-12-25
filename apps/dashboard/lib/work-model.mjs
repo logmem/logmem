@@ -15,6 +15,7 @@ export function normalizeJobs(rawJobs = []) {
         title: String(j.title || j.id || 'Untitled job'),
         stage,
         owner: j.owner ? shortName(String(j.owner)) : null,
+        ownerIsPerson: String(j.owner || '').startsWith('human:'),
         plan: j.plan ? String(j.plan) : null,
         track: j.track ? String(j.track) : null,
         due: j.due ? String(j.due) : null,
@@ -22,6 +23,8 @@ export function normalizeJobs(rawJobs = []) {
           j.blocked_on && typeof j.blocked_on === 'object' && j.blocked_on.note
             ? String(j.blocked_on.note)
             : null,
+        blockedType: typeof j.blocked_on?.type === 'string' ? j.blocked_on.type : null,
+        blockedRef: typeof j.blocked_on?.ref === 'string' ? j.blocked_on.ref : null,
         lastSummary: j.last?.summary ? String(j.last.summary) : null,
         updatedAt: Number.isFinite(ts) && ts > 0 ? ts : null,
       };

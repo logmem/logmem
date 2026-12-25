@@ -11,7 +11,8 @@ import {isSuspendedSafe} from './admin-roles.mjs';
 import {revKey} from '../core/store.mjs';
 import {nudge,unblock,lane,confirmDone,keepOpen} from './work.mjs';
 import {writeDecision} from '../core/tools.mjs';
-import {listBlockers,getBlocker,setStep,markDone,cantDo,writeWalkthrough,JOB_ID_RE} from '../core/blockers.mjs';
+import {createJob,DECISION_STATUS} from './space-actions.mjs';
+import {listBlockers,getBlocker,setStep,markDone,cantDo,writeWalkthrough} from '../core/blockers.mjs';
 import {buildScorecard} from '../../api/scorecard.mjs';
 import {randomBytes} from 'node:crypto';
 import {chatReply,ChatInputError} from './chat.mjs';
@@ -86,19 +87,11 @@ export function createCustomerDashboard(deps={}) {return async(req,res)=>{
   }
   const work={nudge,unblock,lane,confirm_done:confirmDone,keep_open:keepOpen};
   if(work[op])return result(await work[op](store,{...b,...opts}));
-  if(op==='create_job') {
-   if(!JOB_ID_RE.test(b.job||'')||typeof b.title!=='string'||!b.title.trim()||b.title.length>120)throw new WorkspaceError('invalid_job');
-   if(await store.getWho('job',b.job))throw new WorkspaceError('job_exists',409);
-   await store.setWho('job',b.job,{title:b.title.trim(),plan:'general',created_by:v.person,created_at:Date.now()});
-   await store.setNow('job',b.job,{stage:'open',owner:v.person});
-   await store.append('job',b.job,{ts:Date.now(),kind:'progress',by:v.person,via:'web',trail:'created-'+b.job,summary:'Task created: '+b.title.trim()});
-   return result({ok:true,job:b.job});
-  }
+  if(op==='create_job')return result(await createJob(store,{job:b.job,title:b.title,by:v.person}));
   throw new WorkspaceError('not_found',404);
  }catch(e){
-  const statuses={confirm_required:428,stale_ask:409,not_pending:409,forbidden:403,not_found:404,bad_request:400};
   if(e instanceof WorkspaceError)return customerError(res,e,'customer-dashboard');
-  if(e.name==='DecisionError')return res.status(statuses[e.code]||400).json({error:e.message,code:e.code});
+  if(e.name==='DecisionError')return res.status(DECISION_STATUS[e.code]||400).json({error:e.message,code:e.code});
   if(e.name==='BlockerError'||e.name==='WorkError')return res.status(e.status||400).json({error:e.message});
   if(e.code==='bad_cursor')return res.status(400).json({error:e.message,code:e.code});
   return customerError(res,e,'customer-dashboard');

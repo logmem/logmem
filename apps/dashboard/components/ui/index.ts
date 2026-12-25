@@ -62,6 +62,8 @@ export { AgentRoster } from './agent-roster';
 export type { AgentRosterProps, AgentRosterStatus, RosterAgent } from './agent-roster';
 export { HeatStrip } from './heat-strip';
 export type { HeatStripProps, HeatStripBucket } from './heat-strip';
+export { ActionDialog } from './action-dialog';
+export type { ActionDialogProps } from './action-dialog';
 export { InboxSectionTabs } from './inbox-section-tabs';
 export type { InboxSectionTabsProps, InboxSectionTabItem } from './inbox-section-tabs';
 export { InboxUndoToast } from './inbox-undo-toast';

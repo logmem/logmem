@@ -1,6 +1,7 @@
 'use client';
 
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   ChevronLeft,
@@ -36,7 +37,10 @@ import type {
   InboxReview,
   InboxTask,
 } from '../../../../../lib/server/inbox';
+import { approveProblem, decisionLock } from '../../../../../lib/actions-model.mjs';
+import { useSpaceAction } from './use-space-action';
 import {
+  ActionDialog,
   AgeBucketChips,
   AgentCombobox,
   CopyId,
@@ -48,6 +52,7 @@ import {
   StatePanel,
   StatusStrip,
 } from '../../../../../components/ui';
+import type { DecisionTrayItem, DecisionVerdict } from '../../../../../components/ui/decision-approval-card';
 import type { HeatMapCell, KnowledgeGraphLink, KnowledgeGraphNode } from '../../../../../components/ui';
 
 type BucketTab = 'all' | 'overdue' | 'awaiting';
@@ -75,6 +80,9 @@ interface Props {
     fleet?: string;
     archive?: string;
   };
+  person: string;
+  canWrite: boolean;
+  canApprove: boolean;
   now: number;
 }
 
@@ -85,6 +93,8 @@ const when = new Intl.DateTimeFormat('en-US', {
   hour: 'numeric',
   minute: '2-digit',
 });
+
+const jobOf = (entry: InboxArchiveEntry) => entry.where?.replace(/^job:/, '') || '';
 
 function isEditableElement(target: EventTarget | null): boolean {
   if (!target || !(target instanceof HTMLElement)) return false;
@@ -105,8 +115,13 @@ export function InboxView({
   agents,
   archive,
   sectionErrors = {},
+  person,
+  canWrite,
+  canApprove,
   now,
 }: Props) {
+  const router = useRouter();
+  const run = useSpaceAction(space);
   const [activeSection, setActiveSection] = useState('decisions');
   const [agentFilter, setAgentFilter] = useState('');
   const [tab, setTab] = useState<BucketTab>('all');
@@ -133,7 +148,24 @@ export function InboxView({
     message: string;
     status: 'pending' | 'restored' | 'error';
   }>({ open: false, items: [], message: '', status: 'pending' });
-  const undoTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const pendingRef = useRef<{ items: InboxReview[]; timer: ReturnType<typeof setTimeout> } | null>(null);
+  const [notice, setNotice] = useState<{ message: string; error: boolean } | null>(null);
+  const [savingJobs, setSavingJobs] = useState<Set<string>>(new Set());
+  const [nudging, setNudging] = useState<{ item: InboxItem; requestId: string } | null>(null);
+
+  useEffect(() => {
+    // An error stays until the person closes it.
+    if (!notice || notice.error) return;
+    const timer = setTimeout(() => setNotice(null), 6000);
+    return () => clearTimeout(timer);
+  }, [notice]);
+
+  // Once the server no longer lists a review, its real entry is in the archive.
+  useEffect(() => {
+    const listed = new Set(reviews.map((r) => r.job));
+    setAckedJobs((prev) => ([...prev].every((j) => listed.has(j)) ? prev : new Set([...prev].filter((j) => listed.has(j)))));
+    setLocalArchive((prev) => (prev.every((a) => listed.has(jobOf(a))) ? prev : prev.filter((a) => listed.has(jobOf(a)))));
+  }, [reviews]);
 
   // Archive filters
   const [archiveQuery, setArchiveQuery] = useState('');
@@ -141,7 +173,6 @@ export function InboxView({
   const [archiveWindow, setArchiveWindow] = useState<ArchiveWindow>('all');
 
   // Keyboard navigation
-  const [kbIndex, setKbIndex] = useState(-1);
   const comboboxInputRef = useRef<HTMLInputElement>(null);
 
   const agentOptions = useMemo(() => {
@@ -304,65 +335,59 @@ export function InboxView({
   }, []);
 
   const commitReviews = useCallback(
-    async (batch: InboxReview[]) => {
-      const failed: InboxReview[] = [];
-      for (const item of batch) {
-        try {
-          const res = await fetch('/api/confirm-done', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json', 'X-LogMem-Intent': 'work' },
-            body: JSON.stringify({ space, job: item.job }),
-          });
-          if (!res.ok) failed.push(item);
-        } catch {
-          failed.push(item);
-        }
-      }
-      if (failed.length > 0) {
-        const failedIds = new Set(failed.map((f) => f.job));
-        setAckedJobs((prev) => {
-          const next = new Set(prev);
-          failedIds.forEach((id) => next.delete(id));
-          return next;
-        });
-        setLocalArchive((prev) => prev.filter((a) => !failedIds.has(a.where?.replace(/^job:/, '') || '')));
-        setUndoState({
-          open: true,
-          items: [],
-          status: 'error',
-          message: `Read-only viewer or save error: could not commit ${failed.length} review${failed.length === 1 ? '' : 's'} right now.`,
-        });
-      }
+    async (batch: InboxReview[], leaving = false) => {
+      const failed: Array<{ item: InboxReview; error: string }> = [];
+      const save = async (item: InboxReview) => {
+        const res = await run('confirm_done', { job: item.job }, { refresh: false });
+        if (!res.ok) failed.push({ item, error: res.error });
+      };
+      // A page that closes only sends what it starts now.
+      const size = leaving ? batch.length : 6;
+      for (let i = 0; i < batch.length; i += size) await Promise.all(batch.slice(i, i + size).map(save));
+      router.refresh();
+      if (failed.length === 0) return;
+      const failedIds = new Set(failed.map((f) => f.item.job));
+      setAckedJobs((prev) => new Set([...prev].filter((j) => !failedIds.has(j))));
+      setLocalArchive((prev) => prev.filter((a) => !failedIds.has(jobOf(a))));
+      setNotice({
+        error: true,
+        message: `${failed.length === 1 ? `“${failed[0].item.summary}” is not saved.` : `${failed.length} reviews are not saved.`} ${failed[0].error}`,
+      });
     },
-    [space],
+    [router, run],
+  );
+
+  /** Save the reviews that still wait in the Undo window. */
+  const flushReviews = useCallback(
+    (leaving = false) => {
+      const pending = pendingRef.current;
+      if (!pending) return;
+      clearTimeout(pending.timer);
+      pendingRef.current = null;
+      // Undo no longer works from here. A page restored by Back must not still show it.
+      setUndoState((cur) => ({ ...cur, open: false }));
+      void commitReviews(pending.items, leaving);
+    },
+    [commitReviews],
   );
 
   const startAcknowledge = useCallback(
     (batch: InboxReview[]) => {
       const valid = batch.filter((item) => !ackedJobs.has(item.job));
       if (valid.length === 0) return;
-      if (undoTimerRef.current) {
-        clearTimeout(undoTimerRef.current);
-        undoTimerRef.current = null;
-      }
+      // Undo covers the newest batch only, so the one before it is saved now.
+      flushReviews();
       const ts = Date.now();
-      setAckedJobs((prev) => {
-        const next = new Set(prev);
-        valid.forEach((i) => next.add(i.job));
-        return next;
-      });
-      setSelectedReviews((prev) => {
-        const next = new Set(prev);
-        valid.forEach((i) => next.delete(i.job));
-        return next;
-      });
+      const ids = new Set(valid.map((i) => i.job));
+      setAckedJobs((prev) => new Set([...prev, ...ids]));
+      setSelectedReviews((prev) => new Set([...prev].filter((j) => !ids.has(j))));
       setLocalArchive((prev) => [
         ...valid.map((item) => ({
           id: `ack:${item.job}:${ts}`,
           kind: 'done',
           by: 'you',
           ts,
-          summary: `Acknowledged review: ${item.summary}`,
+          summary: `Confirmed done: ${item.summary}`,
           where: `job:${item.job}`,
         })),
         ...prev,
@@ -371,51 +396,85 @@ export function InboxView({
         open: true,
         items: valid,
         status: 'pending',
-        message: `Acknowledged ${valid.length} review${valid.length === 1 ? '' : 's'}`,
+        message: `Confirmed ${valid.length} job${valid.length === 1 ? '' : 's'} done`,
       });
-      undoTimerRef.current = setTimeout(() => {
-        undoTimerRef.current = null;
-        setUndoState((cur) => ({ ...cur, open: false }));
-        void commitReviews(valid);
-      }, UNDO_MS);
+      const timer = setTimeout(() => flushReviews(), UNDO_MS);
+      pendingRef.current = { items: valid, timer };
     },
-    [ackedJobs, commitReviews],
+    [ackedJobs, flushReviews],
   );
 
   const handleUndo = useCallback(() => {
-    if (undoTimerRef.current) {
-      clearTimeout(undoTimerRef.current);
-      undoTimerRef.current = null;
-    }
-    const jobs = new Set(undoState.items.map((i) => i.job));
-    setAckedJobs((prev) => {
-      const next = new Set(prev);
-      jobs.forEach((j) => next.delete(j));
-      return next;
-    });
-    setLocalArchive((prev) =>
-      prev.filter((a) => !jobs.has(a.where?.replace(/^job:/, '') || '')),
-    );
+    const pending = pendingRef.current;
     setUndoState({ open: false, items: [], message: '', status: 'restored' });
-  }, [undoState.items]);
+    if (!pending) return;
+    clearTimeout(pending.timer);
+    pendingRef.current = null;
+    const jobs = new Set(pending.items.map((i) => i.job));
+    setAckedJobs((prev) => new Set([...prev].filter((j) => !jobs.has(j))));
+    setLocalArchive((prev) => prev.filter((a) => !jobs.has(jobOf(a))));
+  }, []);
 
   const handleDismissUndo = useCallback(() => {
-    if (undoTimerRef.current && undoState.status === 'pending') {
-      clearTimeout(undoTimerRef.current);
-      undoTimerRef.current = null;
-      const itemsToCommit = undoState.items;
-      setUndoState((cur) => ({ ...cur, open: false }));
-      void commitReviews(itemsToCommit);
-      return;
-    }
     setUndoState((cur) => ({ ...cur, open: false }));
-  }, [commitReviews, undoState.items, undoState.status]);
+    flushReviews();
+  }, [flushReviews]);
 
+  // Leaving the screen or closing the tab saves the pending reviews. It does not drop them.
+  const flushRef = useRef(flushReviews);
   useEffect(() => {
+    flushRef.current = flushReviews;
+  }, [flushReviews]);
+  useEffect(() => {
+    const leave = () => flushRef.current(true);
+    window.addEventListener('pagehide', leave);
     return () => {
-      if (undoTimerRef.current) clearTimeout(undoTimerRef.current);
+      window.removeEventListener('pagehide', leave);
+      leave();
     };
   }, []);
+
+  const keepOpen = async (item: InboxReview) => {
+    if (savingJobs.has(item.job)) return;
+    setSavingJobs((prev) => new Set(prev).add(item.job));
+    const res = await run('keep_open', { job: item.job });
+    setSavingJobs((prev) => new Set([...prev].filter((j) => j !== item.job)));
+    setNotice(
+      res.ok
+        ? { error: false, message: `“${item.summary}” stays open. It comes back here only after the job changes.` }
+        : { error: true, message: `“${item.summary}” is not saved. ${res.error}` },
+    );
+  };
+
+  const answerDecision = async (
+    item: DecisionTrayItem,
+    verdict: DecisionVerdict,
+    note: string,
+    confirmed: boolean,
+  ): Promise<string | null> => {
+    // The digest comes from the item the person read. If the action changed since, the server refuses.
+    const res = await run('decide', {
+      trail: item.trail,
+      verdict,
+      expected_hash: item.digest,
+      ...(note ? { note } : {}),
+      ...(confirmed ? { confirm: 'approve' } : {}),
+    });
+    if (!res.ok) return res.error;
+    setNotice({
+      error: false,
+      message:
+        verdict === 'approve'
+          ? 'Approval saved. The agent sees it in its next Brief.'
+          : verdict === 'reject'
+            ? 'Change request saved. The agent sees your note.'
+            : 'Postponed. The decision stays open.',
+    });
+    return null;
+  };
+
+  const canNudge = (item: InboxItem) => canWrite && !String(item.to).startsWith('human:');
+  const startNudge = (item: InboxItem) => setNudging({ item, requestId: crypto.randomUUID() });
 
   // Keyboard shortcuts: j/k move, a act, c comment, / filter (keep Cmd+K untouched)
   useEffect(() => {
@@ -426,6 +485,8 @@ export function InboxView({
         return;
       }
       if (isEditableElement(e.target)) return;
+      // The keys act on the list, so they are off while a dialog covers it.
+      if (document.querySelector('dialog[open], [aria-modal="true"]')) return;
       if (e.key === '/') {
         e.preventDefault();
         comboboxInputRef.current?.focus();
@@ -434,28 +495,21 @@ export function InboxView({
       }
       const nodes = [...document.querySelectorAll<HTMLElement>('[data-cockpit-item]')];
       if (nodes.length === 0) return;
+      // The highlighted item itself is the position. An index would point elsewhere after a refresh.
+      const at = nodes.findIndex((n) => n.hasAttribute('data-kb-active'));
       if (e.key === 'j' || e.key === 'k') {
         e.preventDefault();
-        setKbIndex((prev) => {
-          const next =
-            e.key === 'j'
-              ? prev < nodes.length - 1
-                ? prev + 1
-                : 0
-              : prev > 0
-                ? prev - 1
-                : nodes.length - 1;
-          nodes.forEach((n, idx) => {
-            if (idx === next) n.setAttribute('data-kb-active', 'true');
-            else n.removeAttribute('data-kb-active');
-          });
-          nodes[next]?.scrollIntoView({ block: 'nearest' });
-          return next;
+        const next = e.key === 'j' ? (at + 1) % nodes.length : at > 0 ? at - 1 : nodes.length - 1;
+        nodes.forEach((n, idx) => {
+          if (idx === next) n.setAttribute('data-kb-active', 'true');
+          else n.removeAttribute('data-kb-active');
         });
+        nodes[next].scrollIntoView({ block: 'nearest' });
         return;
       }
-      const activeNode = kbIndex >= 0 && kbIndex < nodes.length ? nodes[kbIndex] : nodes[0];
-      if (!activeNode) return;
+      // These keys can save an answer, so they need a highlighted item and one press each.
+      const activeNode = nodes[at];
+      if (!activeNode || e.repeat) return;
       if (e.key === 'a') {
         const primary = activeNode.querySelector<HTMLButtonElement>('[data-kb-primary]');
         if (primary && !primary.disabled) {
@@ -472,7 +526,7 @@ export function InboxView({
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [kbIndex, mapOpen]);
+  }, [mapOpen]);
 
   const bucketOptions = [
     { id: 'all' as BucketTab, label: 'All', count: counts.all, alwaysEnabled: true },
@@ -660,7 +714,7 @@ export function InboxView({
             }}
             className={`grid gap-1 rounded-[var(--radius-md)] border border-[var(--border)] bg-[var(--surface)] p-3 text-left transition-colors hover:border-[var(--border-strong)] ${FOCUS}`}
           >
-            <span className="text-xs text-[var(--text-muted)]">Reviews to acknowledge</span>
+            <span className="text-xs text-[var(--text-muted)]">Reviews to confirm</span>
             <strong
               className={`text-2xl font-semibold tabular-nums ${
                 visibleReviews.length > 0 ? 'text-[var(--warning)]' : 'text-[var(--text-subtle)]'
@@ -669,7 +723,7 @@ export function InboxView({
               {visibleReviews.length}
             </strong>
             <span className="text-xs text-[var(--text-muted)]">
-              {visibleReviews.length > 0 ? 'bulk acknowledge ready' : 'all clear'}
+              {visibleReviews.length > 0 ? 'confirm done or keep open' : 'all clear'}
             </span>
           </button>
 
@@ -817,6 +871,7 @@ export function InboxView({
           <DecisionApprovalTray
             items={visibleDecisions.map((d) => ({
               trail: d.trail,
+              digest: d.ask_digest,
               summary: d.summary,
               byLabel: shortName(d.by),
               ageLabel: relativeTime(d.ts, now),
@@ -826,7 +881,10 @@ export function InboxView({
               blockedAgent: d.payload?.reversible !== true ? shortName(d.by) : undefined,
               irreversible: d.payload?.reversible !== true,
               deferred: Boolean(d.deferred),
+              locked: decisionLock(d, { person, canApprove }),
+              approveProblem: approveProblem(d),
             }))}
+            onAction={answerDecision}
             totalCount={sortedDecisions.length}
             showAll={showAllDecisions}
             onToggleShowAll={() => setShowAllDecisions((v) => !v)}
@@ -985,11 +1043,11 @@ export function InboxView({
         )}
       </section>
 
-      {/* Section 4: Reviews to acknowledge */}
+      {/* Section 4: Reviews to confirm */}
       <section id="inbox-reviews" aria-labelledby="inbox-reviews-h" className="scroll-mt-16 space-y-2.5">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h2 id="inbox-reviews-h" className="flex items-center gap-2 font-heading text-base font-semibold">
-            <span>Reviews to acknowledge</span>
+            <span>Reviews to confirm</span>
             <span
               className={`inline-flex h-5 min-w-[22px] items-center justify-center rounded-full px-2 font-mono text-xs font-semibold tabular-nums ${
                 visibleReviews.length > 0
@@ -1000,7 +1058,7 @@ export function InboxView({
               {visibleReviews.length}
             </span>
           </h2>
-          {visibleReviews.length > 0 && (
+          {canWrite && visibleReviews.length > 0 && (
             <div className="flex flex-wrap items-center gap-2">
               <label className="inline-flex min-h-[36px] cursor-pointer items-center gap-1.5 text-xs text-[var(--text-muted)]">
                 <input
@@ -1026,8 +1084,8 @@ export function InboxView({
               >
                 <CheckCheck className="h-3.5 w-3.5" aria-hidden="true" />
                 {selectedReviewBatch.length > 0
-                  ? `Acknowledge selected (${selectedReviewBatch.length})`
-                  : `Acknowledge all (${visibleReviews.length})`}
+                  ? `Confirm selected done (${selectedReviewBatch.length})`
+                  : `Confirm all done (${visibleReviews.length})`}
               </button>
             </div>
           )}
@@ -1035,7 +1093,7 @@ export function InboxView({
 
         {visibleReviews.length === 0 ? (
           <p className="rounded-[var(--radius-md)] border border-[var(--border)] bg-[var(--surface)] px-3.5 py-2.5 text-sm text-[var(--text-muted)]">
-            All clear — no reviews waiting to acknowledge.
+            All clear — no reviews waiting.
           </p>
         ) : (
           <ul className="divide-y divide-[var(--border)] rounded-[var(--radius-md)] border border-[var(--border)] bg-[var(--surface)]">
@@ -1045,7 +1103,7 @@ export function InboxView({
                 data-cockpit-item="true"
                 className="flex flex-wrap items-start gap-3 p-3.5 data-[kb-active=true]:bg-[var(--brand-subtle)]"
               >
-                <label className="mt-0.5 flex min-h-[28px] items-center">
+                <label className={`mt-0.5 min-h-[28px] items-center ${canWrite ? 'flex' : 'hidden'}`}>
                   <input
                     type="checkbox"
                     checked={selectedReviews.has(item.job)}
@@ -1088,14 +1146,27 @@ export function InboxView({
                   </div>
                 </div>
                 <div className="flex flex-wrap items-center gap-1.5">
-                  <button
-                    type="button"
-                    data-kb-primary="true"
-                    onClick={() => startAcknowledge([item])}
-                    className={`inline-flex min-h-[34px] items-center rounded-[var(--radius-md)] bg-[var(--brand)] px-3 text-xs font-semibold text-[var(--on-brand)] hover:opacity-90 ${FOCUS}`}
-                  >
-                    Acknowledge
-                  </button>
+                  {canWrite && (
+                    <>
+                      <button
+                        type="button"
+                        data-kb-primary="true"
+                        disabled={savingJobs.has(item.job)}
+                        onClick={() => startAcknowledge([item])}
+                        className={`inline-flex min-h-[34px] items-center rounded-[var(--radius-md)] bg-[var(--brand)] px-3 text-xs font-semibold text-[var(--on-brand)] hover:opacity-90 disabled:opacity-50 ${FOCUS}`}
+                      >
+                        Confirm done
+                      </button>
+                      <button
+                        type="button"
+                        disabled={savingJobs.has(item.job)}
+                        onClick={() => keepOpen(item)}
+                        className={`inline-flex min-h-[34px] items-center rounded-[var(--radius-md)] border border-[var(--border)] px-3 text-xs font-medium text-[var(--text)] hover:border-[var(--border-strong)] disabled:opacity-50 ${FOCUS}`}
+                      >
+                        {savingJobs.has(item.job) ? 'Saving…' : 'Keep open'}
+                      </button>
+                    </>
+                  )}
                   <Link
                     data-kb-comment="true"
                     href={`/space/${space}/work`}
@@ -1248,6 +1319,15 @@ export function InboxView({
                         </div>
                       </div>
                       <div className="flex items-center gap-1.5">
+                        {canNudge(r) && (
+                          <button
+                            type="button"
+                            onClick={() => startNudge(r)}
+                            className={`inline-flex min-h-[32px] items-center rounded-[var(--radius-sm)] border border-[var(--border)] px-2 text-xs font-medium text-[var(--text)] hover:border-[var(--border-strong)] ${FOCUS}`}
+                          >
+                            Nudge
+                          </button>
+                        )}
                         <button
                           type="button"
                           data-kb-primary="true"
@@ -1444,6 +1524,14 @@ export function InboxView({
         onUndo={handleUndo}
         onDismiss={handleDismissUndo}
       />
+      <InboxUndoToast
+        open={Boolean(notice)}
+        message={notice?.message ?? ''}
+        status={notice?.error ? 'error' : 'restored'}
+        raised={undoState.open}
+        onUndo={() => {}}
+        onDismiss={() => setNotice(null)}
+      />
 
       {/* Request Map Modal Dialog (Knowledge Graph + Heat Map XL with LobeHub icons) */}
       {mapOpen && (
@@ -1548,6 +1636,39 @@ export function InboxView({
           now={now}
           onClose={() => setOpen(null)}
           onCopy={(t) => copy(t, 'Prompt copied')}
+          onNudge={
+            canNudge(open)
+              ? () => {
+                  startNudge(open);
+                  setOpen(null);
+                }
+              : undefined
+          }
+        />
+      )}
+
+      {nudging && (
+        <ActionDialog
+          title={`Nudge ${shortName(nudging.item.to)}`}
+          detail={<p className="text-sm text-[var(--text-muted)] break-words">{nudging.item.summary}</p>}
+          fieldLabel="Note to the agent (optional)"
+          submitLabel="Send nudge"
+          onSubmit={async (note) => {
+            const res = await run('nudge', {
+              item: nudging.item.id,
+              request_id: nudging.requestId,
+              ...(note ? { note } : {}),
+            });
+            if (!res.ok) return res.error;
+            setNotice({
+              error: false,
+              message: res.data.settled
+                ? 'This handoff already has an answer. No nudge was sent.'
+                : `Nudged ${shortName(res.data.to || nudging.item.to)}.`,
+            });
+            return null;
+          }}
+          onClose={() => setNudging(null)}
         />
       )}
     </div>
@@ -1560,12 +1681,14 @@ function Inspector({
   now,
   onClose,
   onCopy,
+  onNudge,
 }: {
   item: InboxItem;
   space: string;
   now: number;
   onClose: () => void;
   onCopy: (t: string) => void;
+  onNudge?: () => void;
 }) {
   const closeRef = useRef<HTMLButtonElement>(null);
   useEffect(() => {
@@ -1642,6 +1765,15 @@ function Inspector({
             <Copy className="h-4 w-4" aria-hidden="true" />
             Copy prompt
           </button>
+          {onNudge && (
+            <button
+              type="button"
+              onClick={onNudge}
+              className={`inline-flex min-h-[44px] items-center rounded-[var(--radius-md)] border border-[var(--border)] px-3 text-sm font-medium text-[var(--text)] hover:border-[var(--border-strong)] ${FOCUS}`}
+            >
+              Nudge
+            </button>
+          )}
           <Link
             href={`/space/${space}/activity`}
             className={`inline-flex min-h-[44px] items-center gap-1.5 rounded-[var(--radius-md)] border border-[var(--border)] px-3 text-sm font-medium text-[var(--text)] hover:border-[var(--border-strong)] ${FOCUS}`}
