@@ -136,12 +136,17 @@
 
   /* ---------- Page map ---------- */
   var LIGHT = [['#floo-root', 0], ['.mh', .1], ['#film', .2], ['#examples', .34], ['#network', .42], ['#connect', .52], ['section.control', .74], ['#objections', .78], ['#plans', .82], ['#founder', .87], ['#early-access', .94], ['#lm-meadow-footer', 1]];
-  var map = [], docH = 1, phone = false, trail = $('#ls-trail');
+  var map = [], docH = 1, phone = false, trail = $('#ls-trail'), room0 = 0;
   LIGHT.forEach(function (l) { var el = $(l[0]); if (el) { map.push({ el: el, L: l[1], top: 0 }); if (l[1] > .6) el.classList.add('ls-night'); } });
   function measure() {
     size(); phone = innerWidth <= 768;
     docH = Math.max(1, root.scrollHeight - innerHeight);
     map.forEach(function (m) { m.on = m.el.offsetHeight > 0; m.top = m.el.getBoundingClientRect().top + scrollY; });
+    // On short, wide screens the ridge would reach the hero text. Lower it so the trail cards stay clear.
+    var S0 = Math.max(W / 1440, H / 1000), textEnd = 0;
+    for (var n = $('#floo-sub'), at = n.offsetHeight; n; n = n.offsetParent) at += n.offsetTop; // Offsets ignore the intro's movement.
+    textEnd = at;
+    room0 = phone ? 0 : Math.max(0, Math.min(190, (textEnd + 134 - (H - 1000 * S0 + yAt(RANGE[1].pts, AT[1]) * S0)) / (S0 * .84)));
     if (!still) placeFilm();
     placeOrbs(); wake();
   }
@@ -218,7 +223,7 @@
 
   /* ---------- Hero trail ---------- */
   // The light runs along the ridge once. An agent lands at each stop, and the last one asks a person.
-  var stops = $$('.ls-stop'), say = $('.mh-say'), AT = [130, 320, 1040, 1290], FIRST = 1900, GAP = 1750, HOP = 1150, TRAIL_END = FIRST + GAP * 3 + 1100, saying = -1;
+  var stops = $$('.ls-stop'), say = $('.mh-say'), AT = [130, 265, 1080, 1290], FIRST = 1900, GAP = 1750, HOP = 1150, TRAIL_END = FIRST + GAP * 3 + 1100, saying = -1;
   var SAY = ['ChatGPT writes down the plan', 'Claude takes the next job', 'Gemini checks the work', 'Cursor asks you before it ships'];
   function stopX(i) { return phone ? 720 + ([.15, .39, .64, .87][i] - .5) * W / (Math.max(W / 1440, H / 1000)) : AT[i]; }
   function tipAt(t) {
@@ -336,7 +341,7 @@
     });
     var hero = p(y, 0, 1.4 * vh), mz = phone && mh.offsetHeight ? p(y, vh * .3, mh.offsetTop + mh.offsetHeight * .5) : 0;
     var foot = map[map.length - 1], low = p(y + vh - foot.top, 0, vh);
-    var dy = phone ? mix(mix(60, -150, Math.sin(mz * 3.14) * .9), 190, p(y, mh.offsetTop + mh.offsetHeight - vh * 1.4, mh.offsetTop + mh.offsetHeight)) : mix(0, 190, eio(hero));
+    var dy = phone ? mix(mix(60, -150, Math.sin(mz * 3.14) * .9), 190, p(y, mh.offsetTop + mh.offsetHeight - vh * 1.4, mh.offsetTop + mh.offsetHeight)) : mix(room0, 190, eio(hero));
     return { L: L, dy: mix(dy, 60, low), pan: still ? 0 : cl(y / docH), zoom: phone ? 1 + Math.sin(mz * 3.14) * .35 : 1 + .06 * Math.sin(hero * 3.14), nodes: nodes };
   }
   function frame(now) {
@@ -345,7 +350,7 @@
     sy = still ? target : sy + (target - sy) * (1 - Math.pow(.88, dt / 16.7));
     if (Math.abs(target - sy) < .4) sy = target;
     var t = introT = now - t0, c = camera(sy);
-    if (still) c.dy = sy > innerHeight ? 190 : 0;
+    if (still) c.dy = sy > innerHeight ? 190 : room0;
     c.rise = still ? 1 : cl(t / INTRO);
     c.tip = mix(tipAt(t), 720, eio(p(sy, innerHeight * .1, innerHeight * .7))); c.glow = moving(t) * (1 - p(sy, 0, innerHeight * .4));
     draw(c); mark(target);
