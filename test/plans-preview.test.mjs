@@ -13,9 +13,7 @@ test("plans-preview: matches cloud/tenants plan definitions and the homepage sho
   }
   const html = readFileSync(new URL("../public/index.html", import.meta.url), "utf8");
   const [free, dev] = PREVIEW_PLANS;
-  assert.ok(html.includes(`data-free="${free.agents}" data-dev="${dev.agents}"`));
   assert.ok(html.includes(`Free holds ${free.agents} agents and ${free.adds.split(" ")[0]} entries a month.`));
-  assert.ok(html.includes(`Dev holds ${dev.agents} for $${dev.monthly} a month.`));
+  assert.ok(html.includes(`Dev holds ${dev.agents} agents for $${dev.monthly} a month.`));
   assert.ok(html.includes(`One space and ${free.agents} agents.`));
-  assert.match(html, /Illustration with sample data/);
 });

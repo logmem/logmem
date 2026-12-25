@@ -1,23 +1,25 @@
 import { test, expect } from '@playwright/test';
 
-test('client selection updates the connection guide and conversation example', async ({ page }) => {
+test('each workday shows its own conversation and app view, by mouse or keyboard', async ({ page }) => {
   const errors = [];
   page.on('pageerror', error => errors.push(error.message));
   await page.goto('/');
-  for (const name of ['ChatGPT', 'Claude', 'Codex', 'Cursor', 'Gemini', 'Hermes', 'Muse']) {
-    await page.locator('#agent-picker').getByRole('button', { name, exact: true }).click();
-    await expect(page.locator('#preview-agent')).toHaveText('Your ' + name);
-    await expect(page.locator('#preview-platform')).toContainText(name);
-    await expect(page.locator('#setup-prompt')).toContainText(name);
-    await expect(page.locator('#preview-note')).toContainText(name);
-    await expect(page.locator('#preview-mascot')).toHaveAttribute('alt', name + ' logo');
-    await expect(page.locator('#agent-instruction')).toContainText(name);
-  }
-  await expect(page.getByRole('list', { name: 'Guidance in the starting prompt' })).toBeVisible();
+  await page.getByRole('tab', { name: /Restaurants/ }).click();
+  await expect(page.locator('#case-content')).toContainText('service brief');
+  await expect(page.locator('#dashboard-title')).toHaveText('Restaurant operations');
+  await expect(page.locator('#dashboard-shot')).toHaveAttribute('src', /restaurant\.jpg$/);
+  await page.keyboard.press('ArrowDown');
+  await expect(page.getByRole('tab', { name: /Salespeople/ })).toBeFocused();
+  await expect(page.locator('#dashboard-shot')).toHaveAttribute('src', /sales\.jpg$/);
   await expect(page.locator('body')).toHaveJSProperty('scrollWidth', await page.evaluate(() => document.documentElement.clientWidth));
-  await page.locator('#connect').scrollIntoViewIfNeeded();
-  await page.locator('#connect').screenshot({ path: '/private/tmp/logmem-homepage-setup-' + test.info().project.name + '.png', animations: 'disabled', style: '.nav, .skip-link { visibility: hidden !important; }' });
   expect(errors).toEqual([]);
+});
+
+test('every agent logo opens a real guide', async ({ page }) => {
+  await page.goto('/');
+  const links = await page.locator('#connect a[href^="/agents/"]').evaluateAll(as => as.map(a => a.getAttribute('href')));
+  expect(links.length).toBe(8);
+  for (const link of links) expect((await page.request.get(link)).status(), link).toBe(200);
 });
 
 const closed = page => page.route('**/api/invites', route => route.fulfill({ json: { open: false } }));
@@ -64,17 +66,15 @@ test('a saved dark theme does not change the homepage', async ({ page }) => {
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
 });
 
-test('pausing the example blocks its handoff and resuming restores it', async ({ page }) => {
+test('answering the sample request changes the card and the log, and can be shown again', async ({ page }) => {
   await page.goto('/');
-  const toggle = page.getByRole('switch', { name: 'Preview agent access' });
-  await toggle.click();
-  await expect(toggle).toHaveAttribute('aria-checked', 'false');
-  await expect(page.locator('#handoff-status')).toHaveText('Handoff blocked in this example');
-  await expect(page.locator('#handoff-activity')).toContainText('cannot read');
-  await expect(page.locator('.agent-state').first()).toHaveText('Paused');
-  await expect(page.locator('#pause-note')).toContainText('No real agent or service changed');
-  await toggle.click();
-  await expect(toggle).toHaveAttribute('aria-checked', 'true');
-  await expect(page.locator('#handoff-status')).toHaveText('Handoff ready');
-  await expect(page.locator('.agent-state').first()).toHaveText('Active');
+  const ask = page.locator('#ls-ask'), log = page.locator('.ls-room ol li');
+  await expect(log).toHaveCount(3);
+  await ask.getByRole('button', { name: 'Approve' }).click();
+  await expect(ask).toHaveAttribute('data-state', 'approved');
+  await expect(log.first()).toContainText('Approved');
+  await ask.getByRole('button', { name: 'Show again' }).click();
+  await expect(log).toHaveCount(3);
+  await ask.getByRole('button', { name: 'Not yet' }).click();
+  await expect(log.first()).toContainText('Not yet');
 });
