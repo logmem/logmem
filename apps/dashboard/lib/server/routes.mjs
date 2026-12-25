@@ -14,6 +14,7 @@ export const SPACE_PAGES = Object.freeze([
   'plans',
   'agents',
   'activity',
+  'recall',
   'knowledge',
   'access',
 ]);
