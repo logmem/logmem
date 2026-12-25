@@ -3,5 +3,8 @@
   "version": "1.103.0",
   "license": "MIT",
   "repository": "https://github.com/lobehub/lobe-icons",
-  "commit": "34270bc208d7122778dc00b30bd460f97ea03216"
+  "commit": "34270bc208d7122778dc00b30bd460f97ea03216",
+  "overrides": {
+    "ideogram.svg": "Replaced on 2026-12-21 with Ideogram's official symbol from ideogram.ai/branding (rebrand). Upstream @lobehub/icons-static-svg 1.107.0 still ships the old mark; keep this file when re-vendoring."
+  }
 }
