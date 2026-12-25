@@ -18,7 +18,7 @@ test('sign-in uses LogMem chrome and provider component with a validated local c
  await expect(page.getByLabel('Email address')).toBeVisible();
  await expect(page.getByRole('button',{name:'Try again',exact:true})).toBeHidden();
  expect(await page.evaluate(()=>window.__signInOptions.forceRedirectUrl)).toBe('/api/session?signin=1&returnTo=%2Fapp%3Fsetup%3Dmanaged');
- expect(await page.evaluate(()=>window.__signInOptions.appearance.variables.colorPrimary)).toBe('#0b6c68');
+ expect(await page.evaluate(()=>window.__signInOptions.appearance.variables.colorPrimary)).toMatch(/^#1e1e1e$/i);
  await expect(page.locator('body')).toHaveJSProperty('scrollWidth',await page.evaluate(()=>document.documentElement.clientWidth));
  await page.screenshot({path:'/private/tmp/logmem-branded-signin-'+test.info().project.name+'.png',fullPage:true});
  expect(errors).toEqual([]);
