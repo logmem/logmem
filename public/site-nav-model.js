@@ -9,7 +9,6 @@ export const MENU = [
     sub: [
       { label: 'All clients', href: '/agents' },
       ...Object.entries(AGENT_CLIENTS).map(([id, c]) => ({ label: c.name, href: '/agents/' + id })),
-      { label: 'Connect guide', href: '/connect' },
     ],
   },
   { id: 'pricing', label: 'Pricing', href: '/pricing' },

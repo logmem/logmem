@@ -2,6 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { CLIENTS, MCP_URL, humanPrompt, agentPrompt, musePrompt } from '../public/connect-prompt.js';
+import { AGENT_CLIENTS } from '../public/agent-clients.js';
 const read = p => readFile(new URL('../' + p, import.meta.url), 'utf8');
 const decode = s => s.replaceAll('&amp;', '&').replaceAll('&lt;', '<').replaceAll('&gt;', '>');
 
@@ -22,6 +23,14 @@ test('/connect shows every client panel and prompt as static HTML, equal to the 
     assert.ok(html.includes(`data-client="${name}" role="group"`), name);
   }
   assert.equal(decode(html.match(/id="prompt-agent"[^>]*>([\s\S]*?)<\/pre>/)[1]), agentPrompt());
+});
+
+test('public pages send people to the agent guides, and /connect keeps its address for pasted prompts', async () => {
+  for (const page of ['index', 'pricing', 'docs', 'how-to', ...Object.keys(AGENT_CLIENTS).map((id) => 'agents/' + id)]) {
+    assert.doesNotMatch(await read('public/' + page + '.html'), /href="\/connect/, page);
+  }
+  for (const file of ['meadow-footer.js', 'site-nav-model.js']) assert.doesNotMatch(await read('public/' + file), /['"]\/connect['"]/, file);
+  assert.match(await read('public/connect.html'), /<link rel="canonical" href="https:\/\/logmem\.si\/connect">/);
 });
 
 test('/connect names one MCP URL, in a copy box, and the order is link first then message', async () => {
