@@ -15,7 +15,7 @@ export default async function DecisionsPage({ params }: { params: Promise<{ spac
     <div className="space-y-6 font-sans">
       <PageHeader
         title="Decisions"
-        subtitle="An agent that asks stops and waits here. Your answer goes to the log. Approval permits the action, it does not show that the action is done."
+        subtitle="An agent that asks stops and waits here. Your answer goes to the log. Approval permits the action. It does not show that the action is done."
       />
       {data ? (
         <DecisionsView space={space} {...data} />
