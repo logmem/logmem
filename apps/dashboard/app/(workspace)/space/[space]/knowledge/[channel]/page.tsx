@@ -63,7 +63,7 @@ export default async function ChannelPage({
         ) : (
           <ul className="divide-y divide-[var(--border)] overflow-hidden rounded-[var(--radius-md)] border border-[var(--border)] bg-[var(--surface)]">
             {channel.entries.map((e) => (
-              <EntryRow key={e.key} timeLabel={relativeTime(e.ts, now)} timeTitle={fullTime.format(e.ts)} kind={e.kind} actor={e.actor} summary={e.summary} trail={e.trail} origin={e.origin} via={e.via} />
+              <EntryRow key={e.key} timeLabel={relativeTime(e.ts, now)} timeTitle={fullTime.format(e.ts)} kind={e.kind} actor={e.actor} summary={e.summary} trail={e.trail} origin={e.origin} via={e.via} unverified={e.unverified} />
             ))}
           </ul>
         )}

@@ -14,6 +14,7 @@ export interface ActivityEntry {
   trail: string | null;
   origin: string | null;
   via: string | null;
+  unverified: boolean;
 }
 
 export interface ActivityData {

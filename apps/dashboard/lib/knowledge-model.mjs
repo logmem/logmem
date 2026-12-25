@@ -23,7 +23,8 @@ export function buildChannels(channels) {
     .map((c) => ({
       id: String(c.id),
       board: c.id === BOARD_CHANNEL,
-      summary: text(c.last?.summary),
+      // This list cannot verify a decision, so it does not repeat one.
+      summary: c.last?.kind === 'decided' ? 'A decision. Open the channel to read it.' : text(c.last?.summary),
       by: c.last?.by ? shortName(c.last.by) : null,
       at: Number(c.last?.ts) || 0,
     }))
