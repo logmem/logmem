@@ -38,6 +38,40 @@ export function safeReturnTo(path) {
   return spacePath(match[1], match[2]);
 }
 
+export const RENEW_PATH = '/renew';
+/** proxy.ts puts the requested path here, so a renewed sign-in returns to the same screen. */
+export const PATH_HEADER = 'x-logmem-path';
+
+const AGENT_SEGMENT = /^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$/;
+
+/** Like safeReturnTo, and it also keeps the settings and agent pages. */
+export function safeRenewTarget(path) {
+  if (typeof path !== 'string') return SELECT_SPACE_PATH;
+  const match = /^\/space\/([^/]+)\/(settings|agents\/([^/]+))$/.exec(path);
+  if (!match) return safeReturnTo(path);
+  const [, space, page, agent] = match;
+  if (!validSpaceId(space) || (agent && (!AGENT_SEGMENT.test(agent) || agent.includes('..')))) return SELECT_SPACE_PATH;
+  return `/space/${space}/${page}`;
+}
+
+export function renewHref(path) {
+  return `${RENEW_PATH}?returnTo=${encodeURIComponent(safeRenewTarget(path))}`;
+}
+
+/**
+ * True when this browser had a Clerk session. Its 60 s token may only be stale, so it is worth
+ * one renewal. This grants nothing: the server still verifies the new token.
+ */
+export function hasSessionCookie(cookie) {
+  return String(cookie || '').split(';').some((part) => {
+    const at = part.indexOf('=');
+    const name = part.slice(0, at).trim();
+    const value = part.slice(at + 1).trim();
+    if (/^__session(_[\w-]+)?$/.test(name)) return value !== '';
+    return /^__client_uat(_[\w-]+)?$/.test(name) && Number(value) > 0;
+  });
+}
+
 /**
  * Workspace membership and role checks use these codes.
  * not_found is how the workspace layer reports "not a member" and "no such space".

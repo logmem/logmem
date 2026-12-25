@@ -107,6 +107,8 @@ export const KanbanBoard = React.forwardRef<HTMLDivElement, KanbanBoardProps>(
     { columns, onChange, label = "Project board", className, style, ...props },
     ref,
   ) {
+    // With no onChange a move is never saved, so the cards stay where the data puts them.
+    const movable = Boolean(onChange);
     const [cols, setCols] = React.useState<KanbanColumn[]>(columns);
     const [drag, setDrag] = React.useState<DragState | null>(null);
     const [slot, setSlot] = React.useState<Slot | null>(null);
@@ -467,6 +469,7 @@ export const KanbanBoard = React.forwardRef<HTMLDivElement, KanbanBoardProps>(
                           <Card
                             task={task}
                             grabbed={grabbed === task.id}
+                            movable={movable}
                             reduceMotion={!!reduceMotion}
                             elRef={(el) => {
                               if (el) cardRefs.current.set(task.id, el);
@@ -677,6 +680,7 @@ function Placeholder({ height }: { height: number }) {
 function Card({
   task,
   grabbed,
+  movable,
   reduceMotion,
   elRef,
   onPointerDown,
@@ -684,6 +688,7 @@ function Card({
 }: {
   task: KanbanTask;
   grabbed: boolean;
+  movable: boolean;
   reduceMotion: boolean;
   elRef: (el: HTMLDivElement | null) => void;
   onPointerDown: (e: React.PointerEvent) => void;
@@ -694,17 +699,21 @@ function Card({
       ref={elRef}
       layout
       data-kanban-card={task.id}
-      tabIndex={0}
-      role="button"
-      aria-roledescription="Draggable card"
-      aria-grabbed={grabbed}
-      aria-label={`${task.title}. Press space to pick up.`}
-      onPointerDown={onPointerDown}
-      onKeyDown={onKeyDown}
+      {...(movable
+        ? {
+            tabIndex: 0,
+            role: "button",
+            "aria-roledescription": "Draggable card",
+            "aria-grabbed": grabbed,
+            "aria-label": `${task.title}. Press space to pick up.`,
+            onPointerDown,
+            onKeyDown,
+          }
+        : {})}
       transition={reduceMotion ? { duration: 0 } : FLOW_SPRING}
       whileHover={reduceMotion ? undefined : { y: -1 }}
       className={cn(
-        "cursor-grab touch-none active:cursor-grabbing",
+        movable && "cursor-grab touch-none active:cursor-grabbing",
         "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neutral-900/25 dark:focus-visible:ring-white/30",
         grabbed && "ring-2 ring-neutral-900/40 dark:ring-white/50",
         "rounded-[12px]",

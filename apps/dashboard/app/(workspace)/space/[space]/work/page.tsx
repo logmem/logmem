@@ -1,6 +1,6 @@
 import { requireSpace } from '../../../../../lib/server/auth';
 import { getWorkData } from '../../../../../lib/server/work';
-import { PageHeader, StatePanel } from '../../../../../components/ui';
+import { PageHeader, StatePanel, RetryButton } from '../../../../../components/ui';
 import { WorkView } from '../components/work-view';
 
 export const dynamic = 'force-dynamic';
@@ -21,7 +21,8 @@ export default async function WorkPage({ params }: { params: Promise<{ space: st
         <StatePanel
           variant="error"
           title="Jobs could not be read right now."
-          detail="Nothing is shown because an empty list would be wrong. Reload to try again."
+          detail="Nothing is shown because an empty list would be wrong."
+          action={<RetryButton />}
         />
       ) : (
         <WorkView jobs={jobs} now={now} />

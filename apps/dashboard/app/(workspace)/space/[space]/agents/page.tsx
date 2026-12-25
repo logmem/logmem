@@ -1,7 +1,7 @@
 import { requireSpace } from '../../../../../lib/server/auth';
 import { getAgentsData } from '../../../../../lib/server/agents';
 import { agentCounts } from '../../../../../lib/agents-model.mjs';
-import { PageHeader, StatTile, StatePanel } from '../../../../../components/ui';
+import { PageHeader, StatTile, StatePanel, RetryButton } from '../../../../../components/ui';
 import { AgentsTableView } from '../components/agents-table-view';
 import { ImportBanner } from '../components/import-banner';
 import UserTable from '@/components/ui/user-table';
@@ -21,7 +21,8 @@ export default async function AgentsPage({ params }: { params: Promise<{ space: 
         <StatePanel
           variant="error"
           title="Agents could not be read right now."
-          detail="Nothing is shown because an empty roster would be wrong. Reload to try again."
+          detail="Nothing is shown because an empty roster would be wrong."
+          action={<RetryButton />}
         />
       </div>
     );

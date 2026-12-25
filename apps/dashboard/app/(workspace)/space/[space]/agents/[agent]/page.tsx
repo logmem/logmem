@@ -1,7 +1,7 @@
 import Link from 'next/link';
 import { requireSpace } from '../../../../../../lib/server/auth';
 import { getAgentDetailData } from '../../../../../../lib/server/agent-detail';
-import { PageHeader, StatePanel } from '../../../../../../components/ui';
+import { PageHeader, StatePanel, RetryButton } from '../../../../../../components/ui';
 import { AgentDetailView } from '../../components/agent-detail-view';
 
 export const dynamic = 'force-dynamic';
@@ -41,7 +41,8 @@ export default async function AgentDetailPage({
         <StatePanel
           variant="error"
           title="Agent details could not be read right now."
-          detail="Nothing is shown because an empty profile would be wrong. Reload to try again."
+          detail="Nothing is shown because an empty profile would be wrong."
+          action={<RetryButton />}
         />
       </div>
     );
