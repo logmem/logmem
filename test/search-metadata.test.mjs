@@ -119,9 +119,8 @@ test("search: setup indexes explain paths and skill purposes in static HTML", ()
   for (const phrase of ["Everyday LogMem:", "Agent onboarding:", "Decisions:", "Read-path recovery:", "SDK primitives:", "Seed a space:", "Self-hosting:", "Tracking and outages:"]) {
     assert.ok(skills.includes(phrase), phrase);
   }
-  for (const html of [agents, skills]) {
-    assert.match(html, /<section class="agent-step step-card" aria-labelledby=/);
-  }
+  assert.match(agents, /<section class="lm-pane i-split" aria-labelledby="connection-paths">/);
+  assert.match(skills, /<section class="agent-step step-card" aria-labelledby=/);
 });
 
 test("search: docs title is concise and terms metadata remains consistent", () => {
