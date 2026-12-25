@@ -1024,14 +1024,14 @@ export function InboxView({
                 <div className="flex flex-wrap items-center gap-1.5">
                   <Link
                     data-kb-primary="true"
-                    href={`/space/${space}/work`}
+                    href={`/space/${space}/tasks/${encodeURIComponent(t.trail)}`}
                     className={`inline-flex min-h-[34px] items-center rounded-[var(--radius-md)] bg-[var(--brand)] px-3 text-xs font-semibold text-[var(--on-brand)] hover:opacity-90 ${FOCUS}`}
                   >
                     Open task
                   </Link>
                   <Link
                     data-kb-comment="true"
-                    href={`/space/${space}/activity`}
+                    href={t.job ? `/space/${space}/work/${encodeURIComponent(t.job)}#comments` : `/space/${space}/activity`}
                     className={`inline-flex min-h-[34px] items-center rounded-[var(--radius-md)] px-2.5 text-xs font-medium text-[var(--text-muted)] hover:bg-[var(--surface-sunken)] ${FOCUS}`}
                   >
                     Comment
@@ -1169,7 +1169,7 @@ export function InboxView({
                   )}
                   <Link
                     data-kb-comment="true"
-                    href={`/space/${space}/work`}
+                    href={`/space/${space}/work/${encodeURIComponent(item.job)}#comments`}
                     className={`inline-flex min-h-[34px] items-center rounded-[var(--radius-md)] px-2.5 text-xs font-medium text-[var(--text-muted)] hover:bg-[var(--surface-sunken)] ${FOCUS}`}
                   >
                     Open

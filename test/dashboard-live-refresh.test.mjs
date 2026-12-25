@@ -143,8 +143,9 @@ test("renewal returns only to a dashboard page", () => {
   assert.equal(safeRenewTarget("/space/abc/work"), "/space/abc/work");
   assert.equal(safeRenewTarget("/space/abc/settings"), "/space/abc/settings");
   assert.equal(safeRenewTarget("/space/abc/agents/claude-code"), "/space/abc/agents/claude-code");
+  for (const page of ["/space/abc/work/job-1", "/space/abc/tasks/handoff-1:2", "/space/abc/tasks/handoff-1%3A2", "/space/abc/work/a%40b"]) assert.equal(safeRenewTarget(page), page);
   for (const bad of ["//evil.example", "https://evil.example/space/abc/work", "/space/abc/../x", "/space/abc/agents/a%2f..%2fb",
-    "/space/abc/agents/%5cevil", "/space/abc/agents/a/b", "/space/abc/unknown", "/sign-in", "", null]) {
+    "/space/abc/agents/%5cevil", "/space/abc/agents/a/b", "/space/abc/work/a..b", "/space/abc/tasks/a/b", "/space/abc/unknown", "/sign-in", "", null]) {
     assert.equal(safeRenewTarget(bad), "/select-space", String(bad));
   }
   assert.equal(renewHref("/space/abc/work"), "/renew?returnTo=%2Fspace%2Fabc%2Fwork");

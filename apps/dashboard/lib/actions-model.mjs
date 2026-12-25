@@ -55,7 +55,7 @@ export async function sendAction(space, op, fields = {}, { fetch: send = fetch, 
   if (res.type === 'opaqueredirect') throw new ActionError('Sign in again, or ask a workspace owner for access.', { status: 401 });
   const body = await res.json().catch(() => null);
   if (res.ok && body) return body;
-  const text = CODE_TEXT[body?.error] || (body?.error && res.status < 500 ? String(body.error) : `LogMem had a problem${body?.ref ? ` (ref ${body.ref})` : ''}. Try again.`);
+  const text = CODE_TEXT[body?.error] || (body?.code === 'delivery_pending' && String(body.error)) || (body?.error && res.status < 500 ? String(body.error) : `LogMem had a problem${body?.ref ? ` (ref ${body.ref})` : ''}. Try again.`);
   throw new ActionError(text, { status: res.status, code: body?.code || '' });
 }
 

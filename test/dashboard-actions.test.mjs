@@ -14,6 +14,9 @@ import { actionRefusal, actionRule, createJob, runSpaceAction } from "../src/htt
 import { resolveDashboardViewer } from "../apps/dashboard/lib/server/viewer.mjs";
 import { ActionError, approveProblem, blockedJobAction, decisionLock, sendAction } from "../apps/dashboard/lib/actions-model.mjs";
 import { normalizeJobs } from "../apps/dashboard/lib/work-model.mjs";
+import { buildComments, buildJobDetail, buildTask, recordId, safeHref } from "../apps/dashboard/lib/job-detail-model.mjs";
+import { discussion } from "../src/http/interactions.mjs";
+import { createBlocker, getBlocker, normalizeWalkthrough } from "../src/core/blockers.mjs";
 import { createLogmem } from "./space-context.mjs";
 
 const OWNER = "user_owner0000000001", GUEST = "user_guest0000000001";
@@ -40,7 +43,7 @@ const refused = (code) => (e) => { assert.equal(actionRefusal(e)?.body.code ?? a
 
 test("each action needs its own permission, and an unknown one is refused", () => {
   assert.deepEqual(actionRule("decide"), { permission: "approve", intent: "decide" });
-  for (const op of ["confirm_done", "keep_open", "nudge", "unblock", "create_job"]) assert.deepEqual(actionRule(op), { permission: "write", intent: "work" });
+  for (const op of ["confirm_done", "keep_open", "nudge", "unblock", "comment", "task_step", "task_done", "task_cant_do", "create_job"]) assert.deepEqual(actionRule(op), { permission: "write", intent: "work" });
   for (const op of ["lane", "constructor", "", undefined, {}]) assert.throws(() => actionRule(op), refused("invalid_action"));
 });
 
@@ -136,6 +139,50 @@ test("a second try completes a new task that stopped half way", async () => {
     assert.equal((await t.store.readLog("job", "task-1")).length, 1);
     await assert.rejects(createJob(t.store, { job: "task-1", title: "Call", by: me }), refused("job_exists"));
   }
+});
+
+test("a comment lands once on the job log, and a retry returns the first one", async () => {
+  const t = await setup();
+  await t.run("create_job", { job: "task-1", title: "Call" });
+  const send = { job: "task-1", text: "Use the new number", request_id: "11111111-2222-3333-4444-555555555555" };
+  await t.run("comment", send);
+  assert.equal((await t.run("comment", send)).replayed, true);
+  const said = (await t.store.readLog("job", "task-1")).filter((e) => e.kind === "memo");
+  assert.deepEqual(said.map((e) => [e.by, e.summary]), [[me, "Use the new number"]]);
+  const page = buildComments(await discussion(t.store, { type: "job", id: "task-1" }, { by: me }));
+  assert.deepEqual(page.map((c) => c.summary), ["Use the new number"]);
+  await assert.rejects(t.run("comment", { ...send, job: "none", request_id: "22222222-2222" }), refused(404));
+  await assert.rejects(t.run("comment", { ...send, text: " ", request_id: "33333333-2222" }), refused(400));
+  await assert.rejects(t.run("comment", { job: "task-1", text: "x" }), refused(400));
+});
+
+test("only the person a task is for can tick, finish or send it back", async () => {
+  const t = await setup();
+  await t.run("create_job", { job: "task-1", title: "Call" });
+  const make = (trail, to = me) => createBlocker(t.store, { trail, to, by: "agent:atlas", where: "job:task-1", summary: "Add the token", created_at: 1, walkthrough: normalizeWalkthrough({ steps: [{ title: "Open", go: "https://x.test" }, { title: "Save", go: "Settings" }], reply: "Done" }) });
+  await make("t-1"); await make("t-2"); await make("t-3", `human:${GUEST}`);
+  for (const op of ["task_step", "task_done", "task_cant_do"]) await assert.rejects(t.run(op, { trail: "t-3", step: 0, checked: true, reason: "x" }), refused("not_found"));
+  assert.equal(buildTask(await getBlocker(t.store, "t-3"), me), null);
+  await t.run("task_step", { trail: "t-1", step: 1, checked: true, rev: 0 });
+  const seen = buildTask(await getBlocker(t.store, "t-1"), me);
+  assert.deepEqual(seen.steps.map((s) => [s.done, s.href]), [[false, "https://x.test/"], [true, null]]);
+  await assert.rejects(t.run("task_step", { trail: "t-1", step: 0, checked: true, rev: 5 }), refused(409));
+  await t.run("task_done", { trail: "t-1", note: "All set" });
+  assert.deepEqual(buildTask(await getBlocker(t.store, "t-1"), me).closed, { cantDo: false, note: "All set" });
+  await assert.rejects(t.run("task_cant_do", { trail: "t-2", reason: " " }), refused(409));
+  await t.run("task_cant_do", { trail: "t-2", reason: "No access" });
+  assert.deepEqual(buildTask(await getBlocker(t.store, "t-2"), me).closed, { cantDo: true, note: "No access" });
+});
+
+test("the job page shows the stored job, and nothing for an unknown one", async () => {
+  const t = await setup();
+  const ask1 = await ask(t);
+  const view = async (id) => buildJobDetail(await buildView(t.redis, t.space.namespace, "job", { id }));
+  const job = await view("ship");
+  assert.deepEqual([job.title, job.stage, job.blockedType, job.decisions.map((d) => d.trail)], ["Ship it", "blocked", "decision", [ask1.trail]]);
+  assert.equal(await view("none"), null);
+  assert.deepEqual(["a%20b", "%E0", "../x", "", "job-1", "t%3A1", "a%40b%2B1"].map(recordId), [null, null, null, null, "job-1", "t:1", "a@b+1"]);
+  assert.equal(safeHref("javascript:alert(1)"), null);
 });
 
 test("a suspended account and a changed membership cannot write", async () => {

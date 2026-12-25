@@ -1,11 +1,12 @@
 'use client';
 
+import Link from 'next/link';
 import { useEffect, useMemo, useState } from 'react';
 import { LayoutGrid, List, Plus } from 'lucide-react';
 import { filterJobsByStage, stageCounts } from '../../../../../lib/work-model.mjs';
 import { relativeTime } from '../../../../../lib/inbox-model.mjs';
 import type { WorkJob } from '../../../../../lib/server/work';
-import { blockedJobAction } from '../../../../../lib/actions-model.mjs';
+import { ACTION_BUTTON, BlockedJobButton, BlockedJobDialog, type BlockedDialog } from './job-actions';
 import { useSpaceAction } from './use-space-action';
 import { ActionDialog, AgeBucketChips, CopyId, InboxUndoToast, KindChip, StatePanel } from '../../../../../components/ui';
 import KanbanBoard, { type KanbanColumn, type KanbanTask } from '@/components/ui/kanban-board';
@@ -34,13 +35,6 @@ function toKanbanTask(j: WorkJob): KanbanTask {
   };
 }
 
-type Dialog =
-  | { kind: 'new'; id: string }
-  | { kind: 'job'; job: WorkJob; action: NonNullable<ReturnType<typeof blockedJobAction>> };
-
-const ACTION_BUTTON =
-  'inline-flex min-h-[34px] items-center gap-1.5 rounded-[var(--radius-md)] border border-[var(--border)] bg-[var(--surface)] px-3 text-xs font-semibold text-[var(--text)] hover:border-[var(--border-strong)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus)]';
-
 export function WorkView({
   space,
   jobs,
@@ -53,7 +47,9 @@ export function WorkView({
   now: number;
 }) {
   const run = useSpaceAction(space);
-  const [dialog, setDialog] = useState<Dialog | null>(null);
+  const jobHref = (id: string) => `/space/${space}/work/${encodeURIComponent(id)}`;
+  const [newId, setNewId] = useState('');
+  const [blocked, setBlocked] = useState<BlockedDialog | null>(null);
   const [notice, setNotice] = useState('');
   const [stage, setStage] = useState<StageFilter>('all');
   const [mode, setMode] = useState<'list' | 'board'>('board');
@@ -84,26 +80,13 @@ export function WorkView({
   ];
 
   // One id per open form: a second try after a lost answer cannot add the task twice.
-  const newTask = () => setDialog({ kind: 'new', id: `task-${crypto.randomUUID()}` });
-
-  const jobAction = (job: WorkJob | undefined) => {
-    const action = canWrite && job ? blockedJobAction(job) : null;
-    if (!job || !action) return null;
-    return (
-      <button
-        type="button"
-        aria-label={`${action.label}: ${job.title}`}
-        onClick={() => setDialog({ kind: 'job', job, action })}
-        className={ACTION_BUTTON}
-      >
-        {action.label}
-      </button>
-    );
-  };
+  const newTask = () => setNewId(`task-${crypto.randomUUID()}`);
+  const jobAction = (job: WorkJob | undefined) =>
+    canWrite && job ? <BlockedJobButton job={job} onOpen={setBlocked} /> : null;
 
   const overlays = (
     <>
-      {dialog?.kind === 'new' && (
+      {newId && (
         <ActionDialog
           title="Add a task"
           fieldLabel="What needs to happen?"
@@ -111,35 +94,15 @@ export function WorkView({
           required
           maxLength={120}
           onSubmit={async (title) => {
-            const res = await run('create_job', { job: dialog.id, title });
+            const res = await run('create_job', { job: newId, title });
             if (!res.ok && res.code !== 'job_exists') return res.error;
             setNotice('Task added. You own it, and it is in Open.');
             return null;
           }}
-          onClose={() => setDialog(null)}
+          onClose={() => setNewId('')}
         />
       )}
-      {dialog?.kind === 'job' && (
-        <ActionDialog
-          title={`${dialog.action.label}: ${dialog.job.title}`}
-          detail={
-            <p className="text-sm text-[var(--text-muted)] break-words">
-              {dialog.job.blockedNote ? `Blocked: ${dialog.job.blockedNote}` : 'Blocked with no reason given.'}
-            </p>
-          }
-          fieldLabel={dialog.action.op === 'unblock' ? 'Why can the job move now?' : 'Note (optional)'}
-          submitLabel={dialog.action.op === 'unblock' ? 'Unblock' : 'Send nudge'}
-          required={dialog.action.op === 'unblock'}
-          onSubmit={async (note) => {
-            const { op, agent } = dialog.action;
-            const res = await run(op, { job: dialog.job.id, ...(note ? { note } : {}), ...(agent ? { agent } : {}) });
-            if (!res.ok) return res.error;
-            setNotice(op === 'unblock' ? 'Unblocked. The owner sees it in the next Brief.' : `Nudged ${res.data.to}.`);
-            return null;
-          }}
-          onClose={() => setDialog(null)}
-        />
-      )}
+      {blocked && <BlockedJobDialog dialog={blocked} run={run} onSaved={setNotice} onClose={() => setBlocked(null)} />}
       <InboxUndoToast
         open={Boolean(notice)}
         message={notice}
@@ -216,8 +179,15 @@ export function WorkView({
           columns={columns}
           label="Space Work Board"
           renderActions={(task) => {
-            const button = jobAction(jobs.find((j) => j.id === task.id));
-            return button ? <div className="mt-3">{button}</div> : null;
+            const job = jobs.find((j) => j.id === task.id);
+            return (
+              <div className="mt-3 flex flex-wrap items-center gap-2">
+                <Link href={jobHref(task.id)} aria-label={`Open job: ${task.title}`} className={ACTION_BUTTON}>
+                  Open
+                </Link>
+                {jobAction(job)}
+              </div>
+            );
           }}
           addTask={canWrite ? { columnId: 'open', onAdd: newTask } : undefined}
         />
@@ -231,7 +201,11 @@ export function WorkView({
                 <div className="min-w-0 flex-1 space-y-1">
                   <div className="flex flex-wrap items-center gap-2">
                     <KindChip kind={STAGE_KIND[j.stage] || j.stage} />
-                    <h2 className="break-words text-sm font-semibold text-[var(--text)]">{j.title}</h2>
+                    <h2 className="break-words text-sm font-semibold text-[var(--text)]">
+                      <Link href={jobHref(j.id)} className="hover:text-[var(--link)] hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus)]">
+                        {j.title}
+                      </Link>
+                    </h2>
                   </div>
                   {j.blockedNote ? (
                     <p className="text-xs text-[var(--danger)]">Blocked: {j.blockedNote}</p>
