@@ -69,3 +69,22 @@ test("apps/dashboard/app/globals.css imports tokens + bundle and maps @theme wit
   const rawHex = globals.match(/#[0-9a-fA-F]{3,8}\b/g);
   assert.equal(rawHex, null, `globals.css must not contain raw hex: ${rawHex}`);
 });
+
+test("the landscape look is opt-in, so current pages keep their values", () => {
+  const css = readFileSync(join(ROOT, "public/ds/tokens/logmem.css"), "utf8");
+  const at = css.indexOf(':root[data-look="landscape"]');
+  assert.ok(at > 0, "landscape block must exist");
+  const base = css.slice(0, at);
+  assert.match(base, /--bg: #F4F6F5;/);
+  assert.match(base, /--font-sans: "IBM Plex Sans"/);
+  const look = css.slice(base.length);
+  for (const value of ["--bg: #EEF3F0;", "--font-display: Newsreader", "--font-sans: Inter"]) assert.ok(look.includes(value), `landscape look must set ${value}`);
+  assert.match(look, /\[data-look="landscape"\]\[data-theme="dark"\] \{\s*--bg: #0C1211;/, "dark must win over the light landscape values");
+  for (const file of ["newsreader", "inter", "jetbrains-mono"]) {
+    assert.ok(css.includes(`../fonts/${file}-latin-variable.woff2`));
+    assert.ok(readFileSync(join(ROOT, `public/ds/fonts/${file}-latin-variable.woff2`)).length > 1000);
+  }
+  const bundle = readFileSync(join(ROOT, "public/ds/components/bundle.css"), "utf8");
+  for (const part of ["pane", "well", "ask", "prompt", "steps", "agent-chip", "tip"]) assert.ok(bundle.includes(`.lm-${part} {`), `missing .lm-${part}`);
+  assert.doesNotMatch(bundle, /(^|\n)\.lm-btn--primary\{background:var\(--action\)/, "the live button must not change yet");
+});
