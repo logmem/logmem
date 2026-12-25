@@ -13,7 +13,7 @@ import { createWorkspace, setMembership } from "../src/http/workspaces.mjs";
 import { actionRefusal, actionRule, createJob, runSpaceAction } from "../src/http/space-actions.mjs";
 import { resolveDashboardViewer } from "../apps/dashboard/lib/server/viewer.mjs";
 import { ActionError, approveProblem, blockedJobAction, decisionLock, sendAction } from "../apps/dashboard/lib/actions-model.mjs";
-import { splitDecisions, toTrayItem } from "../apps/dashboard/lib/decisions-model.mjs";
+import { answeredText, filterAnswered, splitDecisions, toTrayItem } from "../apps/dashboard/lib/decisions-model.mjs";
 import { normalizeJobs } from "../apps/dashboard/lib/work-model.mjs";
 import { buildComments, buildJobDetail, buildTask, recordId, safeHref } from "../apps/dashboard/lib/job-detail-model.mjs";
 import { discussion } from "../src/http/interactions.mjs";
@@ -91,6 +91,9 @@ test("the Decisions page sorts asks into open, postponed and answered", async ()
   assert.deepEqual([end.open.length, end.later.length], [0, 0]);
   const [d] = end.answered;
   assert.deepEqual([d.summary, d.askedBy, d.answeredBy, d.verdict.label, d.note, d.action, d.where, d.href], [a.summary, "atlas", OWNER, "Changes requested", "Fix the changelog", "npm publish", "ship", "/space/ops/work/ship"]);
+  const found = (query, agent) => filterAnswered(end.answered, { query, agent }).length;
+  assert.deepEqual([found("changelog RELEASE"), found("changelog missing"), found("", "atlas"), found("", "bob")], [1, 0, 1, 0]);
+  assert.match(answeredText(end.answered, "ops"), /^LogMem answered decisions\nSpace: ops\n- Ship the release\? \| Changes requested \| user_owner0000000001 \| \d{4}-.+ \| trail \S+$/);
   // An unknown verdict or a missing answer still shows a row.
   assert.deepEqual(splitDecisions({ decided: [{ ask: { trail: "x" }, answer: { payload: { verdict: "constructor" } } }, null] }, "ops").answered.map((r) => [r.summary, r.verdict.label]), [["Untitled decision", "Answered"]]);
 });

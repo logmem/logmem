@@ -14,6 +14,7 @@ export const SPACE_PAGES = Object.freeze([
   'plans',
   'agents',
   'activity',
+  'knowledge',
   'access',
 ]);
 
@@ -49,10 +50,10 @@ export const PATH_HEADER = 'x-logmem-path';
 // An id may hold : @ or +, which a link writes as %3A, %40 or %2B.
 const RECORD_SEGMENT = /^[A-Za-z0-9_](?:[A-Za-z0-9._:@+-]|%3A|%40|%2B){0,199}$/i;
 
-/** Like safeReturnTo, and it also keeps the settings page and the agent, job, plan and task pages. */
+/** Like safeReturnTo, and it also keeps the settings page and the agent, job, plan, task and channel pages. */
 export function safeRenewTarget(path) {
   if (typeof path !== 'string') return SELECT_SPACE_PATH;
-  const match = /^\/space\/([^/]+)\/(settings|(?:agents|work|plans|tasks)\/([^/]+))$/.exec(path);
+  const match = /^\/space\/([^/]+)\/(settings|(?:agents|work|plans|tasks|knowledge)\/([^/]+))$/.exec(path);
   if (!match) return safeReturnTo(path);
   const [, space, page, record] = match;
   if (page.startsWith('plans/')) {

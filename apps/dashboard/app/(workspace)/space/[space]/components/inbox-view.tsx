@@ -1461,6 +1461,7 @@ export function InboxView({
                         <span className="font-mono text-[var(--text-subtle)]">
                           {relativeTime(entry.ts, now)}
                         </span>
+                        {entry.unverified && <strong title="LogMem could not verify that a person made this decision." className="font-semibold text-[var(--warning)]">Unverified</strong>}
                         {entry.where && (
                           <span className="rounded-full border border-[var(--border)] bg-[var(--surface-sunken)] px-2 py-0.5 font-mono text-[11px] break-all">
                             {entry.where.replace(/^job:/, '')}
