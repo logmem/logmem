@@ -1,15 +1,26 @@
 import {test,expect} from '@playwright/test';
-test('onboarding has one decorative companion and a working static fallback',async({page})=>{
+// The pad avatar replaced the animated orb on the setup page. Its message is fixed text about the steps, never a status.
+test('setup has one decorative companion that says what the steps are',async({page})=>{
  const errors=[];page.on('pageerror',e=>errors.push(e.message));
- await page.addInitScript(()=>{const original=HTMLCanvasElement.prototype.getContext;HTMLCanvasElement.prototype.getContext=function(type,...args){return type==='webgl'?null:original.call(this,type,...args);};});
- await page.goto('/onboarding');const guide=page.getByRole('complementary',{name:'Setup guide'});await expect(guide).toBeVisible();await expect(page.locator('.ob-orb')).toHaveCount(1);await expect(guide.locator('.ob-orb')).toHaveAttribute('aria-hidden','true');await expect(guide.locator('.ob-orb-fallback')).toBeVisible();await expect(guide).toContainText('Open your workspace');await expect(page.locator('body')).toHaveJSProperty('scrollWidth',await page.evaluate(()=>document.documentElement.clientWidth));
- expect(errors).toEqual([]);await page.screenshot({path:'/private/tmp/logmem-orb-fallback-'+test.info().project.name+'.png',fullPage:true});
+ await page.goto('/start');
+ const guide=page.getByRole('complementary',{name:'Setup guide'});
+ await expect(guide).toBeVisible();
+ await expect(guide.locator('.lm-pad-avatar')).toHaveCount(1);
+ await expect(guide.locator('.lm-pad-avatar')).toBeVisible();
+ await expect(guide.locator('.lm-pad-avatar')).toHaveAttribute('aria-hidden','true');
+ await expect(guide).toContainText('Set up your client, test Redis, and write your first note.');
+ expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
+ expect(errors).toEqual([]);
 });
-test('orb respects reduced motion and guidance never claims a connection',async({page})=>{
- await page.emulateMedia({reducedMotion:'reduce'});await page.addInitScript(()=>{window.orbDraws=0;const original=WebGLRenderingContext.prototype.drawArrays;WebGLRenderingContext.prototype.drawArrays=function(...args){window.orbDraws++;return original.apply(this,args);};});
- await page.goto('/onboarding');await expect(page.locator('[data-setup-companion]')).toHaveAttribute('data-gl',/true|false/);await page.evaluate(()=>{document.body.dataset.obStep='connect';});await expect(page.locator('[data-companion-message]')).toHaveText('Connect one agent, then check its first entry.');
- const sample=()=>page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(()=>resolve(window.orbDraws)))));
- await expect(page.locator('[data-setup-companion]')).toHaveAttribute('data-gl','true');
- await sample();const a=await sample(),b=await sample();expect(a).toBeGreaterThan(0);expect(b).toBe(a);
- await page.evaluate(()=>{document.body.dataset.obStep='first';});await expect(page.locator('[data-companion-message]')).toContainText('verify your own agent');await page.screenshot({path:'/private/tmp/logmem-orb-'+test.info().project.name+'.png',fullPage:true});
+test('the companion keeps still with reduced motion and never claims a connection',async({page})=>{
+ await page.emulateMedia({reducedMotion:'reduce'});
+ await page.goto('/start');
+ const guide=page.getByRole('complementary',{name:'Setup guide'});
+ await expect(guide.locator('.lm-pad-avatar')).toBeVisible();
+ const moving=()=>guide.evaluate(g=>g.getAnimations({subtree:true}).filter(a=>a.playState==='running'&&a.effect.getComputedTiming().duration>1).length);
+ for(const step of ['connect','redis','first']){
+  await page.evaluate(s=>{document.body.dataset.obStep=s;},step);
+  expect(await moving(),step).toBe(0);
+  await expect(guide).not.toContainText(/connected|verified|online/i);
+ }
 });
