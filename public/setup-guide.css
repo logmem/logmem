@@ -16,10 +16,6 @@
 .setup-reader{margin-top:20px}.setup-reader pre{max-height:360px;overflow-y:auto}
 .setup-note{font-size:12px!important}.setup-guide button:focus-visible,.setup-guide a:focus-visible{outline:2px solid var(--brand);outline-offset:3px}
 :root[data-app-theme] body.lm{background:var(--bg);color:var(--text)}
-:root[data-app-theme] .signin-card{background:var(--surface);border-color:var(--border)}
-:root[data-app-theme] .signin-note,:root[data-app-theme] .signin-access{border-color:var(--border)}
-:root[data-app-theme] .signin-nav a,:root[data-app-theme] .signin-card a,:root[data-app-theme] .signin-story .lm-eyebrow{color:var(--brand)}
-:root[data-app-theme] .signin-intro,:root[data-app-theme] .signin-access,:root[data-app-theme] .signin-note p,:root[data-app-theme] .signin-story>p,:root[data-app-theme] .signin-story h1 span,:root[data-app-theme] .signin-footer,:root[data-app-theme] #signin-status{color:var(--text-muted)}
 @media(max-width:600px){.setup-guide-panel{padding:16px}.setup-guide-panel h3{font-size:21px}.setup-guide-actions .lm-btn{flex:1 1 auto}.setup-guide-actions>.lm-btn:last-child{margin-left:0}.setup-trail{gap:5px}.setup-trail button{padding:6px 8px}}
 :root[data-app-theme="midnight"] img[src$="/logmem-lockup.svg"]{content:url('/ds/logos/logmem-lockup-reversed.svg')}
 :root[data-app-theme="midnight"] img[src$="/logmem-symbol.svg"]{content:url('/ds/logos/logmem-symbol-reversed.svg')}
