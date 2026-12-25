@@ -1,28 +1,11 @@
-/* Sign-in: the reference look for the whole site. Colours come from tokens, so every theme works. */
-body.lm { margin: 0; min-height: 100vh; background: var(--app-canvas, var(--bg)); color: var(--text); }
-.signin-layout { max-width: 1120px; min-height: 65vh; margin: 35px auto; padding: 32px; display: grid; grid-template-columns: 1.1fr 1fr; align-items: center; gap: 100px; }
-.signin-story .lm-eyebrow { color: var(--brand); letter-spacing: .1em; font-size: 10px; }
-.signin-story h1 { font: 600 clamp(38px, 5vw, 62px)/1.08 var(--font-display); letter-spacing: -.05em; margin: 26px 0; }
-.signin-story h1 span { color: var(--text-subtle); }
-.signin-story h1::after { content: ""; display: block; width: 132px; height: 12px; margin-top: 14px; border-bottom: 3px solid var(--fun-teal); border-radius: 50%/100%; transform: rotate(-1.5deg); }
-.signin-story > p { max-width: 370px; font-size: 17px; line-height: 1.7; color: var(--text-muted); }
-.signin-note { margin-top: 55px; border-top: 1px solid var(--border); padding-top: 24px; display: flex; align-items: start; gap: 16px; }
-.signin-note p { font-size: 13px; line-height: 1.65; max-width: 300px; color: var(--text-muted); margin: 0; }
-.signin-card { position: relative; min-width: 0; padding: 35px; background: var(--surface); border: 1px solid var(--border); border-radius: 20px; box-shadow: var(--app-shadow); }
-.signin-card::before { content: ""; position: absolute; inset: -5px; border: 1.5px solid var(--fun-teal); opacity: .45; border-radius: 22px 26px 21px 25px / 25px 21px 26px 22px; transform: rotate(-.4deg); pointer-events: none; }
-.signin-card h2 { font-size: 23px; letter-spacing: -.025em; margin: 0 0 8px; }
-.signin-intro { color: var(--text-muted); font-size: 14px; margin: 0 0 28px; }
-.signin-access { font-size: 12px; color: var(--text-muted); border-top: 1px solid var(--border); padding-top: 20px; margin-top: 24px; }
-.signin-card a { color: var(--brand); }
-#signin-status { font-size: 13px; color: var(--text-muted); }
-#signin-status:empty { display: none; }
-.signin-footer { max-width: 1120px; margin: 0 auto; padding: 24px 32px; font-size: 12px; color: var(--text-subtle); }
-@media (max-width: 1000px) {
- .signin-layout { grid-template-columns: minmax(0,1fr); gap: 30px; margin: 0 auto; padding: 26px 22px; }
- .signin-note { display: none; }
- .signin-story h1 { font-size: 39px; margin: 20px 0; }
- .signin-story > p { font-size: 15px; margin-bottom: 0; }
- .signin-card { padding: 26px 22px; }
-}
-
-#signin-retry[hidden] { display: none; }
+/* Sign-in: one centred pane on the still ridges. Clerk draws the form inside #signin-root. */
+.interior .signin-layout{margin-inline:auto;min-height:calc(100svh - 90px);padding-block:32px;display:grid;place-items:center;align-content:center}
+.signin-card{box-sizing:border-box;width:min(464px,100%);min-width:0;padding:36px 32px}
+.interior main .signin-card h1{font-size:clamp(32px,5vw,42px)}
+.interior .signin-card p{font-size:15px;color:var(--text-muted)}
+.interior .signin-card .signin-intro{margin:12px 0 24px}
+.interior .signin-card .signin-intro+p{margin:-12px 0 24px}
+.interior .signin-card .signin-access{margin-top:24px;padding-top:18px;border-top:1px solid var(--border);font-size:14px}
+#signin-status:empty,#signin-retry[hidden]{display:none}
+.interior main #signin-retry{margin-top:14px}
+@media (max-width:560px){.signin-card{padding:28px 20px}}
