@@ -13,6 +13,7 @@ import { createWorkspace, setMembership } from "../src/http/workspaces.mjs";
 import { actionRefusal, actionRule, createJob, runSpaceAction } from "../src/http/space-actions.mjs";
 import { resolveDashboardViewer } from "../apps/dashboard/lib/server/viewer.mjs";
 import { ActionError, approveProblem, blockedJobAction, decisionLock, sendAction } from "../apps/dashboard/lib/actions-model.mjs";
+import { splitDecisions, toTrayItem } from "../apps/dashboard/lib/decisions-model.mjs";
 import { normalizeJobs } from "../apps/dashboard/lib/work-model.mjs";
 import { buildComments, buildJobDetail, buildTask, recordId, safeHref } from "../apps/dashboard/lib/job-detail-model.mjs";
 import { discussion } from "../src/http/interactions.mjs";
@@ -45,8 +46,8 @@ const refused = (code) => (e) => { assert.equal(actionRefusal(e)?.body.code ?? a
 
 test("each action needs its own permission, and an unknown one is refused", () => {
   assert.deepEqual(actionRule("decide"), { permission: "approve", intent: "decide" });
-  for (const op of ["confirm_done", "keep_open", "nudge", "unblock", "comment", "task_step", "task_done", "task_cant_do", "create_job"]) assert.deepEqual(actionRule(op), { permission: "write", intent: "work" });
-  for (const op of ["lane", "constructor", "", undefined, {}]) assert.throws(() => actionRule(op), refused("invalid_action"));
+  for (const op of ["confirm_done", "keep_open", "nudge", "unblock", "plan_priority", "comment", "task_step", "task_done", "task_cant_do", "create_job"]) assert.deepEqual(actionRule(op), { permission: "write", intent: "work" });
+  for (const op of ["lanes", "constructor", "", undefined, {}]) assert.throws(() => actionRule(op), refused("invalid_action"));
 });
 
 test("a viewer cannot take any action, and a contributor without approval cannot decide", async () => {
@@ -71,6 +72,37 @@ test("approve needs the version on screen, and a typed confirmation when it cann
   assert.equal(r.entry.by, me);
   assert.equal(await waiting(t), undefined);
   await assert.rejects(t.run("decide", { trail: a.trail, verdict: "reject", note: "No", expected_hash: a.ask_digest }), refused("not_pending"));
+});
+
+test("the Decisions page sorts asks into open, postponed and answered", async () => {
+  const t = await setup();
+  const page = async () => splitDecisions(await buildView(t.redis, t.space.namespace, "decisions", { person: me }), "ops");
+  const card = (d) => toTrayItem(d, { space: "ops", person: me, canApprove: true, now: Date.now() });
+  assert.deepEqual(await page(), { open: [], later: [], answered: [] });
+  const a = await ask(t, { reversible: true });
+  const open = card((await page()).open[0]);
+  assert.deepEqual([open.irreversible, open.deferred, open.locked, open.commentHref], [false, false, null, "/space/ops/work/ship"]);
+  await t.run("decide", { trail: a.trail, verdict: "defer", note: "After lunch", expected_hash: a.ask_digest });
+  const after = await page();
+  assert.deepEqual([after.open.length, after.later.length], [0, 1]);
+  assert.match(card(after.later[0]).deferredText, /^Postponed .+ by .+: After lunch$/);
+  await t.run("decide", { trail: a.trail, verdict: "reject", note: "Fix the changelog", expected_hash: open.digest });
+  const end = await page();
+  assert.deepEqual([end.open.length, end.later.length], [0, 0]);
+  const [d] = end.answered;
+  assert.deepEqual([d.summary, d.askedBy, d.answeredBy, d.verdict.label, d.note, d.action, d.where, d.href], [a.summary, "atlas", OWNER, "Changes requested", "Fix the changelog", "npm publish", "ship", "/space/ops/work/ship"]);
+  // An unknown verdict or a missing answer still shows a row.
+  assert.deepEqual(splitDecisions({ decided: [{ ask: { trail: "x" }, answer: { payload: { verdict: "constructor" } } }, null] }, "ops").answered.map((r) => [r.summary, r.verdict.label]), [["Untitled decision", "Answered"]]);
+});
+
+test("a question that still waits stays in the decisions view after the log moves on", async () => {
+  const t = await setup();
+  const a = await ask(t);
+  for (const [ns, id] of [["job", "ship"], ["agent", "atlas"]]) for (let i = 1; i <= 110; i++) await t.store.append(ns, id, { ts: a.ts + i, kind: "progress", by: "agent:atlas", trail: `p-${ns}-${i}`, summary: `Step ${i}` });
+  const old = await waiting(t);
+  assert.deepEqual([old?.trail, old?.ask_digest, old?.where], [a.trail, a.ask_digest, a.where]);
+  await t.run("decide", { trail: a.trail, verdict: "approve", confirm: "approve", expected_hash: old.ask_digest });
+  assert.equal(await waiting(t), undefined);
 });
 
 test("reject keeps the note, and decide later keeps the decision open", async () => {

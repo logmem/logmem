@@ -35,12 +35,12 @@ export function JobDetailView({ space, job, comments, commentsFailed, older, per
   const [notice, setNotice] = useState('');
   const log = older ?? { log: job.log, nextCursor: job.nextCursor };
   const href = `/space/${space}/work/${encodeURIComponent(job.id)}`;
-  const facts = [
+  const facts: Array<[string, React.ReactNode]> = [
     ['Owner', job.owner || 'Unassigned'],
-    ['Plan', job.plan],
+    ['Plan', job.plan && <Link href={`/space/${space}/plans/${encodeURIComponent(job.plan)}`} className={`text-[var(--link)] hover:underline ${FOCUS}`}>{job.plan}</Link>],
     ['Track', job.track],
     ['Due', job.due],
-  ].filter(([, value]) => value);
+  ];
 
   return (
     <div className="space-y-6 font-sans">
@@ -60,7 +60,7 @@ export function JobDetailView({ space, job, comments, commentsFailed, older, per
           }
         />
         <dl className="flex flex-wrap gap-x-5 gap-y-1 text-xs text-[var(--text-muted)]">
-          {facts.map(([name, value]) => (
+          {facts.filter(([, value]) => value).map(([name, value]) => (
             <div key={name} className="flex gap-1.5">
               <dt>{name}</dt>
               <dd className="font-medium text-[var(--text)] break-all">{value}</dd>

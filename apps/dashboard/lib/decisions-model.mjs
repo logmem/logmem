@@ -1,0 +1,78 @@
+// Pure rules for decisions. The Inbox and the Decisions page use the same ones.
+import { approveProblem, decisionLock } from './actions-model.mjs';
+import { relativeTime, shortName, sortDecisionsUrgency } from './inbox-model.mjs';
+
+const text = (v) => (typeof v === 'string' && v.trim() ? v.trim() : null);
+
+/** One waiting ask from the server's decisions view, with safe defaults. */
+export function toDecision(a) {
+  return {
+    trail: String(a.trail ?? ''),
+    summary: String(a.summary ?? 'Untitled decision'),
+    by: String(a.by ?? 'unknown'),
+    to: a.to ? String(a.to) : undefined,
+    ts: Number(a.ts) || 0,
+    where: a.where ? String(a.where) : undefined,
+    ask_digest: a.ask_digest ? String(a.ask_digest) : undefined,
+    deferred: a.deferred ?? null,
+    payload: a.payload ?? {},
+  };
+}
+
+/** The page of the job a decision belongs to, or null. */
+export function decisionJobHref(space, where) {
+  const job = /^job:(.+)$/.exec(String(where ?? ''))?.[1];
+  return job ? `/space/${space}/work/${encodeURIComponent(job)}` : null;
+}
+
+const VERDICT = { approve: { label: 'Approved', tone: 'success' }, reject: { label: 'Changes requested', tone: 'danger' } };
+
+function toAnswered(space, { ask, answer }) {
+  const payload = answer?.payload ?? {};
+  return {
+    trail: String(ask.trail),
+    summary: text(ask.summary) ?? 'Untitled decision',
+    askedBy: shortName(ask.by),
+    answeredBy: answer?.by ? shortName(answer.by) : null,
+    at: Number(answer?.ts) || 0,
+    verdict: (Object.hasOwn(VERDICT, String(payload.verdict)) && VERDICT[payload.verdict]) || { label: 'Answered', tone: 'neutral' },
+    note: text(payload.note),
+    action: text(ask.payload?.action),
+    where: ask.where ? shortName(ask.where) : null,
+    href: decisionJobHref(space, ask.where),
+  };
+}
+
+/** The three sections of the page. A postponed ask still waits, so it is not in Open. */
+export function splitDecisions(view, space) {
+  const waiting = sortDecisionsUrgency(view?.waiting).map(toDecision);
+  const decided = Array.isArray(view?.decided) ? view.decided : [];
+  return {
+    open: waiting.filter((d) => !d.deferred),
+    later: waiting.filter((d) => d.deferred),
+    answered: decided.filter((r) => r?.ask).map((r) => toAnswered(space, r)).sort((a, b) => b.at - a.at),
+  };
+}
+
+/** What the decision card shows, and what this person can do with it. */
+export function toTrayItem(d, { space, person, canApprove, now }) {
+  const where = d.where ? d.where.replace(/^job:/, '') : undefined;
+  const irreversible = d.payload?.reversible !== true;
+  return {
+    trail: d.trail,
+    digest: d.ask_digest,
+    summary: d.summary,
+    byLabel: shortName(d.by),
+    ageLabel: relativeTime(d.ts, now),
+    whereLabel: where,
+    commentHref: decisionJobHref(space, d.where) ?? undefined,
+    action: d.payload?.action,
+    touches: where,
+    blockedAgent: irreversible ? shortName(d.by) : undefined,
+    irreversible,
+    deferred: Boolean(d.deferred),
+    deferredText: d.deferred ? `Postponed ${relativeTime(d.deferred.at, now)} by ${shortName(d.deferred.by)}${text(d.deferred.note) ? `: ${text(d.deferred.note)}` : ''}` : undefined,
+    locked: decisionLock(d, { person, canApprove }),
+    approveProblem: approveProblem(d),
+  };
+}

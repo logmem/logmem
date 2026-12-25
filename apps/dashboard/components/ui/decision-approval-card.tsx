@@ -27,6 +27,10 @@ export interface DecisionTrayItem {
   blockedAgent?: string;
   irreversible: boolean;
   deferred?: boolean;
+  /** Who postponed it, when and why. */
+  deferredText?: string;
+  /** Where to comment on this one. Without it, the link goes to the tray's commentHref. */
+  commentHref?: string;
   /** Why this person cannot answer. Shown in place of the buttons. */
   locked?: string | null;
   /** Why Approve is off. The other answers still work. */
@@ -38,9 +42,15 @@ export type DecisionVerdict = 'approve' | 'reject' | 'defer';
 export interface DecisionApprovalTrayProps {
   items: DecisionTrayItem[];
   totalCount: number;
-  showAll: boolean;
-  onToggleShowAll: () => void;
-  boardHref: string;
+  title?: string;
+  headingId?: string;
+  /** Text beside the count. By default it says how many need input. */
+  caption?: string;
+  showAll?: boolean;
+  /** Without it, the tray shows every item it gets and has no "See all" button. */
+  onToggleShowAll?: () => void;
+  /** A link to the page with every decision. */
+  allHref?: string;
   commentHref: string;
   onCopyAction?: (action: string) => void;
   /** Saves the answer. Resolves with an error to show, or null when it is saved. */
@@ -58,9 +68,12 @@ const FOCUS =
 export function DecisionApprovalTray({
   items,
   totalCount,
+  title = 'Decisions',
+  headingId = 'inbox-decisions-h',
+  caption,
   showAll,
   onToggleShowAll,
-  boardHref,
+  allHref,
   commentHref,
   onCopyAction,
   onAction,
@@ -136,19 +149,18 @@ export function DecisionApprovalTray({
               hasIrreversible ? 'bg-[var(--danger)]' : 'bg-[var(--decision)]'
             }`}
           />
-          <h2 id="inbox-decisions-h" className="font-heading text-[15px] font-semibold text-[var(--text)]">
-            Decisions
+          <h2 id={headingId} className="font-heading text-[15px] font-semibold text-[var(--text)]">
+            {title}
           </h2>
           <span className="inline-flex h-5 min-w-[22px] items-center justify-center rounded-full bg-[var(--decision-subtle)] px-2 font-mono text-xs font-semibold tabular-nums text-[var(--decision)]">
             {totalCount}
           </span>
           <span className="text-xs font-medium text-[var(--text-muted)]">
-            {totalCount === 1 ? '1 needs your input' : `${totalCount} need your input`}
-            {hasIrreversible ? ' · irreversible first' : ''}
+            {caption ?? `${totalCount === 1 ? '1 needs your input' : `${totalCount} need your input`}${hasIrreversible ? ' · irreversible first' : ''}`}
           </span>
         </div>
         <div className="flex items-center gap-1.5">
-          {totalCount > 3 && (
+          {onToggleShowAll && totalCount > 3 && (
             <button
               type="button"
               onClick={onToggleShowAll}
@@ -157,12 +169,14 @@ export function DecisionApprovalTray({
               {showAll ? 'Show top 3' : `See all ${totalCount}`}
             </button>
           )}
-          <Link
-            href={boardHref}
-            className={`rounded-[var(--radius-sm)] px-2 py-1 text-xs font-medium text-[var(--text-muted)] hover:bg-[var(--surface)] hover:text-[var(--text)] ${FOCUS}`}
-          >
-            Brief view
-          </Link>
+          {allHref && (
+            <Link
+              href={allHref}
+              className={`rounded-[var(--radius-sm)] px-2 py-1 text-xs font-medium text-[var(--text-muted)] hover:bg-[var(--surface)] hover:text-[var(--text)] ${FOCUS}`}
+            >
+              All decisions
+            </Link>
+          )}
         </div>
       </header>
 
@@ -258,6 +272,7 @@ export function DecisionApprovalTray({
 
                   {!isFolded && (
                     <div className="space-y-2.5 pt-0.5">
+                      {item.deferredText && <p className="text-xs text-[var(--text-muted)] break-words">{item.deferredText}</p>}
                       {item.irreversible && (item.touches || item.blockedAgent) && (
                         <div className="space-y-0.5 rounded-[8px] border border-[var(--danger)]/30 bg-[var(--danger-subtle)] px-2.5 py-2 text-xs text-[var(--text)]">
                           {item.touches && (
@@ -391,7 +406,8 @@ export function DecisionApprovalTray({
                             </button>
                             <Link
                               data-kb-comment="true"
-                              href={commentHref}
+                              prefetch={false}
+                              href={item.commentHref ?? commentHref}
                               className={`inline-flex items-center gap-1 rounded-[7px] px-2 py-1.5 text-xs font-medium text-[var(--text-muted)] hover:bg-[var(--surface-sunken)] hover:text-[var(--text)] ${FOCUS}`}
                             >
                               <MessageSquare className="h-3.5 w-3.5" aria-hidden="true" />
