@@ -1,0 +1,201 @@
+// Actions a person takes from the Next dashboard: the vanilla write functions, behind the same
+// permission, intent, suspension and space rules.
+process.env.LOGMEM_DECIDE_SECRET ||= "test-only-decide-key-0123456789abcdef";
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+import { createMemoryRedis } from "../src/lib/memory-redis.mjs";
+import { createStore } from "../src/core/store.mjs";
+import { createCoordItem } from "../src/core/coord.mjs";
+import { buildView } from "../src/http/view.mjs";
+import { createWorkspace, setMembership } from "../src/http/workspaces.mjs";
+import { actionRefusal, actionRule, createJob, runSpaceAction } from "../src/http/space-actions.mjs";
+import { resolveDashboardViewer } from "../apps/dashboard/lib/server/viewer.mjs";
+import { ActionError, approveProblem, blockedJobAction, decisionLock, sendAction } from "../apps/dashboard/lib/actions-model.mjs";
+import { normalizeJobs } from "../apps/dashboard/lib/work-model.mjs";
+import { createLogmem } from "./space-context.mjs";
+
+const OWNER = "user_owner0000000001", GUEST = "user_guest0000000001";
+const me = `human:${OWNER}`;
+
+async function setup() {
+  const redis = createMemoryRedis();
+  const { workspace, space } = await createWorkspace({ userId: OWNER, name: "Acme", firstSpaceName: "Ops", requestId: "req-act-01" }, { redis });
+  const viewer = (userId, action) => resolveDashboardViewer({ workspaceId: workspace.id, spaceId: space.id, action }, { redis, env: {}, session: async () => ({ status: "signed-in", userId }) });
+  // What the route does: the action picks the permission, the viewer is resolved with it.
+  const run = async (op, fields = {}, userId = OWNER) => runSpaceAction(await viewer(userId, actionRule(op).permission), { ...fields, op }, { redis, env: {} });
+  return { redis, workspace, space, viewer, run, store: createStore(redis, { space: space.namespace }) };
+}
+
+async function ask(t, extra = {}) {
+  const lm = createLogmem({ workRules: "warn", redis: t.redis, space: t.space.namespace, surface: "codex", sessionId: "s1" });
+  await lm.callTool("logmem_start", { agent: "atlas" });
+  await lm.callTool("logmem_assign", { job: "ship", title: "Ship it" });
+  await lm.callTool("logmem_ask", { where: "job:ship", question: "Ship the release?", action: "npm publish", ...extra });
+  return waiting(t);
+}
+const waiting = async (t) => (await buildView(t.redis, t.space.namespace, "decisions", { person: me })).waiting[0];
+const refused = (code) => (e) => { assert.equal(actionRefusal(e)?.body.code ?? actionRefusal(e)?.status, code); return true; };
+
+test("each action needs its own permission, and an unknown one is refused", () => {
+  assert.deepEqual(actionRule("decide"), { permission: "approve", intent: "decide" });
+  for (const op of ["confirm_done", "keep_open", "nudge", "unblock", "create_job"]) assert.deepEqual(actionRule(op), { permission: "write", intent: "work" });
+  for (const op of ["lane", "constructor", "", undefined, {}]) assert.throws(() => actionRule(op), refused("invalid_action"));
+});
+
+test("a viewer cannot take any action, and a contributor without approval cannot decide", async () => {
+  const t = await setup();
+  const role = (r, n) => setMembership({ actorId: OWNER, workspaceId: t.workspace.id, userId: GUEST, role: r, spaces: { [t.space.id]: { role: r === "viewer" ? r : "editor", canApprove: false } }, requestId: `req-member-${n}` }, { redis: t.redis });
+  await role("viewer", 1);
+  for (const op of ["decide", "confirm_done", "keep_open", "nudge", "unblock", "create_job"]) await assert.rejects(t.run(op, { job: "x", title: "X" }, GUEST), { status: 403 });
+  await role("contributor", 2);
+  await assert.rejects(t.run("decide", {}, GUEST), { status: 403 });
+  assert.equal((await t.run("create_job", { job: "task-1", title: "Allowed" }, GUEST)).ok, true);
+});
+
+test("approve needs the version on screen, and a typed confirmation when it cannot be undone", async () => {
+  const t = await setup();
+  const a = await ask(t);
+  assert.ok(a.ask_digest);
+  await assert.rejects(t.run("decide", { trail: a.trail, verdict: "approve", confirm: "approve" }), refused("reload_required"));
+  await assert.rejects(t.run("decide", { trail: a.trail, verdict: "approve", confirm: "approve", expected_hash: "0".repeat(64) }), refused("stale_ask"));
+  await assert.rejects(t.run("decide", { trail: a.trail, verdict: "approve", expected_hash: a.ask_digest }), refused("confirm_required"));
+  assert.ok(await waiting(t), "nothing was decided");
+  const r = await t.run("decide", { trail: a.trail, verdict: "approve", confirm: "approve", expected_hash: a.ask_digest, by: "human:forged" });
+  assert.equal(r.entry.by, me);
+  assert.equal(await waiting(t), undefined);
+  await assert.rejects(t.run("decide", { trail: a.trail, verdict: "reject", note: "No", expected_hash: a.ask_digest }), refused("not_pending"));
+});
+
+test("reject keeps the note, and decide later keeps the decision open", async () => {
+  const t = await setup();
+  const a = await ask(t, { reversible: true });
+  await t.run("decide", { trail: a.trail, verdict: "defer", expected_hash: a.ask_digest });
+  assert.ok((await waiting(t)).deferred);
+  const r = await t.run("decide", { trail: a.trail, verdict: "reject", note: "Fix the changelog", expected_hash: a.ask_digest });
+  assert.equal(r.entry.payload.note, "Fix the changelog");
+  assert.equal(await waiting(t), undefined);
+});
+
+test("confirm done, keep open, unblock and nudge write as the signed-in person, at server time", async () => {
+  const t = await setup();
+  for (const id of ["a", "b", "c"]) { await t.store.setWho("job", id, { title: id }); await t.store.setNow("job", id, { stage: "active", owner: "agent:atlas" }); }
+  const forged = { by: "human:forged", now: 1, space: "other" };
+  const start = Date.now();
+  const done = await t.run("confirm_done", { job: "a", ...forged });
+  assert.deepEqual([done.entry.by, done.entry.ts >= start], [me, true]);
+  assert.equal((await t.store.getNow("job", "a")).stage, "done");
+  await assert.rejects(t.run("confirm_done", { job: "a" }), refused(409));
+
+  await t.run("keep_open", { job: "b", ...forged });
+  assert.equal((await t.store.getNow("job", "b")).reconcile_dismissed.by, me);
+
+  await t.store.setNow("job", "c", { stage: "blocked", stage_at: 5, blocked_on: { type: "external", note: "vendor" } });
+  await assert.rejects(t.run("unblock", { job: "c" }), refused(400));
+  await t.run("unblock", { job: "c", note: "The vendor replied" });
+  assert.equal((await t.store.getNow("job", "c")).stage, "active");
+
+  assert.equal((await t.run("nudge", { job: "b", ...forged })).to, "atlas");
+  assert.equal((await t.store.readLog("agent", "atlas")).at(-1).by, me);
+});
+
+test("a handoff nudge replays the same request and refuses a second one for an hour", async () => {
+  const t = await setup();
+  const ts = Date.now();
+  const made = await createCoordItem(t.store, { type: "handoff", from: "atlas", to: "quill", where: "agent:atlas", summary: "Review it", request_trail: "handoff-1", trail: "handoff-1", created_at: ts, ts });
+  const item = made.id ?? made.item?.id;
+  assert.ok(item, JSON.stringify(made));
+  const request_id = "11111111-2222-3333-4444-555555555555";
+  const first = await t.run("nudge", { item, request_id });
+  assert.deepEqual(await t.run("nudge", { item, request_id }), JSON.parse(JSON.stringify(first)));
+  assert.equal((await t.store.readLog("agent", "quill")).filter((e) => e.kind === "ping").length, 1);
+  await assert.rejects(t.run("nudge", { item, request_id: request_id.replace("1", "2") }), refused(429));
+  await assert.rejects(t.run("nudge", { item, request_id: "bad:key" }), refused("invalid_request"));
+});
+
+test("a new task is open, owned by the person, and cannot be added twice", async () => {
+  const t = await setup();
+  await t.run("create_job", { job: "task-1", title: "  Call the vendor  " });
+  assert.equal((await t.store.getWho("job", "task-1")).title, "Call the vendor");
+  const now = await t.store.getNow("job", "task-1");
+  assert.deepEqual([now.stage, now.owner], ["open", me]);
+  await assert.rejects(t.run("create_job", { job: "task-1", title: "Again" }), refused("job_exists"));
+  for (const bad of [{ job: "a:b", title: "x" }, { job: "ok", title: " " }, { job: "ok", title: "x".repeat(121) }]) await assert.rejects(t.run("create_job", bad), refused("invalid_job"));
+});
+
+test("a second try completes a new task that stopped half way", async () => {
+  for (const broken of ["setNow", "append"]) {
+    const t = await setup();
+    const fails = { ...t.store, [broken]: async () => { throw new Error("storage"); } };
+    await assert.rejects(createJob(fails, { job: "task-1", title: "Call", by: me }), /storage/);
+    await assert.rejects(createJob(t.store, { job: "task-1", title: "Call", by: `human:${GUEST}` }), refused("job_exists"));
+    await createJob(t.store, { job: "task-1", title: "Call", by: me });
+    const now = await t.store.getNow("job", "task-1");
+    assert.deepEqual([now.stage, now.owner], ["open", me]);
+    assert.equal((await t.store.readLog("job", "task-1")).length, 1);
+    await assert.rejects(createJob(t.store, { job: "task-1", title: "Call", by: me }), refused("job_exists"));
+  }
+});
+
+test("a suspended account and a changed membership cannot write", async () => {
+  const t = await setup();
+  const old = await t.viewer(OWNER, "write");
+  await setMembership({ actorId: OWNER, workspaceId: t.workspace.id, userId: GUEST, role: "viewer", spaces: { [t.space.id]: { role: "viewer", canApprove: false } }, requestId: "req-member-9" }, { redis: t.redis });
+  await assert.rejects(runSpaceAction(old, { op: "create_job", job: "x", title: "X" }, { redis: t.redis, env: {} }), { status: 404 });
+  await t.redis("SET", `lm:admin:suspended:${OWNER}`, "{}");
+  await assert.rejects(t.run("create_job", { job: "x", title: "X" }), refused("account_suspended"));
+  assert.equal(await t.store.getWho("job", "x"), null);
+});
+
+test("a server fault is not described to the browser", () => {
+  assert.equal(actionRefusal(new Error("redis://user:pass@host failed")), null);
+});
+
+test("the route checks the intent and origin first, and lets access redirects through", () => {
+  const src = readFileSync(join(import.meta.dirname, "../apps/dashboard/app/api/space/[space]/actions/route.ts"), "utf8");
+  const post = src.slice(src.indexOf("export async function POST"));
+  assert.ok(post.indexOf("requireIntent(") < post.indexOf("requireSpace("));
+  // Not inside a try: a caught redirect would look like a server fault.
+  assert.match(post, /\}\n\n {2}\/\/[^\n]*\n {2}const viewer = await requireSpace\(space, permission\);\n {2}try \{/);
+});
+
+const reply = (status, body) => ({ type: "basic", ok: status < 400, status, json: async () => { if (body === undefined) throw new Error("html"); return body; } });
+
+test("sending: renews an expired sign-in once, and explains each failure", async () => {
+  const calls = [];
+  const via = (...answers) => ({ fetch: async (url, init) => { calls.push({ url, init }); const a = answers.shift(); if (a instanceof Error) throw a; return a; }, renew: async () => { calls.push("renew"); } });
+  assert.deepEqual(await sendAction("s 1", "decide", { op: "nudge", trail: "t" }, via({ type: "opaqueredirect" }, reply(200, { ok: true }))), { ok: true });
+  assert.equal(calls[1], "renew");
+  assert.equal(calls.length, 3);
+  assert.equal(calls[0].url, "/api/space/s%201/actions");
+  assert.equal(calls[0].init.headers["X-LogMem-Intent"], "decide");
+  assert.equal(JSON.parse(calls[0].init.body).op, "decide");
+
+  const fail = async (...answers) => { try { await sendAction("s", "nudge", {}, via(...answers)); } catch (e) { assert.ok(e instanceof ActionError); return e; } assert.fail("expected an error"); };
+  assert.equal((await fail({ type: "opaqueredirect" }, { type: "opaqueredirect" })).status, 401);
+  assert.equal((await fail(new Error("offline"))).unknown, true);
+  assert.equal((await fail(reply(409, { error: "this job is not blocked" }))).message, "this job is not blocked");
+  assert.match((await fail(reply(500, { error: "internal error", ref: "abc" }))).message, /ref abc/);
+  assert.match((await fail(reply(500))).message, /Try again/);
+  assert.match((await fail(reply(403, { error: "account_suspended", code: "account_suspended" }))).message, /suspended/);
+});
+
+test("the screen offers only what the person can do", () => {
+  const can = { person: me, canApprove: true };
+  assert.equal(decisionLock({ by: "agent:a" }, can), null);
+  assert.equal(decisionLock({ by: "agent:a", to: me }, can), null);
+  assert.match(decisionLock({ by: "agent:a", to: "human:sam" }, can), /Only sam/);
+  assert.match(decisionLock({ by: "agent:a", to: `human:${GUEST}` }, can), /^Another person/);
+  assert.match(decisionLock({ by: me }, can), /different person/);
+  assert.match(decisionLock({ by: "agent:a" }, { ...can, canApprove: false }), /role/);
+  assert.equal(approveProblem({ ask_digest: "h", payload: { action: "x" } }), null);
+  assert.match(approveProblem({ ask_digest: "h", payload: {} }), /exact action/);
+  assert.match(approveProblem({ payload: { action: "x" } }), /Reload/);
+  const op = (job) => blockedJobAction({ stage: "blocked", ...job })?.op ?? null;
+  assert.deepEqual([op({ blockedType: "external" }), op({ blockedType: "agent" }), op({ owner: "quill" }), op({ blockedType: "decision" }), op({ blockedType: "task" }), op({ stage: "active" })], ["unblock", "nudge", "nudge", null, null, null]);
+  assert.equal(blockedJobAction({ stage: "blocked", blockedType: "agent", blockedRef: "agent:quill" }).agent, "quill");
+  // Only an agent can be nudged.
+  const [person, agent] = normalizeJobs([{ id: "a", stage: "blocked", owner: me }, { id: "b", stage: "blocked", owner: "agent:quill" }]);
+  assert.deepEqual([op(person), op(agent), op({})], ["unblock", "nudge", "unblock"]);
+});

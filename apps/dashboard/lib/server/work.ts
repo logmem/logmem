@@ -8,10 +8,13 @@ export interface WorkJob {
   title: string;
   stage: string;
   owner: string | null;
+  ownerIsPerson: boolean;
   plan: string | null;
   track: string | null;
   due: string | null;
   blockedNote: string | null;
+  blockedType: string | null;
+  blockedRef: string | null;
   lastSummary: string | null;
   updatedAt: number | null;
 }

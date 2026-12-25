@@ -88,6 +88,10 @@ export interface KanbanBoardProps
   > {
   columns: KanbanColumn[];
   onChange?: (columns: KanbanColumn[]) => void;
+  /** Controls under a card, for example Unblock. */
+  renderActions?: (task: KanbanTask) => React.ReactNode;
+  /** Shows "Add task" in the column a new task lands in. */
+  addTask?: { columnId: string; onAdd: () => void };
   label?: string;
 }
 
@@ -104,7 +108,7 @@ type Slot = { col: string; index: number };
 
 export const KanbanBoard = React.forwardRef<HTMLDivElement, KanbanBoardProps>(
   function KanbanBoard(
-    { columns, onChange, label = "Project board", className, style, ...props },
+    { columns, onChange, renderActions, addTask, label = "Project board", className, style, ...props },
     ref,
   ) {
     // With no onChange a move is never saved, so the cards stay where the data puts them.
@@ -470,6 +474,7 @@ export const KanbanBoard = React.forwardRef<HTMLDivElement, KanbanBoardProps>(
                             task={task}
                             grabbed={grabbed === task.id}
                             movable={movable}
+                            actions={renderActions?.(task)}
                             reduceMotion={!!reduceMotion}
                             elRef={(el) => {
                               if (el) cardRefs.current.set(task.id, el);
@@ -487,18 +492,21 @@ export const KanbanBoard = React.forwardRef<HTMLDivElement, KanbanBoardProps>(
                       )}
                   </div>
 
-                  <button
-                    type="button"
-                    className={cn(
-                      "mt-2 flex w-full items-center gap-1.5 rounded-[10px] px-2 py-2 text-[12.5px] font-medium",
-                      "text-neutral-500 transition-colors hover:bg-black/[0.04] hover:text-neutral-800",
-                      "dark:text-neutral-400 dark:hover:bg-white/[0.06] dark:hover:text-neutral-100",
-                      SQUIRCLE,
-                    )}
-                  >
-                    <Plus aria-hidden className="h-3.5 w-3.5" />
-                    Add task
-                  </button>
+                  {addTask?.columnId === col.id && (
+                    <button
+                      type="button"
+                      onClick={addTask.onAdd}
+                      className={cn(
+                        "mt-2 flex w-full items-center gap-1.5 rounded-[10px] px-2 py-2 text-[12.5px] font-medium",
+                        "text-neutral-500 transition-colors hover:bg-black/[0.04] hover:text-neutral-800",
+                        "dark:text-neutral-400 dark:hover:bg-white/[0.06] dark:hover:text-neutral-100",
+                        SQUIRCLE,
+                      )}
+                    >
+                      <Plus aria-hidden className="h-3.5 w-3.5" />
+                      Add task
+                    </button>
+                  )}
                 </div>
               );
             })}
@@ -681,6 +689,7 @@ function Card({
   task,
   grabbed,
   movable,
+  actions,
   reduceMotion,
   elRef,
   onPointerDown,
@@ -689,6 +698,7 @@ function Card({
   task: KanbanTask;
   grabbed: boolean;
   movable: boolean;
+  actions?: React.ReactNode;
   reduceMotion: boolean;
   elRef: (el: HTMLDivElement | null) => void;
   onPointerDown: (e: React.PointerEvent) => void;
@@ -720,12 +730,12 @@ function Card({
         SQUIRCLE,
       )}
     >
-      <CardShell task={task} />
+      <CardShell task={task} actions={actions} />
     </motion.div>
   );
 }
 
-function CardShell({ task, floating }: { task: KanbanTask; floating?: boolean }) {
+function CardShell({ task, floating, actions }: { task: KanbanTask; floating?: boolean; actions?: React.ReactNode }) {
   return (
     <div
       className={cn(
@@ -793,6 +803,7 @@ function CardShell({ task, floating }: { task: KanbanTask; floating?: boolean })
           </div>
         </>
       )}
+      {actions}
     </div>
   );
 }
