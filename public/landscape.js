@@ -20,17 +20,6 @@
     t.focus({ preventScroll: true });
   });
 
-  /* ---------- Upgrade illustration ---------- */
-  var room = $('.ls-room');
-  $('#ls-upgrade').onclick = function () {
-    var on = room.classList.toggle('done'), f = +room.dataset.free, d = +room.dataset.dev, t = $('.ls-ask p');
-    if (!room._t) room._t = t.innerHTML;
-    $('#ls-seats').textContent = on ? f + 1 + ' of ' + d : f + ' of ' + f;
-    room.style.setProperty('--fill', on ? (f + 1) / d * 100 + '%' : '100%');
-    if (on) { t.textContent = ''; var h = document.createElement('b'); h.textContent = 'Cursor is in.'; t.append(h, 'Same space. Same log.'); } else t.innerHTML = room._t;
-    this.textContent = on ? 'Show again' : 'See it on Dev';
-  };
-
   function cl(x) { return x < 0 ? 0 : x > 1 ? 1 : x; }
   function p(x, a, b) { return cl((x - a) / (b - a)); }
   function eo(x) { return 1 - Math.pow(1 - x, 3); }
@@ -135,7 +124,7 @@
   }
 
   /* ---------- Page map ---------- */
-  var LIGHT = [['#floo-root', 0], ['.mh', .1], ['#film', .2], ['#examples', .34], ['#network', .42], ['#connect', .52], ['section.control', .74], ['#objections', .78], ['#plans', .82], ['#founder', .87], ['#early-access', .94], ['#lm-meadow-footer', 1]];
+  var LIGHT = [['#floo-root', 0], ['.mh', .1], ['#film', .2], ['#examples', .34], ['#network', .42], ['section.control', .74], ['#objections', .84], ['#early-access', .94], ['#lm-meadow-footer', 1]];
   var map = [], docH = 1, phone = false, trail = $('#ls-trail'), room0 = 0;
   LIGHT.forEach(function (l) { var el = $(l[0]); if (el) { map.push({ el: el, L: l[1], top: 0 }); if (l[1] > .6) el.classList.add('ls-night'); } });
   function measure() {
@@ -310,8 +299,8 @@
 
   /* ---------- Section reveals, the hero's blur and lift ---------- */
   var heads = $$('.section > .section-title, .ls-steps .section-title');
-  var lifts = $$('.home .section > .split > *, .ls-panel, .dashboard-showcase, .connect-card, .objection-card, .preview-plan-card, .founder-card, .early-access-card, .network-hub-wrap')
-    .filter(function (e) { return e.id !== 'dashboard-preview' && e.id !== 'case-panel'; });
+  var lifts = $$('.home .section > .split > *, .dashboard-showcase, .ls-agents, .objection-card, .early-access-card')
+    .filter(function (e) { return e.id !== 'case-panel'; });
   function reveals() {
     var vh = innerHeight, rs = heads.map(function (h) { return h.getBoundingClientRect(); }), ls = lifts.map(function (h) { return h.offsetParent ? h.getBoundingClientRect() : null; });
     heads.forEach(function (h, i) {
