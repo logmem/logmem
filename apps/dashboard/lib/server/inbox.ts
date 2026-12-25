@@ -4,6 +4,7 @@
 import 'server-only';
 import { buildView } from '../../../../src/http/view.mjs';
 import { requireSpace } from './auth';
+import { toDecision } from '../decisions-model.mjs';
 
 export interface InboxItem {
   id: string;
@@ -169,17 +170,7 @@ export async function getInboxData(space: string): Promise<InboxData> {
   if (decRes.status === 'fulfilled') {
     const dv: any = decRes.value;
     const waiting = Array.isArray(dv?.waiting) ? dv.waiting : [];
-    decisions = waiting.map((a: any) => ({
-      trail: String(a.trail ?? ''),
-      summary: String(a.summary ?? 'Untitled decision'),
-      by: String(a.by ?? 'unknown'),
-      to: a.to ? String(a.to) : undefined,
-      ts: Number(a.ts) || 0,
-      where: a.where ? String(a.where) : undefined,
-      ask_digest: a.ask_digest ? String(a.ask_digest) : undefined,
-      deferred: a.deferred ?? null,
-      payload: a.payload ?? {},
-    }));
+    decisions = waiting.map(toDecision);
   } else {
     sectionErrors.decisions = 'Open decisions could not be loaded right now.';
   }
