@@ -5,6 +5,9 @@ import {createCustomerDashboard} from '../src/http/customer-dashboard.mjs';
 import {createWorkspace} from '../src/http/workspaces.mjs';
 import {mockRes} from '../test/oauth-helpers.mjs';
 
+// PR 361 renamed this button. Its return-address check did not change.
+const managedStart=page=>page.getByRole('link',{name:'Get early access →',exact:true});
+
 test('unsigned managed entry preserves its destination through the sign-in boundary',async({page})=>{
  await page.route('**/api/session*',route=>{
   const url=new URL(route.request().url());
@@ -14,7 +17,7 @@ test('unsigned managed entry preserves its destination through the sign-in bound
  });
  const destination='/app?invite=example-invitation#/account';
  await page.goto('/onboarding?returnTo='+encodeURIComponent(destination));
- await page.getByRole('link',{name:'Open your workspace',exact:true}).click();
+ await managedStart(page).click();
  await expect(page.getByRole('heading',{name:'Provider sign-in boundary'})).toBeVisible();
  const final=new URL(page.url());
  expect(final.pathname).toBe('/api/session');
@@ -25,7 +28,7 @@ for(const requested of ['//evil.test','https://evil.test','/%2f%2fevil.test','/a
  test('managed entry rejects an unsafe return destination: '+requested,async({page})=>{
   await page.route('**/api/session*',route=>route.fulfill({status:401,contentType:'application/json',body:'{}'}));
   await page.goto('/onboarding?returnTo='+encodeURIComponent(requested));
-  await page.getByRole('link',{name:'Open your workspace',exact:true}).click();
+  await managedStart(page).click();
   await expect(page).toHaveURL(/\/api\/session\?signin=1&returnTo=/);
   expect(new URL(page.url()).searchParams.get('returnTo')).toBe('/app?setup=managed');
  });
