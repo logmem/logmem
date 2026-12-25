@@ -7,7 +7,7 @@
 import { webStore } from "./web-store.mjs";
 import { isSuspendedSafe } from "./admin-roles.mjs";
 import { WorkspaceError } from "./workspaces.mjs";
-import { nudge, unblock, confirmDone, keepOpen } from "./work.mjs";
+import { nudge, unblock, lane, confirmDone, keepOpen } from "./work.mjs";
 import { writeDecision } from "../core/tools.mjs";
 import { interact } from "./interactions.mjs";
 import { JOB_ID_RE, getBlocker, setStep, markDone, cantDo } from "../core/blockers.mjs";
@@ -60,6 +60,7 @@ const ACTIONS = {
   keep_open: { permission: "write", intent: "work", run: (store, b, by) => keepOpen(store, { job: b.job, note: b.note, by }) },
   nudge: { permission: "write", intent: "work", run: (store, b, by) => nudge(store, { job: b.job, item: b.item, agent: b.agent, note: b.note, request_id: requestId(b.request_id), by }) },
   unblock: { permission: "write", intent: "work", run: (store, b, by) => unblock(store, { job: b.job, note: b.note, by }) },
+  plan_priority: { permission: "write", intent: "work", run: (store, b, by) => lane(store, { plan: b.plan, status: b.status, why: b.why, by }) },
   comment: { permission: "write", intent: "work", run: comment },
   task_step: { permission: "write", intent: "work", run: async (store, b, by, operator) => ({ ok: true, task: await setStep(store, await ownTask(store, b, by, operator), { by, operator, step: b.step, checked: b.checked === true, rev: b.rev }) }) },
   task_done: { permission: "write", intent: "work", run: async (store, b, by, operator) => ({ ok: true, task: await markDone(store, await ownTask(store, b, by, operator), { by, operator, note: b.note }) }) },

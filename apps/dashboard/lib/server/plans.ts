@@ -1,0 +1,69 @@
+import 'server-only';
+import { buildView } from '../../../../src/http/view.mjs';
+import { requireSpace } from './auth';
+import { buildPlanDetail, buildPlanRows, planName } from '../plans-model.mjs';
+
+export interface PlanRow {
+  id: string;
+  title: string;
+  general: boolean;
+  status: string;
+  why: string | null;
+  total: number;
+  done: number;
+  percent: number;
+  blocked: number;
+  overdue: number;
+  next: { title: string; date: string | null } | null;
+}
+
+export interface PlanJob {
+  id: string;
+  title: string;
+  stage: string;
+  owner: string | null;
+  due: string | null;
+  overdue: boolean;
+  waits: string | null;
+}
+
+export interface PlanDetail extends Omit<PlanRow, 'next'> {
+  desc: string | null;
+  milestones: Array<{ id: string; title: string; date: string | null; days: number | null; criteria: string | null; status: string; done: number; jobs: PlanJob[] }>;
+  loose: PlanJob[];
+}
+
+export async function getPlans(space: string) {
+  const viewer = await requireSpace(space, 'read');
+  const canWrite = viewer.permissions.canWrite;
+  const now = Date.now();
+  const read = (what: string): Promise<any> => buildView(viewer.redis, viewer.namespace, what, {}, now);
+  try {
+    const [lanes, jobs] = await Promise.all([read('lanes'), read('jobs')]);
+    return { plans: buildPlanRows(lanes.lanes, jobs.jobs, now) as PlanRow[], canWrite, unavailable: false };
+  } catch {
+    return { plans: [] as PlanRow[], canWrite, unavailable: true };
+  }
+}
+
+export async function getPlanDetail(space: string, rawName: string) {
+  const viewer = await requireSpace(space, 'read');
+  const canWrite = viewer.permissions.canWrite;
+  const name = planName(rawName);
+  if (!name) return { plan: null, canWrite, unavailable: false };
+  const now = Date.now();
+  try {
+    const view: any = await buildView(viewer.redis, viewer.namespace, 'plan', { id: name }, now);
+    // A plan with no jobs is not in that view. Its record is in the plans list.
+    const plan = buildPlanDetail(view, name, now) ?? (await emptyPlan(viewer, name, now));
+    return { plan: plan as PlanDetail | null, canWrite, unavailable: false };
+  } catch {
+    return { plan: null, canWrite, unavailable: true };
+  }
+}
+
+async function emptyPlan(viewer: Awaited<ReturnType<typeof requireSpace>>, name: string, now: number) {
+  const view: any = await buildView(viewer.redis, viewer.namespace, 'lanes', {}, now);
+  const rec = view.lanes.find((l: any) => l.id === name);
+  return rec ? buildPlanDetail({ plan: name, title: rec.title, desc: rec.desc, lane: rec.lane }, name, now) : null;
+}

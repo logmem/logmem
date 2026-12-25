@@ -2,12 +2,15 @@
 // Workspace screens are /space/[space]/[page]. /app is the existing customer
 // app on the main site and is not a route in this app.
 
+import { planName } from '../plans-model.mjs';
+
 export const SPACE_PAGES = Object.freeze([
   'today',
   'inbox',
   'chat',
   'schedule',
   'work',
+  'plans',
   'agents',
   'activity',
   'access',
@@ -45,12 +48,18 @@ export const PATH_HEADER = 'x-logmem-path';
 // An id may hold : @ or +, which a link writes as %3A, %40 or %2B.
 const RECORD_SEGMENT = /^[A-Za-z0-9_](?:[A-Za-z0-9._:@+-]|%3A|%40|%2B){0,199}$/i;
 
-/** Like safeReturnTo, and it also keeps the settings page and the agent, job and task pages. */
+/** Like safeReturnTo, and it also keeps the settings page and the agent, job, plan and task pages. */
 export function safeRenewTarget(path) {
   if (typeof path !== 'string') return SELECT_SPACE_PATH;
-  const match = /^\/space\/([^/]+)\/(settings|(?:agents|work|tasks)\/([^/]+))$/.exec(path);
+  const match = /^\/space\/([^/]+)\/(settings|(?:agents|work|plans|tasks)\/([^/]+))$/.exec(path);
   if (!match) return safeReturnTo(path);
   const [, space, page, record] = match;
+  if (page.startsWith('plans/')) {
+    // An old plan name may hold spaces or accents, so it is decoded, checked and encoded again.
+    const name = planName(record);
+    if (!validSpaceId(space) || !name || /[/\\\p{Cc}]|\.\./u.test(name)) return SELECT_SPACE_PATH;
+    return `/space/${space}/plans/${encodeURIComponent(name)}`;
+  }
   if (!validSpaceId(space) || (record && (!RECORD_SEGMENT.test(record) || record.includes('..')))) return SELECT_SPACE_PATH;
   return `/space/${space}/${page}`;
 }
