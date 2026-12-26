@@ -68,7 +68,13 @@ export function InviteCard({ email, workspaceName, role, spaces }: {
     setState('saving');
     setError('');
     try {
-      const res = await fetch('/api/invitations', { method: 'POST', headers: { 'x-logmem-intent': 'memberships' } });
+      const res = await fetch('/api/invitations', {
+        method: 'POST',
+        redirect: 'manual',
+        headers: { 'x-logmem-intent': 'memberships' },
+      });
+      // The sign-in ended before anything was saved. This page renews it, or asks for it, and comes back.
+      if (res.type === 'opaqueredirect') return window.location.assign('/invite');
       const data = await res.json().catch(() => null);
       if (res.ok && data?.ok) return setJoined(data);
       if (data?.error === 'not_found') return setState('refused');
