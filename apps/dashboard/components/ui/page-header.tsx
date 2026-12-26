@@ -2,23 +2,33 @@ import type { ReactNode } from 'react';
 import Link from 'next/link';
 import { ArrowLeft } from 'lucide-react';
 
-/** The landscape band that opens a page. A page with a way back shows one record, so its title is smaller. */
+/** The landscape band that opens a page. A page with a way back shows one record, so its title is smaller.
+ *  With `eyebrow` it is the tall band of the Brief: the title is a sentence, so the page name stands above it. */
 export function PageHeader({
   title,
   subtitle,
   actions,
   back,
+  eyebrow,
+  aside,
+  below,
   children,
 }: {
   title: string;
   subtitle?: string;
   actions?: ReactNode;
   back?: { href: string; label: string };
+  eyebrow?: ReactNode;
+  /** A card beside the title. Only in the tall band. */
+  aside?: ReactNode;
+  /** A card under the title. Only in the tall band. */
+  below?: ReactNode;
   /** Facts and buttons under the title. */
   children?: ReactNode;
 }) {
   return (
-    <header className="lm-band" data-kind={back ? 'record' : undefined}>
+    <header className="lm-band" data-kind={eyebrow ? 'hero' : back ? 'record' : undefined}>
+      {eyebrow ? <div className="lm-band-top">{eyebrow}</div> : null}
       <div className="lm-band-main">
         {back ? (
           <Link href={back.href} className="lm-band-back">
@@ -28,8 +38,10 @@ export function PageHeader({
         ) : null}
         <h1 className="lm-band-title">{title}</h1>
         {subtitle ? <p className="lm-band-sub">{subtitle}</p> : null}
-        {children ? <div className="mt-3 space-y-3">{children}</div> : null}
+        {children ? <div className={eyebrow ? 'mt-4' : 'mt-3 space-y-3'}>{children}</div> : null}
       </div>
+      {aside}
+      {below}
       {actions ? <div className="lm-band-actions">{actions}</div> : null}
     </header>
   );

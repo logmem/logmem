@@ -4,20 +4,13 @@
 // Identity and membership come from requireSpace. No HTTP hop, no new credential.
 import 'server-only';
 import { customerRedis } from '../../../../src/http/jail.mjs';
+import { coordinationQueue } from '../../../../src/http/interactions.mjs';
 import { buildView } from '../../../../src/http/view.mjs';
 import { accessPolicy, readWorkspace } from '../../../../src/http/workspaces.mjs';
 import { ownEntry, setupFor, unproven } from '../setup-model.mjs';
 import { requireSpace } from './auth';
 import { isOperator, readStore } from './discussion';
 
-// Row shapes built by lib/today-model.mjs.
-export interface NeedRow {
-  key: string; type: string; label: string; summary: string; job: string | null; plan: string | null;
-  by: string | null; due: string | null; createdAt: number | null; progress: string | null;
-}
-export interface BlockedRow {
-  key: string; title: string; owner: string | null; plan: string | null; reason: string; since: number | null;
-}
 export interface RecentRow {
   key: string; summary: string; by: string | null; where: string | null; kind: string | null; ts: number;
 }
@@ -33,6 +26,8 @@ export interface SetupFacts {
 
 export interface TodayData {
   view: any | null;
+  /** The first page of open requests. Null when it could not be read, which is not the same as none. */
+  queue: any | null;
   /** Null when setup is done, or is not for this person. */
   setup: SetupFacts | null;
   unavailable: boolean;
@@ -73,6 +68,10 @@ async function getSetup(viewer: Viewer, view: any, collaborator: boolean | null)
   }
 }
 
+/** The answer, or null when the read failed or takes too long. The rest of the Brief does not wait for it. */
+const soon = <T,>(read: Promise<T>, ms = 3000): Promise<T | null> =>
+  Promise.race([read.catch(() => null), new Promise<null>((done) => { setTimeout(done, ms, null).unref?.(); })]);
+
 export async function getTodayData(space: string): Promise<TodayData> {
   // Not inside the try: a redirect here must reach Next.js.
   const viewer = await requireSpace(space, 'read');
@@ -80,13 +79,14 @@ export async function getTodayData(space: string): Promise<TodayData> {
   // A viewer can do none of the steps, and a fleet space has no members.
   const guided = viewer.permissions.canWrite && !isOperator(viewer);
   try {
-    const [view, collaborator] = await Promise.all([
+    const [view, queue, collaborator] = await Promise.all([
       buildView(viewer.redis, viewer.namespace, 'home', { person: viewer.person }, now),
+      soon(coordinationQueue(readStore(viewer))),
       guided ? hasCollaborator(viewer) : null,
     ]);
-    return { view, setup: guided ? await getSetup(viewer, view, collaborator) : null, unavailable: false, now };
+    return { view, queue, setup: guided ? await getSetup(viewer, view, collaborator) : null, unavailable: false, now };
   } catch {
     // Say the data is unavailable. Never show an empty Today as if it were true.
-    return { view: null, setup: null, unavailable: true, now };
+    return { view: null, queue: null, setup: null, unavailable: true, now };
   }
 }

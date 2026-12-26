@@ -59,6 +59,14 @@ export function LiveRefresh({ space, rev }: { space: string; rev: number }) {
     };
   }, [space]);
 
+  // A page that says "Live" stops saying it when this screen no longer updates.
+  useEffect(() => {
+    document.documentElement.dataset.live = status;
+    return () => {
+      delete document.documentElement.dataset.live;
+    };
+  }, [status]);
+
   return (
     <p role="status" className={status === 'live' ? 'sr-only' : 'mb-4 text-xs text-[var(--text-muted)]'}>
       {status === 'reconnecting' ? 'Reconnecting. This screen may be out of date.' : null}
