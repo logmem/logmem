@@ -57,7 +57,7 @@ export function RequestView({ space, request, comments, person, canWrite, canMan
           title={request.summary}
           actions={
             <>
-              <span className={`rounded-full px-2 py-0.5 text-[11px] font-medium ${TONE[request.tone]}`}>{request.label}</span>
+              <span className={`rounded-full px-2 py-0.5 text-xs font-medium ${TONE[request.tone]}`}>{request.label}</span>
               <CopyId id={request.id} label={`Copy ${request.id}`} />
             </>
           }

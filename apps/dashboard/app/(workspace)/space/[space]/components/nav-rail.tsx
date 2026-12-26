@@ -4,8 +4,10 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { UserButton } from '@clerk/nextjs';
+import { Logo } from '../../../../../components/logo';
 import { LinkPending } from './link-pending';
 import { QuickSearch } from './quick-search';
+import { ThemeSwitch } from './theme-switch';
 import {
   Activity,
   Bot,
@@ -169,9 +171,7 @@ export function NavRail({
       >
         <div className="flex h-14 items-center justify-between border-b border-[var(--border)] px-4">
           <Link href="/select-space" className={`flex items-center gap-2 rounded-[var(--radius-sm)] ${FOCUS}`}>
-            <span className="font-heading text-lg font-extrabold tracking-tight text-[var(--brand)]">
-              LogMem
-            </span>
+            <Logo />
           </Link>
         </div>
 
@@ -225,7 +225,7 @@ export function NavRail({
                         <span className="truncate">{s.name}</span>
                         <span className="flex shrink-0 items-center gap-1.5">
                           <LinkPending />
-                          <span className="font-mono text-[10px] text-[var(--text-subtle)]">{s.role}</span>
+                          <span className="font-mono text-xs text-[var(--text-subtle)]">{s.role}</span>
                           {current ? <Check className="h-3.5 w-3.5 text-[var(--brand)]" aria-hidden="true" /> : null}
                         </span>
                       </Link>
@@ -280,7 +280,7 @@ export function NavRail({
           >
             <Search className="h-4 w-4" aria-hidden="true" />
             <span>Search</span>
-            <kbd className="ml-auto font-mono text-[10px]" aria-hidden="true">⌘/Ctrl K</kbd>
+            <kbd className="ml-auto font-mono text-xs" aria-hidden="true">⌘/Ctrl K</kbd>
           </button>
           {primaryLinks.map((link) => {
             const active = isActive(link.href);
@@ -339,7 +339,10 @@ export function NavRail({
 
         <div className="flex items-center justify-between border-t border-[var(--border)] p-3 font-mono text-xs text-[var(--text-subtle)]">
           <span className="truncate">space:{space}</span>
-          <UserButton />
+          <span className="flex shrink-0 items-center gap-1">
+            <ThemeSwitch className="h-9 w-9" />
+            <UserButton />
+          </span>
         </div>
       </aside>
 
@@ -356,7 +359,7 @@ export function NavRail({
               key={link.href}
               href={link.href}
               aria-current={active ? 'page' : undefined}
-              className={`relative flex min-h-[44px] flex-col items-center justify-center gap-0.5 rounded-[var(--radius-sm)] text-[11px] ${FOCUS} ${
+              className={`relative flex min-h-[44px] flex-col items-center justify-center gap-0.5 rounded-[var(--radius-sm)] text-xs ${FOCUS} ${
                 active ? 'font-semibold text-[var(--brand)]' : 'text-[var(--text-muted)]'
               }`}
             >
@@ -371,7 +374,7 @@ export function NavRail({
           aria-expanded={moreOpen}
           aria-controls="mobile-more-sheet"
           onClick={() => setMoreOpen((v) => !v)}
-          className={`flex min-h-[44px] flex-col items-center justify-center gap-0.5 rounded-[var(--radius-sm)] text-[11px] ${FOCUS} ${
+          className={`flex min-h-[44px] flex-col items-center justify-center gap-0.5 rounded-[var(--radius-sm)] text-xs ${FOCUS} ${
             moreOpen || inMore ? 'font-semibold text-[var(--brand)]' : 'text-[var(--text-muted)]'
           }`}
         >
@@ -442,7 +445,10 @@ export function NavRail({
                 <LinkPending />
                 <ChevronDown className="h-3.5 w-3.5 text-[var(--text-subtle)]" aria-hidden="true" />
               </Link>
-              <UserButton />
+              <span className="flex shrink-0 items-center gap-1">
+                <ThemeSwitch className="h-11 w-11" />
+                <UserButton />
+              </span>
             </div>
           </div>
         </div>

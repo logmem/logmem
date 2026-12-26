@@ -159,7 +159,7 @@ export function TaskView({ space, task, comments, canWrite, canManage, person, n
             className={`w-full rounded-[var(--radius-md)] border border-[var(--border)] bg-[var(--bg)] px-3 py-2 text-sm text-[var(--text)] ${FOCUS}`}
           />
           <div className="flex flex-wrap items-center gap-2">
-            <button type="submit" disabled={sending || saving !== null || left > 0} className={`min-h-[44px] rounded-[var(--radius-md)] bg-[var(--brand)] px-4 text-sm font-semibold text-[var(--on-brand)] hover:opacity-90 disabled:opacity-50 ${FOCUS}`}>
+            <button type="submit" disabled={sending || saving !== null || left > 0} className={`min-h-[44px] rounded-[var(--radius-md)] bg-[var(--action)] px-4 text-sm font-semibold text-[var(--on-action)] hover:bg-[var(--action-hover)] disabled:opacity-50 ${FOCUS}`}>
               {sending ? 'Saving…' : 'Mark done'}
             </button>
             <button type="button" disabled={sending} onClick={() => setCantDo(true)} className={`min-h-[44px] rounded-[var(--radius-md)] border border-[var(--border)] px-4 text-sm font-medium text-[var(--text)] hover:border-[var(--border-strong)] disabled:opacity-50 ${FOCUS}`}>

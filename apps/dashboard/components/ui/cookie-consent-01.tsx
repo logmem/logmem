@@ -106,7 +106,7 @@ export function CookieConsent({
                 <div className="rounded-[var(--radius-md)] border border-[var(--border)] bg-[var(--surface-sunken)] p-3">
                   <div className="flex items-center justify-between text-xs font-semibold text-[var(--text)]">
                     <span>Necessary</span>
-                    <span className="font-mono text-[11px] text-[var(--success)]">Always on</span>
+                    <span className="font-mono text-xs text-[var(--success)]">Always on</span>
                   </div>
                   <p className="mt-1 text-xs text-[var(--text-muted)]">
                     Keeps you signed in and remembers this choice.

@@ -66,7 +66,7 @@ export function InboxSectionTabs({
           >
             <span>{tab.label}</span>
             <span
-              className={`inline-flex h-5 min-w-[22px] items-center justify-center rounded-full border px-1.5 font-mono text-[11px] font-semibold tabular-nums ${badgeToneClass(tab.tone, tab.count)}`}
+              className={`inline-flex h-5 min-w-[22px] items-center justify-center rounded-full border px-1.5 font-mono text-xs font-semibold tabular-nums ${badgeToneClass(tab.tone, tab.count)}`}
             >
               {tab.count}
             </span>

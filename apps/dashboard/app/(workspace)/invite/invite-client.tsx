@@ -7,7 +7,7 @@ import { SignOutButton } from '@clerk/nextjs';
 const FOCUS =
   'focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus)]';
 const BUTTON = `inline-flex min-h-[44px] items-center justify-center rounded-[var(--radius-md)] px-4 text-sm font-semibold disabled:opacity-50 ${FOCUS}`;
-const PRIMARY_BUTTON = `${BUTTON} bg-[var(--brand)] text-[var(--text-inverse)] hover:opacity-90`;
+const PRIMARY_BUTTON = `${BUTTON} bg-[var(--action)] text-[var(--on-action)] hover:bg-[var(--action-hover)]`;
 const PLAIN_BUTTON = `${BUTTON} border border-[var(--border)] bg-[var(--surface)] text-[var(--text)]`;
 
 // The invitation stays open in this browser, so the next account returns to it.

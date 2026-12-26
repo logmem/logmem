@@ -43,7 +43,7 @@ export default async function ClaimSpacePage({
         />
       ) : (
         <div className="w-full max-w-lg rounded-[var(--radius-md)] border border-[var(--border)] bg-[var(--surface)] p-6 space-y-4">
-          <h1 className="font-heading text-xl font-bold text-[var(--brand)]">
+          <h1 className="font-heading text-xl font-bold text-[var(--text)]">
             Claim link unavailable
           </h1>
           <p role="alert" className="text-sm text-[var(--text-muted)]">
@@ -54,7 +54,7 @@ export default async function ClaimSpacePage({
           </p>
           <Link
             href="/select-space"
-            className="inline-flex min-h-[40px] items-center rounded-[var(--radius-md)] bg-[var(--brand)] px-4 text-xs font-semibold text-[var(--surface)]"
+            className="inline-flex min-h-[40px] items-center rounded-[var(--radius-md)] bg-[var(--action)] px-4 text-xs font-semibold text-[var(--on-action)]"
           >
             Go to my spaces
           </Link>

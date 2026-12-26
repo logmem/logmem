@@ -193,7 +193,7 @@ export function AgentDetailView({ space, agent, now }: AgentDetailViewProps) {
                 {agent.follows.map((ref) => (
                   <span
                     key={ref}
-                    className="rounded-[var(--radius-sm)] border border-[var(--border)] bg-[var(--surface-sunken)] px-2 py-0.5 font-mono text-[11px] text-[var(--text-muted)]"
+                    className="rounded-[var(--radius-sm)] border border-[var(--border)] bg-[var(--surface-sunken)] px-2 py-0.5 font-mono text-xs text-[var(--text-muted)]"
                   >
                     {ref}
                   </span>
@@ -281,7 +281,7 @@ export function AgentDetailView({ space, agent, now }: AgentDetailViewProps) {
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <div className="flex flex-wrap items-center gap-2">
                       <KindChip kind={e.kind} />
-                      {e.where ? <span className="font-mono text-[11px] text-[var(--text)]">{e.where}</span> : null}
+                      {e.where ? <span className="font-mono text-xs text-[var(--text)]">{e.where}</span> : null}
                     </div>
                     <CopyId id={e.id} label="Copy trail" />
                   </div>

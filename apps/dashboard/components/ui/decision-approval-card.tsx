@@ -234,7 +234,7 @@ export function DecisionApprovalTray({
 
                     <div className="flex shrink-0 flex-wrap items-center gap-1.5">
                       <span
-                        className={`rounded-full px-2 py-0.5 text-[11px] font-medium ${
+                        className={`rounded-full px-2 py-0.5 text-xs font-medium ${
                           item.irreversible
                             ? 'bg-[var(--danger-subtle)] text-[var(--danger)]'
                             : 'bg-[var(--surface-sunken)] text-[var(--text-muted)]'
@@ -243,7 +243,7 @@ export function DecisionApprovalTray({
                         {item.irreversible ? 'Irreversible' : 'Reversible'}
                       </span>
                       {item.deferred && (
-                        <span className="rounded-full bg-[var(--warning-subtle)] px-2 py-0.5 text-[11px] font-medium text-[var(--warning)]">
+                        <span className="rounded-full bg-[var(--warning-subtle)] px-2 py-0.5 text-xs font-medium text-[var(--warning)]">
                           Deferred
                         </span>
                       )}
@@ -255,7 +255,7 @@ export function DecisionApprovalTray({
                     <span>·</span>
                     <span className="font-mono tabular-nums">{item.ageLabel}</span>
                     {item.whereLabel && (
-                      <span className="rounded-full border border-[var(--border)] bg-[var(--surface-sunken)] px-2 py-0.5 font-mono text-[11px] text-[var(--text-muted)] break-all">
+                      <span className="rounded-full border border-[var(--border)] bg-[var(--surface-sunken)] px-2 py-0.5 font-mono text-xs text-[var(--text-muted)] break-all">
                         {item.whereLabel}
                       </span>
                     )}
@@ -292,7 +292,7 @@ export function DecisionApprovalTray({
                       {actionText && (
                         <div className="overflow-hidden rounded-[10px] border border-[var(--border)] bg-[var(--surface-sunken)]">
                           <div className="flex items-center gap-2 px-2.5 py-1.5">
-                            <span className="shrink-0 rounded-[6px] border border-[var(--border)] bg-[var(--surface)] px-1.5 py-0.5 font-mono text-[10px] font-semibold uppercase tracking-wide text-[var(--text-muted)]">
+                            <span className="shrink-0 rounded-[6px] border border-[var(--border)] bg-[var(--surface)] px-1.5 py-0.5 font-mono text-xs font-semibold uppercase tracking-wide text-[var(--text-muted)]">
                               Action
                             </span>
                             <code
@@ -307,7 +307,7 @@ export function DecisionApprovalTray({
                                   type="button"
                                   aria-expanded={isActionExpanded}
                                   onClick={() => toggleAction(item.trail)}
-                                  className={`rounded-[6px] border border-[var(--border)] bg-[var(--surface)] px-2 py-1 text-[11px] font-medium text-[var(--text-muted)] hover:border-[var(--border-strong)] hover:text-[var(--text)] ${FOCUS}`}
+                                  className={`rounded-[6px] border border-[var(--border)] bg-[var(--surface)] px-2 py-1 text-xs font-medium text-[var(--text-muted)] hover:border-[var(--border-strong)] hover:text-[var(--text)] ${FOCUS}`}
                                 >
                                   {isActionExpanded ? 'Hide' : 'Details'}
                                 </button>
@@ -317,7 +317,7 @@ export function DecisionApprovalTray({
                                   type="button"
                                   onClick={() => onCopyAction(actionText)}
                                   aria-label="Copy proposed action"
-                                  className={`inline-flex items-center gap-1 rounded-[6px] border border-[var(--border)] bg-[var(--surface)] px-2 py-1 text-[11px] font-medium text-[var(--text-muted)] hover:border-[var(--border-strong)] hover:text-[var(--text)] ${FOCUS}`}
+                                  className={`inline-flex items-center gap-1 rounded-[6px] border border-[var(--border)] bg-[var(--surface)] px-2 py-1 text-xs font-medium text-[var(--text-muted)] hover:border-[var(--border-strong)] hover:text-[var(--text)] ${FOCUS}`}
                                 >
                                   <Copy className="h-3 w-3" aria-hidden="true" />
                                   Copy

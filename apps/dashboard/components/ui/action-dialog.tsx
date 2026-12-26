@@ -113,7 +113,7 @@ export function ActionDialog({
           <button
             type="submit"
             disabled={busy || !ready}
-            className={`min-h-[44px] rounded-[var(--radius-md)] bg-[var(--brand)] px-4 text-sm font-semibold text-[var(--on-brand)] hover:opacity-90 disabled:opacity-50 ${FOCUS}`}
+            className={`min-h-[44px] rounded-[var(--radius-md)] bg-[var(--action)] px-4 text-sm font-semibold text-[var(--on-action)] hover:bg-[var(--action-hover)] disabled:opacity-50 ${FOCUS}`}
           >
             {busy ? 'Saving…' : submitLabel}
           </button>

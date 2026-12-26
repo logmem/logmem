@@ -13,7 +13,7 @@ import { useSpaceAction } from './use-space-action';
 const FOCUS =
   'focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus)]';
 const INPUT = `min-h-[44px] w-full rounded-[var(--radius-md)] border border-[var(--border)] bg-[var(--bg)] px-3 text-sm text-[var(--text)] ${FOCUS}`;
-const PRIMARY = `min-h-[44px] rounded-[var(--radius-md)] bg-[var(--brand)] px-4 text-sm font-semibold text-[var(--on-brand)] hover:opacity-90 disabled:opacity-50 ${FOCUS}`;
+const PRIMARY = `min-h-[44px] rounded-[var(--radius-md)] bg-[var(--action)] px-4 text-sm font-semibold text-[var(--on-action)] hover:bg-[var(--action-hover)] disabled:opacity-50 ${FOCUS}`;
 
 const NO_KEYS_HERE = {
   member: 'A workspace owner or admin manages the agent keys of this space.',

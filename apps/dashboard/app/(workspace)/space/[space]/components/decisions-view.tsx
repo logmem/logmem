@@ -114,7 +114,7 @@ export function AnsweredRow({ d, now, commentsHref }: { d: AnsweredDecision; now
     <li className="space-y-1 px-4 py-3">
       <div className="flex flex-wrap items-start justify-between gap-2">
         <h3 className="min-w-0 flex-1 basis-56 text-sm font-medium text-[var(--text)] break-words">{d.summary}</h3>
-        <span className={`shrink-0 rounded-full px-2 py-0.5 text-[11px] font-medium ${TONE[d.verdict.tone]}`}>{d.verdict.label}</span>
+        <span className={`shrink-0 rounded-full px-2 py-0.5 text-xs font-medium ${TONE[d.verdict.tone]}`}>{d.verdict.label}</span>
       </div>
       <p className="text-xs text-[var(--text-muted)] break-words">
         Asked by {d.askedBy}

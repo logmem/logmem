@@ -80,7 +80,7 @@ function EntriesChart({ days }: { days: HealthDay[] }) {
               <span aria-hidden="true" className="flex h-24 items-end justify-center border-b border-[var(--border-strong)] group-hover:bg-[var(--surface-sunken)]">
                 {d.entries ? <span className="w-full max-w-6 rounded-t-[4px] bg-[var(--brand)]" style={{ height: `${Math.max(3, (d.entries / max) * 100)}%` }} /> : null}
               </span>
-              <span aria-hidden="true" className="mt-1 flex flex-col items-center gap-0.5 font-mono text-[11px] tabular-nums text-[var(--text-muted)]">
+              <span aria-hidden="true" className="mt-1 flex flex-col items-center gap-0.5 font-mono text-xs tabular-nums text-[var(--text-muted)]">
                 <Icon className={`size-3.5 ${TONE[d.result.tone]}`} />
                 {d.date.slice(8)}
               </span>

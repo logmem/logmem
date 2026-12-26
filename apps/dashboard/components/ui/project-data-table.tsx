@@ -164,7 +164,7 @@ export const ProjectDataTable = ({
                             {contributor.src ? (
                               <AvatarImage src={contributor.src} alt={contributor.alt} />
                             ) : null}
-                            <AvatarFallback className="bg-[var(--brand-subtle)] text-[10px] font-semibold text-[var(--brand)]">
+                            <AvatarFallback className="bg-[var(--brand-subtle)] text-xs font-semibold text-[var(--brand)]">
                               {contributor.fallback}
                             </AvatarFallback>
                           </Avatar>

@@ -644,7 +644,7 @@ export function SpaceSettingsView({
           <section className="rounded-[var(--radius-md)] border border-[var(--border)] bg-[var(--surface)] p-5 space-y-3">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div>
-                <p className="font-mono text-[11px] uppercase tracking-wider text-[var(--text-subtle)]">
+                <p className="font-mono text-xs uppercase tracking-wider text-[var(--text-subtle)]">
                   WORKSPACE · {initial.workspaceName}
                 </p>
                 <h2 className="font-heading text-base font-semibold text-[var(--text)]">
@@ -719,7 +719,7 @@ export function SpaceSettingsView({
                   <button
                     type="submit"
                     disabled={inviting}
-                    className={`inline-flex min-h-[40px] w-full items-center justify-center gap-1.5 rounded-[var(--radius-md)] bg-[var(--brand)] px-3 text-xs font-semibold text-[var(--surface)] hover:opacity-90 disabled:opacity-50 ${FOCUS}`}
+                    className={`inline-flex min-h-[40px] w-full items-center justify-center gap-1.5 rounded-[var(--radius-md)] bg-[var(--action)] px-3 text-xs font-semibold text-[var(--on-action)] hover:bg-[var(--action-hover)] disabled:opacity-50 ${FOCUS}`}
                   >
                     <UserPlus className="h-3.5 w-3.5" aria-hidden="true" />
                     <span>{inviting ? 'Sending…' : 'Invite'}</span>
@@ -831,7 +831,7 @@ export function SpaceSettingsView({
                       <td className="py-2.5 pr-3 font-medium text-[var(--text)]">
                         {m.label || m.userId}
                         {m.userId === initial.viewerUserId ? (
-                          <span className="ml-2 rounded-[var(--radius-pill)] bg-[var(--brand-subtle)] px-2 py-0.5 text-[10px] font-semibold text-[var(--brand)]">
+                          <span className="ml-2 rounded-[var(--radius-pill)] bg-[var(--brand-subtle)] px-2 py-0.5 text-xs font-semibold text-[var(--brand)]">
                             You
                           </span>
                         ) : null}
@@ -842,7 +842,7 @@ export function SpaceSettingsView({
                       </td>
                       <td className="py-2.5 pr-3">
                         {m.canApprove ? (
-                          <span className="rounded-[var(--radius-pill)] bg-[var(--success-subtle)] px-2 py-0.5 text-[11px] font-semibold text-[var(--success)]">
+                          <span className="rounded-[var(--radius-pill)] bg-[var(--success-subtle)] px-2 py-0.5 text-xs font-semibold text-[var(--success)]">
                             Approver
                           </span>
                         ) : (
@@ -857,7 +857,7 @@ export function SpaceSettingsView({
                               type="button"
                               onClick={() => (editingUser === m.userId ? setEditingUser(null) : startEditAccess(m))}
                               aria-expanded={editingUser === m.userId}
-                              className={`inline-flex min-h-[32px] items-center gap-1 rounded-[var(--radius-sm)] border border-[var(--border)] px-2.5 text-[11px] text-[var(--text-muted)] hover:border-[var(--brand)] hover:text-[var(--text)] ${FOCUS}`}
+                              className={`inline-flex min-h-[32px] items-center gap-1 rounded-[var(--radius-sm)] border border-[var(--border)] px-2.5 text-xs text-[var(--text-muted)] hover:border-[var(--brand)] hover:text-[var(--text)] ${FOCUS}`}
                             >
                               <ShieldCheck className="h-3 w-3" aria-hidden="true" />
                               <span>Edit access</span>
@@ -865,7 +865,7 @@ export function SpaceSettingsView({
                             <button
                               type="button"
                               onClick={() => handleRemoveMember(m.userId)}
-                              className={`inline-flex min-h-[32px] items-center gap-1 rounded-[var(--radius-sm)] border border-[var(--border)] px-2.5 text-[11px] text-[var(--text-muted)] hover:border-[var(--danger)] hover:text-[var(--danger)] ${FOCUS}`}
+                              className={`inline-flex min-h-[32px] items-center gap-1 rounded-[var(--radius-sm)] border border-[var(--border)] px-2.5 text-xs text-[var(--text-muted)] hover:border-[var(--danger)] hover:text-[var(--danger)] ${FOCUS}`}
                             >
                               <Trash2 className="h-3 w-3" aria-hidden="true" />
                               <span>Remove</span>
@@ -891,7 +891,7 @@ export function SpaceSettingsView({
                               />
                               Entire workspace: every space, including spaces made later
                             </label>
-                            <p className="text-[11px] text-[var(--text-muted)]">
+                            <p className="text-xs text-[var(--text-muted)]">
                               {editAll
                                 ? 'Untick to limit access to the spaces ticked below.'
                                 : 'Only the ticked spaces. Unticking a space removes access at once, and stops agent keys this person made for it.'}
@@ -920,14 +920,14 @@ export function SpaceSettingsView({
                                 type="button"
                                 disabled={savingAccess}
                                 onClick={() => handleSaveAccess(m)}
-                                className={`min-h-[32px] rounded-[var(--radius-sm)] bg-[var(--brand)] px-3 text-[11px] font-semibold text-[var(--surface)] disabled:opacity-50 ${FOCUS}`}
+                                className={`min-h-[32px] rounded-[var(--radius-sm)] bg-[var(--action)] px-3 text-xs font-semibold text-[var(--on-action)] disabled:opacity-50 ${FOCUS}`}
                               >
                                 {savingAccess ? 'Saving…' : 'Save access'}
                               </button>
                               <button
                                 type="button"
                                 onClick={() => setEditingUser(null)}
-                                className={`min-h-[32px] rounded-[var(--radius-sm)] border border-[var(--border)] px-3 text-[11px] text-[var(--text-muted)] ${FOCUS}`}
+                                className={`min-h-[32px] rounded-[var(--radius-sm)] border border-[var(--border)] px-3 text-xs text-[var(--text-muted)] ${FOCUS}`}
                               >
                                 Cancel
                               </button>
@@ -960,7 +960,7 @@ export function SpaceSettingsView({
                       <button
                         type="button"
                         onClick={() => handleRevokeInvite(inv.id)}
-                        className={`min-h-[32px] rounded-[var(--radius-sm)] border border-[var(--border)] bg-[var(--surface)] px-2.5 text-[11px] font-medium text-[var(--text-muted)] hover:border-[var(--danger)] hover:text-[var(--danger)] ${FOCUS}`}
+                        className={`min-h-[32px] rounded-[var(--radius-sm)] border border-[var(--border)] bg-[var(--surface)] px-2.5 text-xs font-medium text-[var(--text-muted)] hover:border-[var(--danger)] hover:text-[var(--danger)] ${FOCUS}`}
                       >
                         Revoke
                       </button>
@@ -1015,7 +1015,7 @@ export function SpaceSettingsView({
           <section className="rounded-[var(--radius-md)] border border-[var(--border)] bg-[var(--surface)] p-5 space-y-4">
             <div className="flex flex-wrap items-start justify-between gap-2">
               <div>
-                <p className="font-mono text-[11px] uppercase tracking-wider text-[var(--text-subtle)]">
+                <p className="font-mono text-xs uppercase tracking-wider text-[var(--text-subtle)]">
                   STEP 1 · PACKAGE MODE
                 </p>
                 <h2 className="font-heading text-base font-semibold text-[var(--text)]">
@@ -1048,12 +1048,12 @@ export function SpaceSettingsView({
                   >
                     <div className="flex items-center justify-between gap-2">
                       <span className="text-sm font-semibold text-[var(--text)]">{m.title}</span>
-                      <span className="rounded-[var(--radius-pill)] border border-[var(--border)] bg-[var(--surface)] px-2 py-0.5 text-[11px] text-[var(--text-muted)]">
+                      <span className="rounded-[var(--radius-pill)] border border-[var(--border)] bg-[var(--surface)] px-2 py-0.5 text-xs text-[var(--text-muted)]">
                         {m.badge}
                       </span>
                     </div>
                     <p className="text-xs leading-relaxed text-[var(--text-muted)]">{m.summary}</p>
-                    <span className="text-[11px] text-[var(--text-subtle)]">Best for: {m.bestFor}</span>
+                    <span className="text-xs text-[var(--text-subtle)]">Best for: {m.bestFor}</span>
                   </button>
                 );
               })}
@@ -1063,7 +1063,7 @@ export function SpaceSettingsView({
           <section className="rounded-[var(--radius-md)] border border-[var(--border)] bg-[var(--surface)] p-5 space-y-4">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div>
-                <p className="font-mono text-[11px] uppercase tracking-wider text-[var(--text-subtle)]">
+                <p className="font-mono text-xs uppercase tracking-wider text-[var(--text-subtle)]">
                   STEP 2 · PREFLIGHT MANIFEST
                 </p>
                 <h2 className="font-heading text-base font-semibold text-[var(--text)]">Ready to pack</h2>
@@ -1096,7 +1096,7 @@ export function SpaceSettingsView({
                     className="rounded-[var(--radius-md)] border border-[var(--border)] bg-[var(--surface-sunken)] px-3 py-2.5"
                   >
                     <div className="font-mono text-base font-bold text-[var(--text)]">{val}</div>
-                    <div className="text-[11px] text-[var(--text-muted)]">{label}</div>
+                    <div className="text-xs text-[var(--text-muted)]">{label}</div>
                   </div>
                 ))}
               </div>
@@ -1136,7 +1136,7 @@ export function SpaceSettingsView({
               type="button"
               disabled={exporting || loadingPreflight}
               onClick={handleExport}
-              className={`inline-flex min-h-[42px] items-center gap-2 rounded-[var(--radius-md)] bg-[var(--brand)] px-4 text-xs font-semibold text-[var(--surface)] hover:opacity-90 disabled:opacity-50 ${FOCUS}`}
+              className={`inline-flex min-h-[42px] items-center gap-2 rounded-[var(--radius-md)] bg-[var(--action)] px-4 text-xs font-semibold text-[var(--on-action)] hover:bg-[var(--action-hover)] disabled:opacity-50 ${FOCUS}`}
             >
               <Download className="h-4 w-4" aria-hidden="true" />
               <span>
@@ -1181,7 +1181,7 @@ export function SpaceSettingsView({
           {initial.permissions.canTransfer ? (
             <section className="rounded-[var(--radius-md)] border border-[var(--border)] bg-[var(--surface)] p-5 space-y-4">
               <div>
-                <p className="font-mono text-[11px] uppercase tracking-wider text-[var(--text-subtle)]">
+                <p className="font-mono text-xs uppercase tracking-wider text-[var(--text-subtle)]">
                   CLIENT DELIVERY · OWNER ONLY
                 </p>
                 <h2 className="font-heading text-base font-semibold text-[var(--text)]">
@@ -1220,7 +1220,7 @@ export function SpaceSettingsView({
                   <button
                     type="submit"
                     disabled={creatingClaim}
-                    className={`min-h-[40px] w-full rounded-[var(--radius-md)] bg-[var(--brand)] px-3 text-xs font-semibold text-[var(--surface)] hover:opacity-90 disabled:opacity-50 ${FOCUS}`}
+                    className={`min-h-[40px] w-full rounded-[var(--radius-md)] bg-[var(--action)] px-3 text-xs font-semibold text-[var(--on-action)] hover:bg-[var(--action-hover)] disabled:opacity-50 ${FOCUS}`}
                   >
                     {creatingClaim ? 'Creating…' : 'Create claim link'}
                   </button>
@@ -1296,7 +1296,7 @@ export function SpaceSettingsView({
                               <button
                                 type="button"
                                 onClick={() => handleRevokeClaim(c.id)}
-                                className={`min-h-[30px] rounded-[var(--radius-sm)] border border-[var(--border)] px-2.5 text-[11px] text-[var(--text-muted)] hover:border-[var(--danger)] hover:text-[var(--danger)] ${FOCUS}`}
+                                className={`min-h-[30px] rounded-[var(--radius-sm)] border border-[var(--border)] px-2.5 text-xs text-[var(--text-muted)] hover:border-[var(--danger)] hover:text-[var(--danger)] ${FOCUS}`}
                               >
                                 Revoke
                               </button>
@@ -1362,7 +1362,7 @@ export function SpaceSettingsView({
           <section className="rounded-[var(--radius-md)] border border-[var(--border)] bg-[var(--surface)] p-5 space-y-4">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div>
-                <p className="font-mono text-[11px] uppercase tracking-wider text-[var(--text-subtle)]">
+                <p className="font-mono text-xs uppercase tracking-wider text-[var(--text-subtle)]">
                   STEP 1 · UPLOAD &amp; VERIFY
                 </p>
                 <h2 className="font-heading text-base font-semibold text-[var(--text)]">
@@ -1394,7 +1394,7 @@ export function SpaceSettingsView({
               <span className="text-xs font-semibold text-[var(--text)]">
                 {fileName || 'Drop a .logmem.json.gz or .json bundle here, or click to browse'}
               </span>
-              <span className="text-[11px] text-[var(--text-muted)]">
+              <span className="text-xs text-[var(--text-muted)]">
                 Supports v1 and v2 bundles up to 15 MB. SHA-256 verified before any write.
               </span>
             </label>
@@ -1411,7 +1411,7 @@ export function SpaceSettingsView({
             <section className="rounded-[var(--radius-md)] border border-[var(--border)] bg-[var(--surface)] p-5 space-y-4">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div>
-                  <p className="font-mono text-[11px] uppercase tracking-wider text-[var(--text-subtle)]">
+                  <p className="font-mono text-xs uppercase tracking-wider text-[var(--text-subtle)]">
                     STEP 2 · DRY-RUN PREVIEW
                   </p>
                   <h2 className="font-heading text-base font-semibold text-[var(--text)]">
@@ -1442,7 +1442,7 @@ export function SpaceSettingsView({
                       className="rounded-[var(--radius-md)] border border-[var(--border)] bg-[var(--surface-sunken)] px-3 py-2"
                     >
                       <div className="font-mono text-base font-bold text-[var(--text)]">{val}</div>
-                      <div className="text-[11px] text-[var(--text-muted)]">{label}</div>
+                      <div className="text-xs text-[var(--text-muted)]">{label}</div>
                     </div>
                   ))}
                 </div>
@@ -1457,7 +1457,7 @@ export function SpaceSettingsView({
                   <div className="mt-3 grid gap-4 sm:grid-cols-2">
                     {plan.manifest.sampleAgents?.length ? (
                       <div>
-                        <p className="mb-1.5 font-mono text-[10px] uppercase tracking-wider text-[var(--text-subtle)]">
+                        <p className="mb-1.5 font-mono text-xs uppercase tracking-wider text-[var(--text-subtle)]">
                           Agents
                         </p>
                         <ul className="space-y-1">
@@ -1472,7 +1472,7 @@ export function SpaceSettingsView({
                     ) : null}
                     {plan.manifest.samplePlans?.length ? (
                       <div>
-                        <p className="mb-1.5 font-mono text-[10px] uppercase tracking-wider text-[var(--text-subtle)]">
+                        <p className="mb-1.5 font-mono text-xs uppercase tracking-wider text-[var(--text-subtle)]">
                           Plans
                         </p>
                         <ul className="space-y-1">
@@ -1528,7 +1528,7 @@ export function SpaceSettingsView({
                     className={`min-h-[40px] w-full max-w-md rounded-[var(--radius-md)] border border-[var(--border)] bg-[var(--surface-sunken)] px-3 text-xs text-[var(--text)] ${FOCUS}`}
                   />
                   {plan.quota ? (
-                    <p className="text-[11px] text-[var(--text-muted)]">
+                    <p className="text-xs text-[var(--text-muted)]">
                       Workspace space quota: {plan.quota.activeSpaces} / {plan.quota.maxSpaces} active spaces.
                     </p>
                   ) : null}
@@ -1598,7 +1598,7 @@ export function SpaceSettingsView({
                   type="button"
                   disabled={applying || planning || noQuota}
                   onClick={handleImportApply}
-                  className={`inline-flex min-h-[42px] items-center gap-2 rounded-[var(--radius-md)] bg-[var(--brand)] px-4 text-xs font-semibold text-[var(--surface)] hover:opacity-90 disabled:opacity-50 ${FOCUS}`}
+                  className={`inline-flex min-h-[42px] items-center gap-2 rounded-[var(--radius-md)] bg-[var(--action)] px-4 text-xs font-semibold text-[var(--on-action)] hover:bg-[var(--action-hover)] disabled:opacity-50 ${FOCUS}`}
                 >
                   <Upload className="h-4 w-4" aria-hidden="true" />
                   <span>

@@ -68,7 +68,7 @@ export function AgentStatus({
           <div className="flex flex-wrap items-center gap-2">
             <h2 className="truncate font-heading text-sm font-semibold text-[var(--text)]">{title}</h2>
             {badge ? (
-              <span className="rounded-[var(--radius-pill)] bg-[var(--brand-subtle)] px-2 py-0.5 font-mono text-[11px] font-medium text-[var(--brand)]">
+              <span className="rounded-[var(--radius-pill)] bg-[var(--brand-subtle)] px-2 py-0.5 font-mono text-xs font-medium text-[var(--brand)]">
                 {badge}
               </span>
             ) : null}
@@ -103,7 +103,7 @@ export function AgentStatus({
                 </span>
               </div>
               {task.meta ? (
-                <span className="shrink-0 font-mono text-[11px] text-[var(--text-subtle)]">{task.meta}</span>
+                <span className="shrink-0 font-mono text-xs text-[var(--text-subtle)]">{task.meta}</span>
               ) : null}
             </li>
           ))}

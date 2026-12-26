@@ -13,7 +13,7 @@ import { useSpaceAction } from './use-space-action';
 
 const FOCUS =
   'focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus)]';
-const MAIN = `inline-flex min-h-[44px] items-center rounded-[var(--radius-md)] bg-[var(--brand)] px-4 text-sm font-semibold text-[var(--on-brand)] hover:opacity-90 disabled:opacity-50 ${FOCUS}`;
+const MAIN = `inline-flex min-h-[44px] items-center rounded-[var(--radius-md)] bg-[var(--action)] px-4 text-sm font-semibold text-[var(--on-action)] hover:bg-[var(--action-hover)] disabled:opacity-50 ${FOCUS}`;
 const LINK = `font-medium text-[var(--link)] underline ${FOCUS}`;
 
 type Phase = 'agent' | 'task' | 'team';

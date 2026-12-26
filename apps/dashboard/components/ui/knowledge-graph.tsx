@@ -249,9 +249,9 @@ export function KnowledgeGraph({
                   />
                   <g transform={`translate(${lx} ${ly})`}>
                     <rect
-                      x="-24"
+                      x="-38"
                       y="-9"
-                      width="48"
+                      width="76"
                       height="18"
                       rx="9"
                       fill="var(--surface)"
@@ -262,7 +262,7 @@ export function KnowledgeGraph({
                       textAnchor="middle"
                       dy=".34em"
                       fill="var(--text-muted)"
-                      fontSize="9.5"
+                      fontSize="12"
                       fontFamily="var(--font-mono)"
                     >
                       {edge.count} · {edge.label}
@@ -316,7 +316,7 @@ export function KnowledgeGraph({
                     cx={p.x}
                     cy={p.y}
                     r="20"
-                    className="fill-[var(--surface-raised)] dark:fill-[var(--text)]"
+                    className="fill-[var(--surface-raised)] lm-logo-tile"
                     stroke="var(--border)"
                     strokeWidth="1"
                   />
@@ -334,7 +334,7 @@ export function KnowledgeGraph({
                     y={p.y < CY - 30 ? p.y - 33 : p.y + 40}
                     textAnchor="middle"
                     fill="var(--text)"
-                    fontSize="11.5"
+                    fontSize="12"
                     fontWeight="600"
                     fontFamily="var(--font-sans)"
                   >
@@ -353,7 +353,7 @@ export function KnowledgeGraph({
                         y={p.y - 15}
                         textAnchor="middle"
                         fill="var(--text-inverse)"
-                        fontSize="10"
+                        fontSize="12"
                         fontWeight="700"
                         fontFamily="var(--font-mono)"
                       >
@@ -382,9 +382,9 @@ export function KnowledgeGraph({
 
         <aside
           aria-label="Network wait age legend"
-          className="absolute right-3 top-3 z-10 space-y-1 rounded-[10px] border border-[var(--border)] bg-[var(--surface)]/90 px-2.5 py-2 text-[11px] text-[var(--text-muted)] backdrop-blur-sm"
+          className="absolute right-3 top-3 z-10 space-y-1 rounded-[10px] border border-[var(--border)] bg-[var(--surface)]/90 px-2.5 py-2 text-xs text-[var(--text-muted)] backdrop-blur-sm"
         >
-          <div className="font-mono text-[10px] font-semibold uppercase tracking-wide text-[var(--text-subtle)]">
+          <div className="font-mono text-xs font-semibold uppercase tracking-wide text-[var(--text-subtle)]">
             Wait age
           </div>
           <div className="flex items-center gap-1.5">

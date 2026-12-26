@@ -4,9 +4,10 @@
 
 /* Tokens and v0.2 primitives come from public/ds/tokens/logmem.css and bundle.css. */
 @theme inline {
-  --font-sans: 'IBM Plex Sans', system-ui, -apple-system, 'Segoe UI', sans-serif;
-  --font-heading: 'Schibsted Grotesk', 'Helvetica Neue', Arial, sans-serif;
-  --font-mono: 'IBM Plex Mono', ui-monospace, 'SFMono-Regular', Menlo, monospace;
+  /* The look sets these fonts. Section titles use the text font, and page titles the display font below. */
+  --font-sans: var(--font-sans);
+  --font-heading: var(--font-sans);
+  --font-mono: var(--font-mono);
 
   --color-bg: var(--bg);
   --color-surface: var(--surface);
@@ -48,3 +49,33 @@
   --radius-lg: var(--radius-lg);
   --radius-pill: var(--radius-pill);
 }
+
+/* The browser paints this past the page edge, so it follows the theme too. */
+body { background: var(--bg); }
+
+/* Page titles. Not in a layer, so a size or weight class on one page cannot make it differ. */
+h1:not(.sr-only) {
+  font-family: var(--font-display);
+  font-size: 30px;
+  line-height: 36px;
+  font-weight: var(--display-weight);
+  letter-spacing: var(--display-tracking);
+}
+
+/* Shared parts that are smaller than 12px, the smallest text of the look. */
+.lm-copy-id, .lm-age-chip-count, .lm-kind-chip, .lm-entry-prov, .lm-readonly-flag-hint code, .lm-readonly-flag-chip { font-size: 12px; }
+/* The group colour alone is too light on its own tint. A little text colour makes it readable. */
+.lm-kind-chip { color: color-mix(in srgb, var(--k) 65%, var(--text)); }
+
+input[type="checkbox"], input[type="radio"], progress { accent-color: var(--brand); }
+
+/* A brand logo is often dark, so it keeps a light tile in both themes. */
+.lm-logo-dark { display: none; }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .lm-logo-light { display: none; }
+  :root:not([data-theme="light"]) .lm-logo-dark { display: inline; }
+  :root:not([data-theme="light"]) .lm-logo-tile { background: var(--text); fill: var(--text); }
+}
+:root[data-theme="dark"] .lm-logo-light { display: none; }
+:root[data-theme="dark"] .lm-logo-dark { display: inline; }
+:root[data-theme="dark"] .lm-logo-tile { background: var(--text); fill: var(--text); }

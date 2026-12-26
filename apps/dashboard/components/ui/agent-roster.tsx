@@ -237,7 +237,7 @@ export function AgentRoster({
                         {a.name}
                       </span>
                       {a.role ? (
-                        <span className="block truncate font-mono text-[11px] text-[var(--text-subtle)]">
+                        <span className="block truncate font-mono text-xs text-[var(--text-subtle)]">
                           {a.role}
                         </span>
                       ) : null}
@@ -287,17 +287,17 @@ export function AgentRoster({
                             }}
                           />
                         </span>
-                        <span className="font-mono text-[11px] tabular-nums text-[var(--text-subtle)]">
+                        <span className="font-mono text-xs tabular-nums text-[var(--text-subtle)]">
                           {Math.round(a.load)}%
                         </span>
                       </span>
                     ) : a.job ? (
-                      <span className="max-w-[11rem] truncate rounded-[var(--radius-sm)] border border-[var(--border)] bg-[var(--surface-sunken)] px-1.5 py-0.5 font-mono text-[11px] text-[var(--text-muted)]">
+                      <span className="max-w-[11rem] truncate rounded-[var(--radius-sm)] border border-[var(--border)] bg-[var(--surface-sunken)] px-1.5 py-0.5 font-mono text-xs text-[var(--text-muted)]">
                         {a.job}
                       </span>
                     ) : null}
                     {a.lastActive ? (
-                      <span className="ms-auto font-mono text-[11px] tabular-nums text-[var(--text-subtle)]">
+                      <span className="ms-auto font-mono text-xs tabular-nums text-[var(--text-subtle)]">
                         {a.lastActive}
                       </span>
                     ) : null}

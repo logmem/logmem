@@ -183,7 +183,7 @@ export function AgentsTableView({ space, agents, now }: AgentsTableViewProps) {
                 <CopyId id={`agent:${sel.id}`} label={`Copy agent:${sel.id}`} />
                 <Link
                   href={`/space/${encodeURIComponent(space)}/agents/${encodeURIComponent(sel.id)}`}
-                  className="inline-flex items-center gap-1 rounded-[var(--radius-sm)] bg-[var(--brand)] px-3 py-1.5 text-xs font-medium text-[var(--on-brand)] hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus)]"
+                  className="inline-flex items-center gap-1 rounded-[var(--radius-sm)] bg-[var(--action)] px-3 py-1.5 text-xs font-medium text-[var(--on-action)] hover:bg-[var(--action-hover)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus)]"
                 >
                   Inspect agent
                   <ArrowUpRight aria-hidden="true" className="size-3.5" />
@@ -245,7 +245,7 @@ export function AgentsTableView({ space, agents, now }: AgentsTableViewProps) {
         <div className="overflow-x-auto">
           <table className="w-full border-collapse text-left text-sm">
             <thead>
-              <tr className="border-b border-[var(--border)] bg-[var(--surface)] font-mono text-[11px] uppercase tracking-wide text-[var(--text-subtle)]">
+              <tr className="border-b border-[var(--border)] bg-[var(--surface)] font-mono text-xs uppercase tracking-wide text-[var(--text-subtle)]">
                 <th className="px-4 py-2.5 font-semibold">Agent</th>
                 <th className="px-4 py-2.5 font-semibold">Status</th>
                 <th className="px-4 py-2.5 font-semibold">Current work</th>
@@ -266,7 +266,7 @@ export function AgentsTableView({ space, agents, now }: AgentsTableViewProps) {
                     <div className="flex items-center gap-2.5">
                       <span
                         aria-hidden="true"
-                        className="flex size-7 shrink-0 items-center justify-center rounded-[var(--radius-sm)] border border-[var(--border)] bg-[var(--surface-sunken)] font-mono text-[11px] font-semibold uppercase text-[var(--text)]"
+                        className="flex size-7 shrink-0 items-center justify-center rounded-[var(--radius-sm)] border border-[var(--border)] bg-[var(--surface-sunken)] font-mono text-xs font-semibold uppercase text-[var(--text)]"
                       >
                         {a.name.slice(0, 2)}
                       </span>
@@ -277,7 +277,7 @@ export function AgentsTableView({ space, agents, now }: AgentsTableViewProps) {
                         >
                           {a.name}
                         </Link>
-                        <span className="block truncate font-mono text-[11px] text-[var(--text-subtle)]">
+                        <span className="block truncate font-mono text-xs text-[var(--text-subtle)]">
                           {a.surface
                             ? `via ${a.surface}`
                             : a.role || `agent:${a.id}`}
@@ -287,7 +287,7 @@ export function AgentsTableView({ space, agents, now }: AgentsTableViewProps) {
                   </td>
                   <td className="px-4 py-3 align-middle">
                     <span
-                      className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded-[var(--radius-pill)] px-2 py-0.5 font-mono text-[11px] font-medium ${
+                      className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded-[var(--radius-pill)] px-2 py-0.5 font-mono text-xs font-medium ${
                         a.blocked
                           ? 'bg-[var(--danger-subtle)] text-[var(--danger)]'
                           : a.state === 'active'

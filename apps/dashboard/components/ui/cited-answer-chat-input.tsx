@@ -61,7 +61,7 @@ export function CitedSourcesBar({
   if (sources.length === 0) return null;
   return (
     <div data-slot="cited-sources" className="mt-2 space-y-1.5">
-      <div className="inline-flex items-center gap-1.5 font-mono text-[11px] text-[var(--text-subtle)]">
+      <div className="inline-flex items-center gap-1.5 font-mono text-xs text-[var(--text-subtle)]">
         <BookOpen aria-hidden="true" className="size-3" />
         <span>
           {sources.length} {sources.length === 1 ? 'referenced record' : 'referenced records'}
@@ -72,10 +72,10 @@ export function CitedSourcesBar({
           const highlighted = activeSource === src.id;
           const inner = (
             <>
-              <span className="inline-flex size-4 shrink-0 items-center justify-center rounded-[var(--radius-sm)] bg-[var(--brand-subtle)] font-mono text-[10px] font-semibold text-[var(--brand)]">
+              <span className="inline-flex size-4 shrink-0 items-center justify-center rounded-[var(--radius-sm)] bg-[var(--brand-subtle)] font-mono text-xs font-semibold text-[var(--brand)]">
                 {idx + 1}
               </span>
-              <span className="truncate font-mono text-[11px] text-[var(--text)]">{src.title}</span>
+              <span className="truncate font-mono text-xs text-[var(--text)]">{src.title}</span>
               {src.href ? <ExternalLink aria-hidden="true" className="size-3 shrink-0 text-[var(--text-subtle)]" /> : null}
             </>
           );
@@ -178,12 +178,12 @@ export function CitedAnswerChatInput({
         className="block min-h-[52px] w-full resize-none rounded-[var(--radius-sm)] bg-transparent px-1 py-0.5 text-sm leading-6 text-[var(--text)] outline-none placeholder:text-[var(--text-subtle)] focus-visible:ring-2 focus-visible:ring-[var(--focus)] disabled:opacity-50"
       />
       <div className="mt-2 flex flex-wrap items-center justify-between gap-2 border-t border-[var(--border)] pt-2">
-        <span className="inline-flex items-center gap-1.5 text-[11px] text-[var(--text-subtle)]">
+        <span className="inline-flex items-center gap-1.5 text-xs text-[var(--text-subtle)]">
           <BookOpen aria-hidden="true" className="size-3 shrink-0" />
           <span>{footerNote}</span>
         </span>
         <div className="flex items-center gap-2">
-          <span className="font-mono text-[10px] tabular-nums text-[var(--text-subtle)]">
+          <span className="font-mono text-xs tabular-nums text-[var(--text-subtle)]">
             Enter ↵
           </span>
           {busy && onStop ? (
@@ -200,7 +200,7 @@ export function CitedAnswerChatInput({
               type="submit"
               aria-label="Send message"
               disabled={disabled || busy || !value.trim()}
-              className="inline-flex size-8 cursor-pointer items-center justify-center rounded-[var(--radius-md)] bg-[var(--brand)] text-[var(--on-brand)] transition-opacity hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus)] disabled:cursor-not-allowed disabled:opacity-35"
+              className="inline-flex size-8 cursor-pointer items-center justify-center rounded-[var(--radius-md)] bg-[var(--action)] text-[var(--on-action)] transition-colors hover:bg-[var(--action-hover)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus)] disabled:cursor-not-allowed disabled:opacity-35"
             >
               <ArrowUp aria-hidden="true" className="size-4" />
             </button>

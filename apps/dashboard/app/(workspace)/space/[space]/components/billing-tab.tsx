@@ -72,14 +72,14 @@ function UsageMeter({
           />
         </div>
       ) : (
-        <div className="text-[11px] text-[var(--text-subtle)]">No hard cap on this tier.</div>
+        <div className="text-xs text-[var(--text-subtle)]">No hard cap on this tier.</div>
       )}
       {state === 'grace' && graceLimit ? (
-        <p className="text-[11px] font-medium text-[var(--warning)]">
+        <p className="text-xs font-medium text-[var(--warning)]">
           In 10% grace buffer (hard stop at {graceLimit.toLocaleString()}).
         </p>
       ) : state === 'exceeded' ? (
-        <p className="text-[11px] font-medium text-[var(--danger)]">
+        <p className="text-xs font-medium text-[var(--danger)]">
           Monthly hard cap reached. Upgrade plan or request a limit increase.
         </p>
       ) : null}
@@ -289,7 +289,7 @@ export function BillingTab({
                 type="button"
                 disabled={busy}
                 onClick={() => openCheckout(upgrade.plan, upgrade.interval)}
-                className={`min-h-[44px] rounded-[var(--radius-md)] bg-[var(--brand)] px-4 text-sm font-semibold text-[var(--text-inverse)] hover:opacity-90 disabled:opacity-50 ${FOCUS}`}
+                className={`min-h-[44px] rounded-[var(--radius-md)] bg-[var(--action)] px-4 text-sm font-semibold text-[var(--on-action)] hover:bg-[var(--action-hover)] disabled:opacity-50 ${FOCUS}`}
               >
                 {openingPlan === upgrade.plan ? 'Opening checkout…' : paying ? 'Request this plan' : 'Continue to checkout'}
               </button>
@@ -309,18 +309,18 @@ export function BillingTab({
       <section className="rounded-[var(--radius-md)] border border-[var(--border)] bg-[var(--surface)] p-5 space-y-4">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div className="space-y-1">
-            <p className="font-mono text-[11px] uppercase tracking-wider text-[var(--text-subtle)]">
+            <p className="font-mono text-xs uppercase tracking-wider text-[var(--text-subtle)]">
               SUBSCRIPTION &amp; PLAN · {ws.name}
             </p>
             <div className="flex flex-wrap items-center gap-2.5">
               <h2 className="font-heading text-lg font-semibold text-[var(--text)]">
                 {plan.name} Plan
               </h2>
-              <span className="rounded-full border border-[var(--border-strong)] bg-[var(--surface-sunken)] px-2.5 py-0.5 font-mono text-[11px] font-semibold text-[var(--text)]">
+              <span className="rounded-full border border-[var(--border-strong)] bg-[var(--surface-sunken)] px-2.5 py-0.5 font-mono text-xs font-semibold text-[var(--text)]">
                 {fmtPrice(plan.priceUsdMonth)}
               </span>
               <span
-                className={`rounded-full border px-2.5 py-0.5 text-[11px] font-semibold uppercase tracking-wide ${statusTone(billing.status)}`}
+                className={`rounded-full border px-2.5 py-0.5 text-xs font-semibold uppercase tracking-wide ${statusTone(billing.status)}`}
               >
                 {billing.status.replace('_', ' ')}
               </span>
@@ -490,7 +490,7 @@ export function BillingTab({
             <button
               type="submit"
               disabled={savingEmail}
-              className={`min-h-[36px] rounded-[var(--radius-sm)] border border-[var(--brand)] bg-[var(--brand)] px-4 text-xs font-semibold text-[var(--surface)] hover:opacity-90 ${FOCUS}`}
+              className={`min-h-[36px] rounded-[var(--radius-sm)] border border-[var(--action)] bg-[var(--action)] px-4 text-xs font-semibold text-[var(--on-action)] hover:bg-[var(--action-hover)] ${FOCUS}`}
             >
               {savingEmail ? 'Saving…' : 'Save billing email'}
             </button>
@@ -498,7 +498,7 @@ export function BillingTab({
 
           {data.auditHistory?.length ? (
             <div className="pt-2 border-t border-[var(--border)] space-y-1.5">
-              <p className="font-mono text-[11px] uppercase tracking-wider text-[var(--text-subtle)]">
+              <p className="font-mono text-xs uppercase tracking-wider text-[var(--text-subtle)]">
                 Recent Billing Events
               </p>
               <ul className="space-y-1 text-xs text-[var(--text-muted)]">
@@ -510,7 +510,7 @@ export function BillingTab({
                       {ev.after?.plan ? ` → ${ev.after.plan} (${ev.after.billingStatus})` : ''}
                       {ev.email ? ` (${ev.email})` : ''}
                     </span>
-                    <span className="font-mono text-[11px] text-[var(--text-subtle)]">
+                    <span className="font-mono text-xs text-[var(--text-subtle)]">
                       {ev.at ? new Date(ev.at).toLocaleDateString() : ''}
                     </span>
                   </li>

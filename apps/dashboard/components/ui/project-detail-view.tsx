@@ -194,7 +194,7 @@ export function ProjectDetailView({
                         {assignee.avatarUrl ? (
                           <AvatarImage src={assignee.avatarUrl} alt={assignee.name} />
                         ) : null}
-                        <AvatarFallback className="bg-[var(--brand-subtle)] text-[11px] font-semibold text-[var(--brand)]">
+                        <AvatarFallback className="bg-[var(--brand-subtle)] text-xs font-semibold text-[var(--brand)]">
                           {assignee.name.slice(0, 2).toUpperCase()}
                         </AvatarFallback>
                       </Avatar>
@@ -310,7 +310,7 @@ export function ProjectDetailView({
                               variant="outline"
                               size="sm"
                               onClick={() => onUnblockTask(task.id)}
-                              className="h-6 px-2 text-[11px]"
+                              className="h-6 px-2 text-xs"
                             >
                               Unblock
                             </Button>

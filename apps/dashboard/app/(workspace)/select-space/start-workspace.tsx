@@ -8,7 +8,7 @@ import { SignOutButton } from '@clerk/nextjs';
 const FOCUS =
   'focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus)]';
 const FIELD = `min-h-[44px] w-full rounded-[var(--radius-md)] border border-[var(--border)] bg-[var(--surface)] px-3 text-sm text-[var(--text)] ${FOCUS}`;
-const PRIMARY = `inline-flex min-h-[44px] items-center rounded-[var(--radius-md)] bg-[var(--brand)] px-4 text-sm font-semibold text-[var(--text-inverse)] hover:opacity-90 disabled:opacity-50 ${FOCUS}`;
+const PRIMARY = `inline-flex min-h-[44px] items-center rounded-[var(--radius-md)] bg-[var(--action)] px-4 text-sm font-semibold text-[var(--on-action)] hover:bg-[var(--action-hover)] disabled:opacity-50 ${FOCUS}`;
 const PANEL = 'space-y-3 rounded-[var(--radius-md)] border border-[var(--border)] bg-[var(--surface-sunken)] p-4';
 
 const ERROR_TEXT: Record<string, string> = {

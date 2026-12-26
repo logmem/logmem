@@ -54,7 +54,7 @@ export function StreamingTokensArt({ className }: { className?: string }) {
           textAnchor="middle"
           fill="var(--on-brand)"
           fontFamily="var(--font-mono)"
-          fontSize="9"
+          fontSize="12"
           fontWeight="600"
         >
           SPACE
@@ -117,7 +117,7 @@ export function StreamingTokensArt({ className }: { className?: string }) {
           textAnchor="middle"
           fill="var(--on-brand)"
           fontFamily="var(--font-mono)"
-          fontSize="9"
+          fontSize="12"
           fontWeight="600"
         >
           RESPONSE

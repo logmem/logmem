@@ -66,7 +66,7 @@ export function ImportBanner({
       <div className="flex flex-wrap items-center gap-2">
         <Link
           href={`/space/${space}/access`}
-          className="inline-flex min-h-[36px] items-center gap-1.5 rounded-[var(--radius-md)] bg-[var(--brand)] px-3 py-1.5 text-xs font-semibold text-[var(--surface)] transition-opacity hover:opacity-90"
+          className="inline-flex min-h-[36px] items-center gap-1.5 rounded-[var(--radius-md)] bg-[var(--action)] px-3 py-1.5 text-xs font-semibold text-[var(--on-action)] transition-colors hover:bg-[var(--action-hover)]"
         >
           <KeyRound className="h-3.5 w-3.5" aria-hidden="true" />
           <span>Open Agent access</span>

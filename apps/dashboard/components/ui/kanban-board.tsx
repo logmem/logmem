@@ -23,7 +23,7 @@ function cn(...classes: Array<string | false | null | undefined>) {
 const SQUIRCLE = "[corner-shape:squircle]";
 const FONT_STACK = "var(--font-sans, system-ui, sans-serif)";
 const CHIP =
-  "inline-flex h-[22px] items-center gap-1 rounded-[7px] px-2 text-[11px] leading-none";
+  "inline-flex h-[22px] items-center gap-1 rounded-[7px] px-2 text-xs leading-none";
 const GAP = 8;
 
 const LIFT_SPRING = { type: "spring", stiffness: 520, damping: 34, mass: 0.7 } as const;
@@ -33,10 +33,10 @@ export type Priority = "urgent" | "high" | "normal" | "low";
 
 const PRIORITY_STYLES: Record<Priority, string> = {
   urgent:
-    "bg-rose-50 text-rose-600 dark:bg-rose-500/12 dark:text-rose-300",
-  high: "bg-amber-50 text-amber-700 dark:bg-amber-500/12 dark:text-amber-300",
-  normal: "bg-blue-50 text-blue-600 dark:bg-blue-500/12 dark:text-blue-300",
-  low: "bg-neutral-100 text-neutral-500 dark:bg-white/[0.07] dark:text-neutral-400",
+    "bg-[var(--danger-subtle)] text-[var(--danger)]",
+  high: "bg-[var(--warning-subtle)] text-[var(--warning)]",
+  normal: "bg-[var(--info-subtle)] text-[var(--info)]",
+  low: "bg-[var(--surface-sunken)] text-[var(--text-muted)]",
 };
 
 const PRIORITY_LABELS: Record<Priority, string> = {
@@ -49,11 +49,11 @@ const PRIORITY_LABELS: Record<Priority, string> = {
 export type Accent = "slate" | "violet" | "blue" | "amber" | "emerald";
 
 const ACCENT_DOT: Record<Accent, string> = {
-  slate: "bg-neutral-400",
-  violet: "bg-violet-500",
-  blue: "bg-blue-500",
-  amber: "bg-amber-500",
-  emerald: "bg-emerald-500",
+  slate: "bg-[var(--border-strong)]",
+  violet: "bg-[var(--viz-4)]",
+  blue: "bg-[var(--viz-2)]",
+  amber: "bg-[var(--viz-3)]",
+  emerald: "bg-[var(--success)]",
 };
 
 export interface KanbanAssignee {
@@ -409,7 +409,7 @@ export const KanbanBoard = React.forwardRef<HTMLDivElement, KanbanBoardProps>(
           } as React.CSSProperties
         }
         className={cn(
-          "w-full select-none text-neutral-950 antialiased dark:text-neutral-50",
+          "w-full select-none text-[var(--text)] antialiased",
           className,
         )}
         {...props}
@@ -498,8 +498,7 @@ export const KanbanBoard = React.forwardRef<HTMLDivElement, KanbanBoardProps>(
                       onClick={addTask.onAdd}
                       className={cn(
                         "mt-2 flex w-full items-center gap-1.5 rounded-[10px] px-2 py-2 text-[12.5px] font-medium",
-                        "text-neutral-500 transition-colors hover:bg-black/[0.04] hover:text-neutral-800",
-                        "dark:text-neutral-400 dark:hover:bg-white/[0.06] dark:hover:text-neutral-100",
+                        "text-[var(--text-muted)] transition-colors hover:bg-[var(--surface-sunken)] hover:text-[var(--text)]",
                         SQUIRCLE,
                       )}
                     >
@@ -603,7 +602,7 @@ function ScrollRail({ trackRef }: { trackRef: React.RefObject<HTMLDivElement | n
         setHeld(true);
         scrollTo(e.clientX);
       }}
-      className="mt-3 h-[6px] w-full cursor-pointer rounded-full bg-black/[0.05] dark:bg-white/[0.07]"
+      className="mt-3 h-[6px] w-full cursor-pointer rounded-full bg-[var(--surface-sunken)]"
     >
       <div
         style={{
@@ -613,8 +612,8 @@ function ScrollRail({ trackRef }: { trackRef: React.RefObject<HTMLDivElement | n
         className={cn(
           "h-full rounded-full transition-colors",
           held
-            ? "bg-black/40 dark:bg-white/50"
-            : "bg-black/20 hover:bg-black/30 dark:bg-white/25 dark:hover:bg-white/40",
+            ? "bg-[var(--border-strong)]"
+            : "bg-[var(--border-strong)] hover:bg-[var(--text-muted)]",
         )}
       />
     </div>
@@ -632,8 +631,8 @@ function ColumnHeader({ col, count }: { col: KanbanColumn; count: number }) {
         animate={{ y: 0, opacity: 1 }}
         transition={FLOW_SPRING}
         className={cn(
-          "grid h-[18px] min-w-[18px] place-items-center rounded-[6px] px-1 text-[11px] font-medium tabular-nums",
-          "bg-black/[0.06] text-neutral-500 dark:bg-white/[0.09] dark:text-neutral-400",
+          "grid h-[18px] min-w-[18px] place-items-center rounded-[6px] px-1 text-xs font-medium tabular-nums",
+          "bg-[var(--surface-sunken)] text-[var(--text-muted)]",
           SQUIRCLE,
         )}
       >
@@ -655,9 +654,8 @@ function IconButton({ label, children }: { label: string; children: React.ReactN
       aria-label={label}
       className={cn(
         "grid h-6 w-6 place-items-center rounded-[7px] transition-colors duration-150",
-        "text-neutral-400 hover:bg-black/[0.06] hover:text-neutral-800 active:bg-black/[0.1]",
-        "dark:text-neutral-500 dark:hover:bg-white/[0.1] dark:hover:text-neutral-100",
-        "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neutral-900/25 dark:focus-visible:ring-white/30",
+        "text-[var(--text-muted)] hover:bg-[var(--surface-sunken)] hover:text-[var(--text)] active:bg-[var(--surface-sunken)]",
+        "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus)]",
         SQUIRCLE,
       )}
     >
@@ -678,7 +676,7 @@ function Placeholder({ height }: { height: number }) {
       style={{ height }}
       className={cn(
         "origin-top rounded-[12px] border border-dashed",
-        "border-neutral-300 bg-black/[0.02] dark:border-white/15 dark:bg-white/[0.03]",
+        "border-[var(--border-strong)] bg-[var(--surface-sunken)]",
         SQUIRCLE,
       )}
     />
@@ -724,8 +722,8 @@ function Card({
       whileHover={reduceMotion ? undefined : { y: -1 }}
       className={cn(
         movable && "cursor-grab touch-none active:cursor-grabbing",
-        "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neutral-900/25 dark:focus-visible:ring-white/30",
-        grabbed && "ring-2 ring-neutral-900/40 dark:ring-white/50",
+        "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus)]",
+        grabbed && "ring-2 ring-[var(--focus)]",
         "rounded-[12px]",
         SQUIRCLE,
       )}
@@ -759,7 +757,7 @@ function CardShell({ task, floating, actions }: { task: KanbanTask; floating?: b
             className={cn(
               CHIP,
               "font-normal",
-              "bg-neutral-100 text-neutral-600 dark:bg-white/[0.07] dark:text-neutral-300",
+              "bg-[var(--surface-sunken)] text-[var(--text-muted)]",
               SQUIRCLE,
             )}
           >
@@ -774,23 +772,23 @@ function CardShell({ task, floating, actions }: { task: KanbanTask; floating?: b
       </p>
 
       {task.note && (
-        <p className="m-0 mt-1 text-[12px] font-normal leading-snug text-neutral-500 dark:text-neutral-400">
+        <p className="m-0 mt-1 text-[12px] font-normal leading-snug text-[var(--text-muted)]">
           {task.note}
         </p>
       )}
 
       {(task.assignees?.length || task.due || task.progress != null) && (
         <>
-          <div className="mt-3 h-px bg-black/[0.06] dark:bg-white/[0.08]" />
+          <div className="mt-3 h-px bg-[var(--border)]" />
           <div className="mt-2.5 flex items-center justify-between gap-2">
             <div className="flex items-center gap-2.5">
               {task.due && (
                 <span
                   className={cn(
-                    "inline-flex items-center gap-1 text-[11.5px] font-normal tabular-nums",
+                    "inline-flex items-center gap-1 text-xs font-normal tabular-nums",
                     task.dueSoon
-                      ? "text-amber-600 dark:text-amber-400"
-                      : "text-neutral-500 dark:text-neutral-400",
+                      ? "text-[var(--warning)]"
+                      : "text-[var(--text-muted)]",
                   )}
                 >
                   <CalendarDays aria-hidden className="h-3 w-3 shrink-0" strokeWidth={2.25} />
@@ -809,7 +807,7 @@ function CardShell({ task, floating, actions }: { task: KanbanTask; floating?: b
 }
 
 function Tooltip({ label, children }: { label: string; children: React.ReactNode }) {
-  const skin = "bg-neutral-900 dark:bg-neutral-100";
+  const skin = "bg-[var(--action)]";
   return (
     <span className="group/tip relative flex">
       {children}
@@ -824,8 +822,8 @@ function Tooltip({ label, children }: { label: string; children: React.ReactNode
       >
         <span
           className={cn(
-            "block whitespace-nowrap rounded-[7px] px-2 py-1 text-[11px] font-medium leading-none",
-            "text-white dark:text-neutral-900",
+            "block whitespace-nowrap rounded-[7px] px-2 py-1 text-xs font-medium leading-none",
+            "text-[var(--on-action)]",
             skin,
             "shadow-[0_6px_16px_-4px_rgb(0_0_0/0.3)]",
             SQUIRCLE,
@@ -858,8 +856,8 @@ function AvatarStack({ people }: { people: KanbanAssignee[] }) {
               aria-label={p.name}
               className={cn(
                 "grid h-[22px] w-[22px] place-items-center overflow-hidden rounded-full",
-                "ring-2 ring-white dark:ring-neutral-900",
-                "focus-visible:outline-none focus-visible:ring-neutral-900 dark:focus-visible:ring-white",
+                "ring-2 ring-[var(--surface)]",
+                "focus-visible:outline-none focus-visible:ring-[var(--focus)]",
               )}
             >
               {p.avatar ? (
@@ -877,10 +875,9 @@ function AvatarStack({ people }: { people: KanbanAssignee[] }) {
             <span
               tabIndex={0}
               className={cn(
-                "grid h-[22px] w-[22px] place-items-center rounded-full text-[10px] font-medium",
-                "bg-neutral-200 text-neutral-600 ring-2 ring-white",
-                "dark:bg-white/15 dark:text-neutral-200 dark:ring-neutral-900",
-                "focus-visible:outline-none focus-visible:ring-neutral-900 dark:focus-visible:ring-white",
+                "grid h-[22px] w-[22px] place-items-center rounded-full text-xs font-medium",
+                "bg-[var(--surface-sunken)] text-[var(--text-muted)] ring-2 ring-[var(--surface)]",
+                "focus-visible:outline-none focus-visible:ring-[var(--focus)]",
               )}
             >
               +{rest.length}
@@ -893,12 +890,12 @@ function AvatarStack({ people }: { people: KanbanAssignee[] }) {
 }
 
 const INITIAL_TINTS = [
-  "bg-violet-500",
-  "bg-blue-500",
-  "bg-emerald-500",
-  "bg-amber-500",
-  "bg-rose-500",
-  "bg-teal-500",
+  "bg-[var(--viz-4)]",
+  "bg-[var(--viz-2)]",
+  "bg-[var(--success)]",
+  "bg-[var(--warning)]",
+  "bg-[var(--viz-5)]",
+  "bg-[var(--brand)]",
 ];
 
 function Initials({ name }: { name: string }) {
@@ -913,7 +910,7 @@ function Initials({ name }: { name: string }) {
   return (
     <span
       className={cn(
-        "grid h-full w-full place-items-center text-[9.5px] font-medium text-white",
+        "grid h-full w-full place-items-center text-xs font-medium text-[var(--on-action)]",
         INITIAL_TINTS[h % INITIAL_TINTS.length],
       )}
     >
@@ -930,7 +927,7 @@ function ProgressRing({ value }: { value: number }) {
   return (
     <span className="inline-flex items-center gap-1">
       <svg viewBox="0 0 16 16" aria-hidden className="h-[14px] w-[14px] -rotate-90">
-        <circle cx="8" cy="8" r={r} fill="none" strokeWidth="2" className="stroke-black/[0.09] dark:stroke-white/15" />
+        <circle cx="8" cy="8" r={r} fill="none" strokeWidth="2" className="stroke-[var(--border)]" />
         <motion.circle
           cx="8"
           cy="8"
@@ -942,10 +939,10 @@ function ProgressRing({ value }: { value: number }) {
           initial={false}
           animate={{ strokeDashoffset: c - (c * v) / 100 }}
           transition={FLOW_SPRING}
-          className={done ? "stroke-emerald-500" : "stroke-neutral-900 dark:stroke-neutral-100"}
+          className={done ? "stroke-[var(--success)]" : "stroke-[var(--text)]"}
         />
       </svg>
-      <span className="text-[11.5px] font-normal tabular-nums text-neutral-500 dark:text-neutral-400">
+      <span className="text-xs font-normal tabular-nums text-[var(--text-muted)]">
         {v}%
       </span>
     </span>
@@ -955,12 +952,12 @@ function ProgressRing({ value }: { value: number }) {
 export type IconKey = "web" | "dashboard" | "mobile" | "brand" | "infra" | "docs";
 
 const CATEGORY_ICONS: Record<IconKey, { Icon: LucideIcon; tint: string }> = {
-  web: { Icon: Monitor, tint: "text-blue-500" },
-  dashboard: { Icon: LayoutDashboard, tint: "text-emerald-500" },
-  mobile: { Icon: Smartphone, tint: "text-violet-500" },
-  brand: { Icon: Palette, tint: "text-rose-500" },
-  infra: { Icon: Server, tint: "text-amber-500" },
-  docs: { Icon: FileText, tint: "text-teal-500" },
+  web: { Icon: Monitor, tint: "text-[var(--viz-2)]" },
+  dashboard: { Icon: LayoutDashboard, tint: "text-[var(--success)]" },
+  mobile: { Icon: Smartphone, tint: "text-[var(--viz-4)]" },
+  brand: { Icon: Palette, tint: "text-[var(--viz-5)]" },
+  infra: { Icon: Server, tint: "text-[var(--viz-3)]" },
+  docs: { Icon: FileText, tint: "text-[var(--brand)]" },
 };
 
 function TaskIcon({ icon }: { icon?: IconKey | React.ReactNode }) {
