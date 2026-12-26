@@ -11,7 +11,7 @@ const FOCUS =
   'focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus)]';
 const MAIN = `min-h-[44px] rounded-[var(--radius-md)] bg-[var(--action)] px-4 text-sm font-semibold text-[var(--on-action)] hover:bg-[var(--action-hover)] disabled:opacity-50 ${FOCUS}`;
 const SECOND = `min-h-[44px] rounded-[var(--radius-md)] border border-[var(--border)] px-4 text-sm font-medium text-[var(--text)] hover:border-[var(--border-strong)] disabled:opacity-50 ${FOCUS}`;
-const LABEL = 'block text-xs font-medium text-[var(--text-muted)]';
+const LABEL = 'block text-[13px] font-medium text-[var(--text-muted)]';
 
 export interface WalkPlayerProps {
   title: string;
@@ -66,33 +66,33 @@ export function WalkPlayer({ title, steps, doneWhen, reply: startReply, replyTo,
   };
 
   return (
-    <div className="grid gap-6 font-sans md:grid-cols-[220px_minmax(0,1fr)]">
-      <nav aria-label="Steps" className="hidden md:block">
-        <ol className="space-y-1">
+    <div className="lm-walk-stage font-sans">
+      <nav aria-label="Steps" className="lm-glass p-2.5">
+        <ol className="flex flex-wrap gap-1 lg:block lg:space-y-1">
           {steps.map((s, i) => (
             <li key={i}>
-              <button type="button" aria-current={i === at ? 'step' : undefined} disabled={busy} onClick={() => go(i)} className={`flex min-h-[36px] w-full items-start gap-2 rounded-[var(--radius-sm)] px-2 py-1.5 text-left text-sm ${i === at ? 'bg-[var(--brand-subtle)] font-semibold text-[var(--text)]' : 'text-[var(--text-muted)] hover:bg-[var(--surface-sunken)]'} ${FOCUS}`}>
-                <span aria-hidden="true" className={`mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full border text-xs ${s.done ? 'border-[var(--success)] text-[var(--success)]' : 'border-[var(--border-strong)]'}`}>
-                  {s.done ? <Check className="h-3 w-3" /> : i + 1}
+              <button type="button" aria-current={i === at ? 'step' : undefined} disabled={busy} onClick={() => go(i)} className={`flex min-h-[44px] w-full min-w-[40px] items-center justify-center gap-2.5 rounded-[var(--radius-md)] px-2 py-2 text-left text-sm lg:justify-start ${i === at ? 'bg-[var(--brand-subtle)] font-semibold text-[var(--text)]' : 'text-[var(--text-muted)] hover:bg-[var(--surface-sunken)]'} ${FOCUS}`}>
+                <span aria-hidden="true" className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-xs ${s.done ? 'bg-[var(--success-subtle)] text-[var(--success)]' : 'bg-[var(--surface-sunken)] text-[var(--text)]'}`}>
+                  {s.done ? <Check className="h-3.5 w-3.5" /> : i + 1}
                 </span>
-                <span className="min-w-0 break-words">{s.title}{s.done && <span className="sr-only"> (done)</span>}</span>
+                <span className="min-w-0 break-words max-lg:sr-only">{s.title}{s.done && <span className="sr-only"> (done)</span>}</span>
               </button>
             </li>
           ))}
         </ol>
       </nav>
 
-      <section className="min-w-0 space-y-4 lm-soft p-5 md:p-6">
-        <div className="space-y-1">
-          <p className="text-xs text-[var(--text-muted)] break-words">{title}</p>
-          <p aria-live="polite" className="text-xs font-medium text-[var(--text-muted)]">
+      <section aria-label="This step" className="lm-soft lm-walk-card space-y-5">
+        <div className="space-y-1.5">
+          <p className="text-[13px] text-[var(--text-muted)] break-words">{title}</p>
+          <p aria-live="polite" className="text-[13px] font-medium text-[var(--brand)]">
             {step ? `Step ${at + 1} of ${total}${step.done ? ' · done' : ''}` : left.length ? `${total - left.length} of ${total} steps done` : `All ${total} steps done`}
           </p>
-          <h2 ref={heading} tabIndex={-1} className="font-heading text-xl font-bold text-[var(--text)] break-words focus:outline-none">{step ? step.title : 'Send your reply'}</h2>
+          <h2 ref={heading} tabIndex={-1} className="font-heading text-[var(--text)] break-words focus:outline-none">{step ? step.title : 'Send your reply'}</h2>
         </div>
 
         {step ? (
-          <div className="space-y-4 text-sm text-[var(--text)]">
+          <div className="space-y-4 text-base text-[var(--text)]">
             {step.go && (
               <div className="space-y-1">
                 <span className={LABEL}>Where to go</span>
@@ -103,14 +103,14 @@ export function WalkPlayer({ title, steps, doneWhen, reply: startReply, replyTo,
             {step.cmd && (
               <div className="space-y-1">
                 <span className={LABEL}>Command</span>
-                <div className="flex items-start gap-2 rounded-[var(--radius-sm)] border border-[var(--border)] bg-[var(--surface-sunken)] px-2.5 py-2">
-                  <pre className="min-w-0 flex-1 whitespace-pre-wrap font-mono text-xs break-words">{step.cmd}</pre>
+                <div className="flex items-start gap-2 rounded-[var(--radius-md)] bg-[var(--surface-sunken)] px-3.5 py-2.5">
+                  <pre className="min-w-0 flex-1 whitespace-pre-wrap font-mono text-[13px] break-words">{step.cmd}</pre>
                   <CopyId id={step.cmd} label={`Copy the command for step ${at + 1}`} />
                 </div>
               </div>
             )}
             {step.see && (
-              <div className="space-y-1 rounded-[var(--radius-md)] bg-[var(--success-subtle)] px-3 py-2">
+              <div className="space-y-1 rounded-[var(--radius-md)] bg-[var(--success-subtle)] px-3.5 py-2.5">
                 <span className={LABEL}>What you should see</span>
                 <p className="break-words">{step.see}</p>
               </div>
@@ -126,7 +126,7 @@ export function WalkPlayer({ title, steps, doneWhen, reply: startReply, replyTo,
         )}
         {error && <p role="alert" className="text-sm text-[var(--danger)]">{error}</p>}
 
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2 pt-1">
           {at > 0 && <button type="button" disabled={busy} onClick={() => go(at - 1)} className={SECOND}>Back</button>}
           {step && at < last && (
             <button type="button" disabled={busy} onClick={next} className={MAIN}>

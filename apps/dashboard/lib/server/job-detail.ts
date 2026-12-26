@@ -6,9 +6,13 @@ import { isOperator, readComments, readStore, type Comments } from './discussion
 import { buildJobDetail, buildTask, recordId } from '../job-detail-model.mjs';
 
 export interface JobEntry {
+  /** Stays the same when newer entries push the entry down. */
+  key: string;
   ts: number;
   kind: string;
   by: string;
+  /** The author as stored, for the logo and the name. */
+  byRef: string;
   summary: string;
   trail: string | null;
   origin: string | null;

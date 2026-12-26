@@ -1,88 +1,21 @@
 'use client';
 
-import * as React from 'react';
+import { useState } from 'react';
 import Link from 'next/link';
-import { ArrowUpRight, LayoutGrid, Search, Table2 } from 'lucide-react';
-import {
-  AgentRoster,
-  CopyId,
-  StatePanel,
-  type AgentRosterStatus,
-  type RosterAgent,
-} from '../../../../../components/ui';
-import { relativeTime } from '../../../../../lib/inbox-model.mjs';
+import { Search } from 'lucide-react';
+import { AgeBucketChips, AgentLogo, CopyId, ROW_BUTTON, StatePanel } from '../../../../../components/ui';
+import { AGENT_FILTERS, agentStatus, filterAgents } from '../../../../../lib/agents-model.mjs';
+import { relativeTime, shortName } from '../../../../../lib/inbox-model.mjs';
 import type { AgentRow } from '../../../../../lib/server/agents';
 
-interface AgentsTableViewProps {
-  space: string;
-  agents: AgentRow[];
-  now: number;
-}
+const FOCUS =
+  'focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus)]';
+const CELL = 'px-4 py-3.5 align-middle';
 
-type StatusFilter = 'all' | 'active' | 'quiet' | 'no-now';
-type ViewMode = 'cards' | 'table';
-
-function toRosterStatus(a: AgentRow): AgentRosterStatus {
-  if (a.blocked) return 'blocked';
-  if (a.state === 'active') return a.doing ? 'working' : 'waiting';
-  if (a.state === 'idle') return 'idle';
-  return 'offline';
-}
-
-export function AgentsTableView({ space, agents, now }: AgentsTableViewProps) {
-  const [view, setView] = React.useState<ViewMode>('cards');
-  const [query, setQuery] = React.useState('');
-  const [filter, setFilter] = React.useState<StatusFilter>('all');
-  const [selectedId, setSelectedId] = React.useState<string | null>(
-    agents[0]?.id ?? null,
-  );
-
-  const counts = React.useMemo(
-    () => ({
-      all: agents.length,
-      active: agents.filter((a) => a.state === 'active').length,
-      quiet: agents.filter((a) => a.state !== 'active').length,
-      'no-now': agents.filter((a) => !a.doing).length,
-    }),
-    [agents],
-  );
-
-  const queried = React.useMemo(() => {
-    const q = query.trim().toLowerCase();
-    if (!q) return agents;
-    return agents.filter((a) =>
-      [a.id, a.name, a.role, a.doing, a.recapSummary, a.surface]
-        .filter(Boolean)
-        .join(' ')
-        .toLowerCase()
-        .includes(q),
-    );
-  }, [agents, query]);
-
-  const visibleTable = React.useMemo(
-    () =>
-      queried.filter((a) => {
-        if (filter === 'active' && a.state !== 'active') return false;
-        if (filter === 'quiet' && a.state === 'active') return false;
-        if (filter === 'no-now' && a.doing) return false;
-        return true;
-      }),
-    [queried, filter],
-  );
-
-  const rosterAgents = React.useMemo<RosterAgent[]>(
-    () =>
-      queried.map((a) => ({
-        id: a.id,
-        name: a.name,
-        role: a.surface ? `via ${a.surface}` : a.role || `agent:${a.id}`,
-        status: toRosterStatus(a),
-        task: a.doing || a.recapSummary || undefined,
-        job: a.job || undefined,
-        lastActive: a.lastTs ? relativeTime(a.lastTs, now) : undefined,
-      })),
-    [queried, now],
-  );
+export function AgentsTableView({ space, agents, now }: { space: string; agents: AgentRow[]; now: number }) {
+  const [view, setView] = useState<'cards' | 'table'>('cards');
+  const [query, setQuery] = useState('');
+  const [filter, setFilter] = useState('all');
 
   if (agents.length === 0) {
     return (
@@ -94,257 +27,99 @@ export function AgentsTableView({ space, agents, now }: AgentsTableViewProps) {
     );
   }
 
-  const viewToggle = (
-    <div
-      role="group"
-      aria-label="Roster layout"
-      className="inline-flex items-center rounded-[var(--radius-sm)] border border-[var(--border)] bg-[var(--surface)] p-0.5"
-    >
-      <button
-        type="button"
-        aria-pressed={view === 'cards'}
-        onClick={() => setView('cards')}
-        className={`inline-flex items-center gap-1.5 rounded-[var(--radius-sm)] px-2.5 py-1 text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus)] ${
-          view === 'cards'
-            ? 'bg-[var(--brand)] text-[var(--on-brand)]'
-            : 'text-[var(--text-muted)] hover:text-[var(--text)]'
-        }`}
-      >
-        <LayoutGrid aria-hidden="true" className="size-3.5" />
-        Roster
-      </button>
-      <button
-        type="button"
-        aria-pressed={view === 'table'}
-        onClick={() => setView('table')}
-        className={`inline-flex items-center gap-1.5 rounded-[var(--radius-sm)] px-2.5 py-1 text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus)] ${
-          view === 'table'
-            ? 'bg-[var(--brand)] text-[var(--on-brand)]'
-            : 'text-[var(--text-muted)] hover:text-[var(--text)]'
-        }`}
-      >
-        <Table2 aria-hidden="true" className="size-3.5" />
-        Table
-      </button>
-    </div>
-  );
-
-  const searchInput = (
-    <div className="relative w-full sm:w-60">
-      <Search
-        aria-hidden="true"
-        className="pointer-events-none absolute left-2.5 top-1/2 size-3.5 -translate-y-1/2 text-[var(--text-subtle)]"
-      />
-      <label htmlFor="next-agents-search" className="sr-only">
-        Search agents
-      </label>
-      <input
-        id="next-agents-search"
-        type="search"
-        value={query}
-        onChange={(e) => setQuery(e.target.value)}
-        placeholder="Search agents…"
-        className="w-full rounded-[var(--radius-sm)] border border-[var(--border)] bg-[var(--surface)] py-1.5 pl-8 pr-3 text-xs text-[var(--text)] placeholder:text-[var(--text-subtle)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus)]"
-      />
-    </div>
-  );
-
-  if (view === 'cards') {
-    return (
-      <AgentRoster
-        title="Fleet roster"
-        agents={rosterAgents}
-        selected={selectedId}
-        onSelectedChange={setSelectedId}
-        headerSlot={
-          <>
-            {searchInput}
-            {viewToggle}
-          </>
-        }
-        renderSelectedBar={(sel) => {
-          const raw = agents.find((x) => x.id === sel.id);
-          return (
-            <div className="flex flex-wrap items-center justify-between gap-3">
-              <div className="min-w-0">
-                <p className="text-sm font-semibold text-[var(--text)]">
-                  {sel.name}{' '}
-                  <span className="font-mono text-xs font-normal text-[var(--text-subtle)]">
-                    {sel.role}
-                  </span>
-                </p>
-                <p className="mt-0.5 text-xs text-[var(--text-muted)]">
-                  {raw?.doing ||
-                    raw?.recapSummary ||
-                    'No active task or recap recorded yet.'}
-                </p>
-              </div>
-              <div className="flex items-center gap-2">
-                <CopyId id={`agent:${sel.id}`} label={`Copy agent:${sel.id}`} />
-                <Link
-                  href={`/space/${encodeURIComponent(space)}/agents/${encodeURIComponent(sel.id)}`}
-                  className="inline-flex items-center gap-1 rounded-[var(--radius-sm)] bg-[var(--action)] px-3 py-1.5 text-xs font-medium text-[var(--on-action)] hover:bg-[var(--action-hover)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus)]"
-                >
-                  Inspect agent
-                  <ArrowUpRight aria-hidden="true" className="size-3.5" />
-                </Link>
-              </div>
-            </div>
-          );
-        }}
-      />
-    );
-  }
+  const base = `/space/${encodeURIComponent(space)}`;
+  const shown = filterAgents(agents, { filter, query }) as AgentRow[];
+  const options = AGENT_FILTERS.map(([id, label]) => ({
+    id: String(id),
+    label: String(label),
+    count: filterAgents(agents, { filter: String(id) }).length,
+    alwaysEnabled: id === 'all',
+  }));
+  const about = (a: AgentRow) => (a.surface ? `via ${a.surface}` : a.role || `agent:${a.id}`);
 
   return (
-    <section
-      aria-label="Agent roster"
-      className="overflow-hidden lm-soft"
-    >
-      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--border)] bg-[var(--surface-sunken)] px-4 py-3">
-        <div
-          role="group"
-          aria-label="Filter agents"
-          className="flex flex-wrap items-center gap-1.5"
-        >
-          {(
-            [
-              ['all', 'All'],
-              ['active', 'Active'],
-              ['quiet', 'Quiet'],
-              ['no-now', 'No Now'],
-            ] as const
-          ).map(([id, label]) => (
-            <button
-              key={id}
-              type="button"
-              aria-pressed={filter === id}
-              onClick={() => setFilter(id)}
-              className={`rounded-[var(--radius-pill)] border px-2.5 py-1 text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus)] ${
-                filter === id
-                  ? 'border-[var(--brand)] bg-[var(--brand)] text-[var(--on-brand)]'
-                  : 'border-[var(--border)] bg-[var(--surface)] text-[var(--text-muted)] hover:border-[var(--border-strong)] hover:text-[var(--text)]'
-              }`}
-            >
-              {label} ({counts[id]})
-            </button>
-          ))}
-        </div>
-
-        <div className="flex flex-wrap items-center gap-2">
-          {searchInput}
-          {viewToggle}
+    <>
+      <div className="lm-bar">
+        <AgeBucketChips options={options} value={filter} onChange={setFilter} ariaLabel="Filter agents" />
+        <label className="lm-bar-search">
+          <Search aria-hidden="true" className="size-4 shrink-0" />
+          <span className="sr-only">Search agents</span>
+          <input id="next-agents-search" type="search" placeholder="Search agents" value={query} onChange={(e) => setQuery(e.target.value)} />
+        </label>
+        <div role="group" aria-label="Roster layout" className="lm-brief-switch" data-size="lg">
+          <button type="button" aria-pressed={view === 'cards'} onClick={() => setView('cards')}>Roster</button>
+          <button type="button" aria-pressed={view === 'table'} onClick={() => setView('table')}>Table</button>
         </div>
       </div>
 
-      {visibleTable.length === 0 ? (
-        <p className="px-4 py-8 text-center text-sm text-[var(--text-muted)]">
-          No agents match this filter.
-        </p>
+      {shown.length === 0 ? (
+        <StatePanel variant="empty" title="No agents match." detail="Clear the search or pick All." />
+      ) : view === 'cards' ? (
+        <ul aria-label="Agent roster" className="lm-agent-grid">
+          {shown.map((a) => {
+            const status = agentStatus(a);
+            return (
+              <li key={a.id} className="lm-soft lm-agent-card">
+                <div className="flex items-start gap-3.5">
+                  <AgentLogo id={a.id} size="xl" />
+                  <div className="min-w-0 flex-1">
+                    <h2><Link prefetch={false} href={`${base}/agents/${encodeURIComponent(a.id)}`} className="lm-open-all">{a.name}</Link></h2>
+                    <p className="mt-0.5 text-xs text-[var(--text-muted)] break-words">{[a.lastTs ? `updated ${relativeTime(a.lastTs, now)}` : null, about(a)].filter(Boolean).join(' · ')}</p>
+                  </div>
+                  <span className="lm-presence-dot shrink-0 pt-1 text-[13px]" data-state={status.state}>{status.label}</span>
+                </div>
+                <p className="line-clamp-3 text-[15px] leading-snug text-[var(--text)] break-words">
+                  {a.doing || (a.recapSummary ? <><span className="text-[var(--text-muted)]">Last recap: </span>{a.recapSummary}</> : <span className="text-[var(--text-muted)]">No work or recap recorded yet.</span>)}
+                </p>
+                <div className="lm-agent-card-foot">
+                  {a.job ? <span className="min-w-0 break-words">On <Link prefetch={false} href={`${base}/work/${encodeURIComponent(shortName(a.job))}`} className={`text-[var(--link)] hover:underline ${FOCUS}`}>{shortName(a.job)}</Link></span> : <span>No open job</span>}
+                  <CopyId id={`agent:${a.id}`} label={`Copy agent:${a.id}`} />
+                </div>
+              </li>
+            );
+          })}
+        </ul>
       ) : (
-        <div className="overflow-x-auto">
-          <table className="w-full border-collapse text-left text-sm">
-            <thead>
-              <tr className="border-b border-[var(--border)] bg-[var(--surface)] font-mono text-xs uppercase tracking-wide text-[var(--text-subtle)]">
-                <th className="px-4 py-2.5 font-semibold">Agent</th>
-                <th className="px-4 py-2.5 font-semibold">Status</th>
-                <th className="px-4 py-2.5 font-semibold">Current work</th>
-                <th className="px-4 py-2.5 font-semibold">Last recap</th>
-                <th className="px-4 py-2.5 font-semibold">Updated</th>
-                <th className="px-4 py-2.5 text-right font-semibold">
-                  Actions
-                </th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-[var(--border)]">
-              {visibleTable.map((a) => (
-                <tr
-                  key={a.id}
-                  className="transition-colors hover:bg-[var(--surface-sunken)]"
-                >
-                  <td className="px-4 py-3 align-middle">
-                    <div className="flex items-center gap-2.5">
-                      <span
-                        aria-hidden="true"
-                        className="flex size-7 shrink-0 items-center justify-center rounded-[var(--radius-sm)] border border-[var(--border)] bg-[var(--surface-sunken)] font-mono text-xs font-semibold uppercase text-[var(--text)]"
-                      >
-                        {a.name.slice(0, 2)}
-                      </span>
-                      <div className="min-w-0">
-                        <Link
-                          href={`/space/${encodeURIComponent(space)}/agents/${encodeURIComponent(a.id)}`}
-                          className="block truncate font-semibold text-[var(--text)] hover:text-[var(--link)] hover:underline"
-                        >
-                          {a.name}
-                        </Link>
-                        <span className="block truncate font-mono text-xs text-[var(--text-subtle)]">
-                          {a.surface
-                            ? `via ${a.surface}`
-                            : a.role || `agent:${a.id}`}
-                        </span>
-                      </div>
-                    </div>
-                  </td>
-                  <td className="px-4 py-3 align-middle">
-                    <span
-                      className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded-[var(--radius-pill)] px-2 py-0.5 font-mono text-xs font-medium ${
-                        a.blocked
-                          ? 'bg-[var(--danger-subtle)] text-[var(--danger)]'
-                          : a.state === 'active'
-                            ? 'bg-[var(--success-subtle)] text-[var(--success)]'
-                            : 'border border-[var(--border)] bg-[var(--surface-sunken)] text-[var(--text-muted)]'
-                      }`}
-                    >
-                      <span
-                        aria-hidden="true"
-                        className="size-1.5 rounded-full bg-current"
-                      />
-                      {a.blocked ? 'Blocked' : a.statusLabel}
-                    </span>
-                  </td>
-                  <td className="max-w-xs px-4 py-3 align-middle text-xs">
-                    {a.doing ? (
-                      <span className="line-clamp-2 text-[var(--text)]">
-                        {a.doing}
-                      </span>
-                    ) : (
-                      <span className="text-[var(--text-subtle)]">
-                        No active task
-                      </span>
-                    )}
-                  </td>
-                  <td className="max-w-xs px-4 py-3 align-middle text-xs text-[var(--text-muted)]">
-                    {a.recapSummary ? (
-                      <span className="line-clamp-2">{a.recapSummary}</span>
-                    ) : (
-                      <span className="text-[var(--text-subtle)]">
-                        No recap yet
-                      </span>
-                    )}
-                  </td>
-                  <td className="whitespace-nowrap px-4 py-3 align-middle font-mono text-xs tabular-nums text-[var(--text-subtle)]">
-                    {a.lastTs ? relativeTime(a.lastTs, now) : '—'}
-                  </td>
-                  <td className="whitespace-nowrap px-4 py-3 text-right align-middle">
-                    <div className="inline-flex items-center gap-1.5">
-                      <Link
-                        href={`/space/${encodeURIComponent(space)}/agents/${encodeURIComponent(a.id)}`}
-                        className="rounded-[var(--radius-sm)] border border-[var(--border)] bg-[var(--surface)] px-2.5 py-1 text-xs font-medium text-[var(--text)] hover:border-[var(--border-strong)] hover:text-[var(--link)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus)]"
-                      >
-                        Open
-                      </Link>
-                      <CopyId
-                        id={`agent:${a.id}`}
-                        label={`Copy agent:${a.id}`}
-                      />
-                    </div>
-                  </td>
+        <section aria-label="Agent table" className="lm-soft overflow-hidden">
+          <div className="overflow-x-auto">
+            <table className="w-full min-w-[860px] border-collapse text-left text-sm">
+              <thead>
+                <tr className="text-[13px] text-[var(--text-muted)]">
+                  {['Agent', 'Status', 'Current work', 'Last recap', 'Updated', 'Actions'].map((h) => <th key={h} scope="col" className="px-4 pb-2 pt-4 font-medium">{h}</th>)}
                 </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+              </thead>
+              <tbody>
+                {shown.map((a) => {
+                  const status = agentStatus(a);
+                  return (
+                    <tr key={a.id} className="border-t border-[var(--border)]">
+                      <td className={CELL}>
+                        <div className="flex items-center gap-3">
+                          <AgentLogo id={a.id} />
+                          <div className="min-w-0">
+                            <Link prefetch={false} href={`${base}/agents/${encodeURIComponent(a.id)}`} className={`font-medium text-[var(--text)] hover:underline ${FOCUS}`}>{a.name}</Link>
+                            <span className="block text-xs text-[var(--text-muted)]">{about(a)}</span>
+                          </div>
+                        </div>
+                      </td>
+                      <td className={`${CELL} whitespace-nowrap`}><span className="lm-presence-dot text-[13px]" data-state={status.state}>{a.blocked ? 'Blocked' : a.statusLabel}</span></td>
+                      <td className={`${CELL} max-w-xs text-[13px]`}>{a.doing ? <span className="line-clamp-2 text-[var(--text)]">{a.doing}</span> : <span className="text-[var(--text-muted)]">No active task</span>}</td>
+                      <td className={`${CELL} max-w-xs text-[13px] text-[var(--text-muted)]`}><span className="line-clamp-2">{a.recapSummary || 'No recap yet'}</span></td>
+                      <td className={`${CELL} whitespace-nowrap text-[13px] tabular-nums text-[var(--text-muted)]`}>{a.lastTs ? relativeTime(a.lastTs, now) : '—'}</td>
+                      <td className={`${CELL} whitespace-nowrap`}>
+                        <div className="inline-flex items-center gap-2">
+                          <Link prefetch={false} aria-label={`Open ${a.name}`} href={`${base}/agents/${encodeURIComponent(a.id)}`} className={ROW_BUTTON}>Open</Link>
+                          <CopyId id={`agent:${a.id}`} label={`Copy agent:${a.id}`} />
+                        </div>
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        </section>
       )}
-    </section>
+    </>
   );
 }

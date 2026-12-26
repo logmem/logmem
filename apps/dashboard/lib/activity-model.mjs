@@ -60,7 +60,7 @@ export function normalizeEntries(rawEntries = []) {
 }
 
 /** The same entry keeps its key when newer entries push it down the list. */
-function seenKey(seen, parts) {
+export function seenKey(seen, parts) {
   const key = parts.join('|');
   const n = seen.get(key) || 0;
   seen.set(key, n + 1);

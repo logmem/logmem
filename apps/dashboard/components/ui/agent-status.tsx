@@ -1,7 +1,7 @@
 'use client';
 
 import * as React from 'react';
-import { CheckCircle2, Circle, ListTodo, Loader2 } from 'lucide-react';
+import { CheckCircle2, Circle, Loader2 } from 'lucide-react';
 import { cn } from '../../lib/utils';
 
 export interface AgentStatusTask {
@@ -52,42 +52,36 @@ export function AgentStatus({
     <section
       data-slot="agent-status"
       className={cn(
-        'lm-soft p-5 md:p-6 font-sans text-sm text-[var(--text-muted)]',
+        'lm-soft lm-brief-panel h-full font-sans text-sm text-[var(--text-muted)]',
         className,
       )}
       {...props}
     >
       <header className="flex items-start gap-3">
-        <span
-          aria-hidden="true"
-          className="flex size-8 shrink-0 items-center justify-center rounded-[var(--radius-sm)] border border-[var(--border)] bg-[var(--surface-sunken)] text-[var(--text-muted)]"
-        >
-          <ListTodo className="size-4" />
-        </span>
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-2">
-            <h2 className="truncate font-heading text-sm font-semibold text-[var(--text)]">{title}</h2>
+            <h2 className="min-w-0 font-heading text-[var(--text)] break-words">{title}</h2>
             {badge ? (
-              <span className="rounded-[var(--radius-pill)] bg-[var(--brand-subtle)] px-2 py-0.5 font-mono text-xs font-medium text-[var(--brand)]">
+              <span className="lm-due">
                 {badge}
               </span>
             ) : null}
           </div>
-          {detail ? <p className="mt-1 text-xs leading-5 text-[var(--text-muted)]">{detail}</p> : null}
+          {detail ? <p className="mt-1.5 text-sm text-[var(--text-muted)] break-words">{detail}</p> : null}
         </div>
         {tasks.length > 0 ? (
-          <span className="shrink-0 font-mono text-xs tabular-nums text-[var(--text-subtle)]">
+          <span className="shrink-0 text-xs tabular-nums text-[var(--text-muted)]">
             {complete}/{tasks.length}
           </span>
         ) : null}
       </header>
 
       {tasks.length > 0 ? (
-        <ul className="mt-3 flex flex-col gap-1 rounded-[var(--radius-sm)] border border-[var(--border)] bg-[var(--surface-sunken)] p-2">
+        <ul className="mt-4">
           {tasks.map((task) => (
             <li
               key={task.id}
-              className="flex items-center justify-between gap-2 rounded-[var(--radius-sm)] px-2 py-1.5 text-xs leading-5"
+              className="flex items-center justify-between gap-2 border-t border-[var(--border)] py-2.5 text-sm"
             >
               <div className="flex min-w-0 items-center gap-2">
                 <span className="flex size-4 shrink-0 items-center justify-center">
@@ -95,15 +89,15 @@ export function AgentStatus({
                 </span>
                 <span
                   className={cn(
-                    'truncate',
-                    task.status === 'complete' ? 'text-[var(--text-subtle)] line-through' : 'text-[var(--text)]',
+                    'min-w-0 break-words',
+                    task.status === 'complete' ? 'text-[var(--text-muted)] line-through' : 'text-[var(--text)]',
                   )}
                 >
                   {task.label}
                 </span>
               </div>
               {task.meta ? (
-                <span className="shrink-0 font-mono text-xs text-[var(--text-subtle)]">{task.meta}</span>
+                <span className="shrink-0 text-xs text-[var(--text-muted)]">{task.meta}</span>
               ) : null}
             </li>
           ))}

@@ -1,4 +1,5 @@
 // Pure view models for the job page and the task page. Every field comes from the stored record.
+import { seenKey } from './activity-model.mjs';
 import { shortName } from './inbox-model.mjs';
 
 const RECORD_ID = /^[A-Za-z0-9_][A-Za-z0-9_.:@+-]{0,199}$/;
@@ -29,12 +30,20 @@ const entryRow = (e) => ({
   ts: Number(e.ts) || 0,
   kind: String(e.kind || 'entry'),
   by: shortName(e.by),
+  /** The author as stored, for the logo and the name. */
+  byRef: String(e.by || ''),
   summary: String(e.summary || ''),
   trail: text(e.trail),
   origin: text(e.origin),
   // The same mark as in normalizeEntries.
   unverified: e.unverified === true,
 });
+
+/** The log rows. The key stays the same when newer entries push a row down, so an open row stays open. */
+const logRows = (entries) => {
+  const seen = new Map();
+  return entries.map(entryRow).map((e) => ({ ...e, key: seenKey(seen, [e.ts, e.trail || '', e.kind, e.byRef, e.summary]) }));
+};
 
 /** The job page. Null when the space has no such job. */
 export function buildJobDetail(view) {
@@ -65,7 +74,7 @@ export function buildJobDetail(view) {
     blockedRef: text(blocked?.ref),
     decisions: (view.open_asks || []).map((a) => ({ trail: String(a.trail), summary: String(a.summary || ''), by: shortName(a.by), ts: Number(a.ts) || 0 })),
     tasks: (view.tasks || []).map((t) => ({ trail: String(t.trail), summary: String(t.summary || ''), to: String(t.to || ''), by: String(t.by || ''), steps: Number(t.steps) || 0, stepsDone: Number(t.steps_done) || 0 })),
-    log: (view.log || []).map(entryRow),
+    log: logRows(view.log || []),
     nextCursor: text(view.next_cursor),
   };
 }

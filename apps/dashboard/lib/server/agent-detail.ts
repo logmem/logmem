@@ -33,7 +33,7 @@ export interface AgentDetailModel {
   } | null;
   follows: string[];
   ownedJobs: { id: string; title: string; stage: string; plan: string | null }[];
-  handoffs: { id: string; by: string; summary: string; ts: number; where: string | null }[];
+  handoffs: { id: string; by: string; byRef: string | null; summary: string; ts: number; where: string | null }[];
   shifts: { id: string; surface: string; startedAt: number; endedAt: number | null; entryCount: number }[];
   log: { id: string; kind: string; summary: string; ts: number; where: string | null; via: string | null }[];
   statusTasks: AgentStatusTask[];

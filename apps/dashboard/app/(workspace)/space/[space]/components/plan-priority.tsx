@@ -7,17 +7,10 @@ import { ActionDialog, InboxUndoToast } from '../../../../../components/ui';
 import { PRIORITIES, priorityNotice } from '../../../../../lib/plans-model.mjs';
 import { useSpaceAction } from './use-space-action';
 
-const TONE: Record<string, string> = {
-  p0: 'bg-[var(--brand-subtle)] text-[var(--brand)]',
-  parked: 'bg-[var(--warning-subtle)] text-[var(--warning)]',
-};
+const TONE: Record<string, string> = { p0: 'success', parked: 'warning' };
 
 export function PriorityBadge({ status, label }: { status: string; label: string }) {
-  return (
-    <span className={`shrink-0 rounded-full px-2 py-0.5 text-xs font-medium ${TONE[status] ?? 'bg-[var(--surface-sunken)] text-[var(--text-muted)]'}`}>
-      {label}
-    </span>
-  );
+  return <span className="lm-due" data-tone={TONE[status]}>{label}</span>;
 }
 
 type Plan = { id: string; title: string; status: string };
@@ -71,7 +64,7 @@ export function usePlanPriority(space: string) {
 
 export function PlanPriority({ plan, priority: { saving, statusOf, choose } }: { plan: Plan; priority: ReturnType<typeof usePlanPriority> }) {
   return (
-    <div role="group" aria-label={`Priority of ${plan.title}`} className="inline-flex rounded-[var(--radius-md)] border border-[var(--border)] bg-[var(--surface-sunken)] p-1">
+    <div role="group" aria-label={`Priority of ${plan.title}`} className="lm-brief-switch" data-size="lg">
       {PRIORITIES.map((p) => (
         <button
           key={p.id}
@@ -80,7 +73,7 @@ export function PlanPriority({ plan, priority: { saving, statusOf, choose } }: {
           // Not disabled: a disabled button loses keyboard focus. choose() ignores a press during a save.
           aria-disabled={saving}
           onClick={() => choose(plan, p.id)}
-          className="min-h-[34px] rounded-[var(--radius-sm)] px-3 text-xs font-semibold text-[var(--text-muted)] hover:text-[var(--text)] aria-pressed:bg-[var(--surface)] aria-pressed:text-[var(--text)] aria-pressed:shadow-xs aria-disabled:opacity-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus)]"
+          className="aria-disabled:opacity-50"
         >
           {p.label}
         </button>

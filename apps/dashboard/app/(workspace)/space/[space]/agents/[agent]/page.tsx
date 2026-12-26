@@ -12,7 +12,7 @@ export default async function AgentDetailPage({
   params: Promise<{ space: string; agent: string }>;
 }) {
   const { space, agent: rawAgent } = await params;
-  await requireSpace(space, 'read');
+  const viewer = await requireSpace(space, 'read');
   const { agent, invalid, unavailable, now } = await getAgentDetailData(space, rawAgent);
 
   if (invalid) {
@@ -48,5 +48,5 @@ export default async function AgentDetailPage({
     );
   }
 
-  return <AgentDetailView space={space} agent={agent} now={now} />;
+  return <AgentDetailView space={space} agent={agent} person={viewer.person} now={now} />;
 }

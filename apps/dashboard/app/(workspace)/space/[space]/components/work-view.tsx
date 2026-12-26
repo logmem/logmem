@@ -2,47 +2,33 @@
 
 import Link from 'next/link';
 import { useEffect, useMemo, useState } from 'react';
-import { LayoutGrid, List, Plus } from 'lucide-react';
-import { filterJobsByStage, stageCounts } from '../../../../../lib/work-model.mjs';
-import { relativeTime } from '../../../../../lib/inbox-model.mjs';
+import { filterJobsByStage, stageCounts, workSentence } from '../../../../../lib/work-model.mjs';
+import { relativeTime, whoLabel } from '../../../../../lib/inbox-model.mjs';
+import { isOverdue, todayISO } from '../../../../../lib/plans-model.mjs';
 import type { WorkJob } from '../../../../../lib/server/work';
-import { ACTION_BUTTON, BlockedJobButton, BlockedJobDialog, type BlockedDialog } from './job-actions';
+import { MAIN_BUTTON } from './action-button';
+import { BlockedJobButton, BlockedJobDialog, type BlockedDialog } from './job-actions';
+import { StageChip } from './stage-chip';
 import { useSpaceAction } from './use-space-action';
-import { ActionDialog, AgeBucketChips, CopyId, InboxUndoToast, KindChip, StatePanel } from '../../../../../components/ui';
+import { WorkBar } from './work-bar';
+import { ActionDialog, AgeBucketChips, AgentLogo, CopyId, InboxUndoToast, PageHeader, StatePanel } from '../../../../../components/ui';
 import KanbanBoard, { type KanbanColumn, type KanbanTask } from '@/components/ui/kanban-board';
 
 type StageFilter = 'all' | 'active' | 'blocked' | 'open' | 'done';
+const STAGES = [['open', 'Open'], ['active', 'Active'], ['blocked', 'Blocked'], ['done', 'Done']] as const;
 
-const STAGE_KIND: Record<string, string> = {
-  active: 'progress',
-  blocked: 'stuck',
-  open: 'assigned',
-  done: 'done',
-};
-
-function toKanbanTask(j: WorkJob): KanbanTask {
-  return {
-    id: j.id,
-    title: j.title,
-    note: j.blockedNote ? `Blocked: ${j.blockedNote}` : j.lastSummary || undefined,
-    priority: j.stage === 'blocked' ? 'urgent' : j.stage === 'active' ? 'high' : 'normal',
-    category: j.plan || j.stage.toUpperCase(),
-    icon: j.stage === 'done' ? 'dashboard' : j.stage === 'blocked' ? 'file' : 'monitor',
-    assignees: j.owner ? [{ name: j.owner }] : undefined,
-    due: j.due || undefined,
-    dueSoon: j.stage === 'blocked',
-    progress: j.stage === 'done' ? 100 : j.stage === 'active' ? 60 : undefined,
-  };
-}
+const ownerRef = (j: WorkJob) => (j.owner ? `${j.ownerIsPerson ? 'human' : 'agent'}:${j.owner}` : null);
 
 export function WorkView({
   space,
   jobs,
+  person,
   canWrite,
   now,
 }: {
   space: string;
   jobs: WorkJob[];
+  person: string;
   canWrite: boolean;
   now: number;
 }) {
@@ -62,15 +48,27 @@ export function WorkView({
   const counts = useMemo(() => stageCounts(jobs), [jobs]);
   const shown = useMemo(() => filterJobsByStage(jobs, stage) as WorkJob[], [jobs, stage]);
 
-  const columns: KanbanColumn[] = useMemo(
-    () => [
-      { id: 'open', name: 'Open', accent: 'slate', tasks: jobs.filter((j) => j.stage === 'open').map(toKanbanTask) },
-      { id: 'active', name: 'Active', accent: 'amber', tasks: jobs.filter((j) => j.stage === 'active').map(toKanbanTask) },
-      { id: 'blocked', name: 'Blocked', accent: 'violet', tasks: jobs.filter((j) => j.stage === 'blocked').map(toKanbanTask) },
-      { id: 'done', name: 'Done', accent: 'emerald', tasks: jobs.filter((j) => j.stage === 'done').map(toKanbanTask) },
-    ],
-    [jobs],
-  );
+  const today = todayISO(now);
+  const ownerName = (j: WorkJob) => whoLabel(ownerRef(j), person);
+
+  const columns: KanbanColumn[] = useMemo(() => {
+    const card = (j: WorkJob): KanbanTask => {
+      const ref = ownerRef(j);
+      return {
+        id: j.id,
+        title: j.title,
+        href: jobHref(j.id),
+        note: j.blockedNote ? `Blocked: ${j.blockedNote}` : j.lastSummary || undefined,
+        priority: j.stage === 'blocked' ? 'urgent' : j.stage === 'active' ? 'high' : 'normal',
+        category: j.plan || undefined,
+        owner: ref ? { id: ref, name: whoLabel(ref, person)! } : undefined,
+        due: j.due || undefined,
+        late: isOverdue(j, today),
+      };
+    };
+    return STAGES.filter(([id]) => stage === 'all' || stage === id).map(([id, name]) => ({ id, name, tasks: (filterJobsByStage(jobs, id) as WorkJob[]).map(card) }));
+    // jobHref changes only with the space.
+  }, [jobs, stage, person, today, space]);
 
   const options = [
     { id: 'all' as StageFilter, label: 'All', count: counts.all, alwaysEnabled: true },
@@ -97,6 +95,8 @@ export function WorkView({
           onSubmit={async (title) => {
             const res = await run('create_job', { job: newId, title });
             if (!res.ok && res.code !== 'job_exists') return res.error;
+            // The new task is open. A filter on another stage would hide it.
+            setStage((kept) => (kept === 'open' ? kept : 'all'));
             setNotice('Task added. You own it, and it is in Open.');
             return null;
           }}
@@ -114,128 +114,74 @@ export function WorkView({
     </>
   );
 
-  const newTaskButton = canWrite ? (
-    <button type="button" onClick={newTask} className={ACTION_BUTTON}>
-      <Plus className="h-3.5 w-3.5" aria-hidden="true" />
-      New task
-    </button>
-  ) : undefined;
-
   // The dialogs keep one place in the tree. The first job to arrive must not replace an open form.
   return (
-    <>
-      {overlays}
+    <div className="space-y-3.5 font-sans">
+      <PageHeader
+        title="Work"
+        subtitle={workSentence(counts)}
+        actions={canWrite ? <button type="button" onClick={newTask} className={MAIN_BUTTON}>New task</button> : undefined}
+      />
+      <WorkBar
+        space={space}
+        current="work"
+        parts={counts}
+        end={jobs.length > 0 ? (
+          <div role="group" aria-label="Work view mode" className="lm-brief-switch" data-size="lg">
+            <button type="button" aria-pressed={mode === 'board'} onClick={() => setMode('board')}>Board</button>
+            <button type="button" aria-pressed={mode === 'list'} onClick={() => setMode('list')}>List</button>
+          </div>
+        ) : undefined}
+      >
+        {jobs.length > 0 ? <AgeBucketChips options={options} value={stage} onChange={setStage} ariaLabel="Filter jobs by stage" /> : null}
+      </WorkBar>
+
       {jobs.length === 0 ? (
         <StatePanel
           variant="empty"
           title="No jobs in this space yet."
           detail="Agents open jobs with logmem_assign. Once created, jobs appear here with their owner, plan, and stage."
-          action={newTaskButton}
         />
-      ) : (
-    <div className="space-y-4">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <AgeBucketChips options={options} value={stage} onChange={setStage} ariaLabel="Filter jobs by stage" />
-        <div className="flex flex-wrap items-center gap-2">
-          {newTaskButton}
-          <div
-            className="inline-flex rounded-[var(--radius-md)] border border-[var(--border)] bg-[var(--surface-sunken)] p-1"
-            role="tablist"
-            aria-label="Work view mode"
-          >
-            <button
-              type="button"
-              role="tab"
-              aria-selected={mode === 'board'}
-              onClick={() => setMode('board')}
-              className={`inline-flex items-center gap-1.5 rounded-[var(--radius-sm)] px-3 py-1.5 text-xs font-semibold transition-colors ${
-                mode === 'board'
-                  ? 'bg-[var(--surface)] text-[var(--text)] shadow-xs'
-                  : 'text-[var(--text-muted)] hover:text-[var(--text)]'
-              }`}
-            >
-              <LayoutGrid className="h-3.5 w-3.5" aria-hidden="true" />
-              Board
-            </button>
-            <button
-              type="button"
-              role="tab"
-              aria-selected={mode === 'list'}
-              onClick={() => setMode('list')}
-              className={`inline-flex items-center gap-1.5 rounded-[var(--radius-sm)] px-3 py-1.5 text-xs font-semibold transition-colors ${
-                mode === 'list'
-                  ? 'bg-[var(--surface)] text-[var(--text)] shadow-xs'
-                  : 'text-[var(--text-muted)] hover:text-[var(--text)]'
-              }`}
-            >
-              <List className="h-3.5 w-3.5" aria-hidden="true" />
-              List
-            </button>
-          </div>
-        </div>
-      </div>
-
-      {mode === 'board' ? (
+      ) : mode === 'board' ? (
         <KanbanBoard
           columns={columns}
           label="Space Work Board"
-          renderActions={(task) => {
-            const job = jobs.find((j) => j.id === task.id);
-            return (
-              <div className="mt-3 flex flex-wrap items-center gap-2">
-                <Link prefetch={false} href={jobHref(task.id)} aria-label={`Open job: ${task.title}`} className={ACTION_BUTTON}>
-                  Open
-                </Link>
-                {jobAction(job)}
-              </div>
-            );
-          }}
+          renderActions={(task) => jobAction(jobs.find((j) => j.id === task.id))}
           addTask={canWrite ? { columnId: 'open', onAdd: newTask } : undefined}
         />
       ) : shown.length === 0 ? (
         <StatePanel variant="empty" title={`No ${stage} jobs right now.`} />
       ) : (
-        <ul className="divide-y divide-[var(--border)] lm-soft">
+        <ul className="lm-soft lm-brief-panel lm-list">
           {shown.map((j) => (
-            <li key={j.id} className="space-y-1.5 px-4 py-3 transition-colors hover:bg-[var(--surface-sunken)]">
-              <div className="flex flex-wrap items-start justify-between gap-2">
-                <div className="min-w-0 flex-1 space-y-1">
-                  <div className="flex flex-wrap items-center gap-2">
-                    <KindChip kind={STAGE_KIND[j.stage] || j.stage} />
-                    <h2 className="break-words text-sm font-semibold text-[var(--text)]">
-                      <Link prefetch={false} href={jobHref(j.id)} className="hover:text-[var(--link)] hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus)]">
-                        {j.title}
-                      </Link>
-                    </h2>
-                  </div>
-                  {j.blockedNote ? (
-                    <p className="text-xs text-[var(--danger)]">Blocked: {j.blockedNote}</p>
-                  ) : j.lastSummary ? (
-                    <p className="line-clamp-2 text-xs text-[var(--text-muted)]">{j.lastSummary}</p>
-                  ) : null}
-                </div>
-                <div className="flex shrink-0 flex-wrap items-center gap-2">
-                  {j.updatedAt ? (
-                    <span className="font-mono text-xs tabular-nums text-[var(--text-subtle)] whitespace-nowrap">
-                      {relativeTime(j.updatedAt, now)}
-                    </span>
-                  ) : null}
-                  {jobAction(j)}
-                  <CopyId id={`job:${j.id}`} label={`Copy job:${j.id}`} />
-                </div>
+            <li key={j.id} className="lm-item">
+              <AgentLogo id={ownerRef(j)} size="lg" />
+              <div className="lm-item-main">
+                <h2 className="lm-item-title">
+                  <Link prefetch={false} href={jobHref(j.id)} className="rounded-[var(--radius-sm)] hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus)]">
+                    {j.title}
+                  </Link>
+                </h2>
+                {j.blockedNote ? (
+                  <p className="mt-1 text-[13px] text-[var(--danger)] [overflow-wrap:anywhere]">Blocked: {j.blockedNote}</p>
+                ) : j.lastSummary ? (
+                  <p className="mt-1 line-clamp-2 text-[13px] text-[var(--text-muted)] [overflow-wrap:anywhere]">{j.lastSummary}</p>
+                ) : null}
+                <p className="lm-item-meta">
+                  {[ownerName(j) ?? 'No owner', j.plan, j.track, j.updatedAt ? `updated ${relativeTime(j.updatedAt, now)}` : null].filter(Boolean).join(' · ')}
+                  {j.due ? <span className={isOverdue(j, today) ? 'font-medium text-[var(--danger)]' : undefined}> · {isOverdue(j, today) ? 'overdue' : 'due'} {j.due}</span> : null}
+                </p>
               </div>
-              <div className="flex flex-wrap items-center gap-x-3 gap-y-1 font-mono text-xs text-[var(--text-subtle)]">
-                <span>owner: {j.owner || 'Unassigned'}</span>
-                {j.plan ? <span>plan: {j.plan}</span> : null}
-                {j.track ? <span>track: {j.track}</span> : null}
-                {j.due ? <span>due: {j.due}</span> : null}
+              <div className="lm-item-actions">
+                <StageChip stage={j.stage} />
+                {jobAction(j)}
+                <CopyId id={`job:${j.id}`} label={`Copy job:${j.id}`} />
               </div>
             </li>
           ))}
         </ul>
       )}
+      {overlays}
     </div>
-      )}
-    </>
   );
 }

@@ -1,5 +1,5 @@
 // Pure rules for the Plans pages. The same rules as the vanilla Plans page (public/app/plans-model.js).
-import { shortName } from './inbox-model.mjs';
+import { countWord, shortName } from './inbox-model.mjs';
 
 const ISO = /^\d{4}-\d{2}-\d{2}/;
 const DAY = 86_400_000;
@@ -107,7 +107,7 @@ const STAGE_ORDER = ['blocked', 'active', 'open', 'done'];
 const stageRank = (stage) => (STAGE_ORDER.includes(stage) ? STAGE_ORDER.indexOf(stage) : 2);
 const jobRows = (jobs, today) =>
   jobs
-    .map((j) => ({ id: String(j.id), title: String(j.title), stage: String(j.stage), owner: j.owner ? shortName(j.owner) : null, due: text(j.due), overdue: isOverdue(j, today), waits: waitsOn(j) }))
+    .map((j) => ({ id: String(j.id), title: String(j.title), stage: String(j.stage), owner: j.owner ? shortName(j.owner) : null, ownerRef: j.owner ? String(j.owner) : null, due: text(j.due), overdue: isOverdue(j, today), waits: waitsOn(j) }))
     .sort((a, b) => stageRank(a.stage) - stageRank(b.stage) || a.title.localeCompare(b.title));
 
 /** One plan with its milestones in date order. Null when the space has no such plan. */
@@ -148,4 +148,12 @@ export function buildPlanDetail(view, name, now = Date.now()) {
 export function priorityNotice(title, status, demoted = []) {
   const moved = demoted.length ? ` ${demoted.join(', ')} moved to Active.` : '';
   return `${title} is now ${priorityLabel(status)}.${moved}`;
+}
+
+/** The sentence under the title of Plans. */
+export function plansSentence(plans = []) {
+  const n = plans.filter((p) => !p.general).length;
+  if (!n) return 'Every job belongs to one plan.';
+  const top = plans.find((p) => p.status === 'p0');
+  return `${countWord(n)} ${n === 1 ? 'plan' : 'plans'}. ${top ? `${top.title} has top priority.` : 'None has top priority.'}`;
 }

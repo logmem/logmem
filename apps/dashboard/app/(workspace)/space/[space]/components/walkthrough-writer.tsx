@@ -17,13 +17,13 @@ const FOCUS =
   'focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus)]';
 const INPUT = `min-h-[44px] w-full rounded-[var(--radius-md)] border border-[var(--border)] bg-[var(--bg)] px-3 py-2 text-sm text-[var(--text)] placeholder:text-[var(--text-subtle)] ${FOCUS}`;
 const MAIN = `min-h-[44px] rounded-[var(--radius-md)] bg-[var(--action)] px-4 text-sm font-semibold text-[var(--on-action)] hover:bg-[var(--action-hover)] disabled:opacity-50 ${FOCUS}`;
-const SECOND = `inline-flex min-h-[44px] items-center rounded-[var(--radius-md)] border border-[var(--border)] px-4 text-sm font-medium text-[var(--text)] hover:border-[var(--border-strong)] disabled:opacity-50 ${FOCUS}`;
+const SECOND = `inline-flex min-h-[44px] items-center rounded-[var(--radius-md)] border border-[var(--border)] bg-[var(--surface)] px-4 text-sm font-medium text-[var(--text)] hover:border-[var(--border-strong)] disabled:opacity-50 ${FOCUS}`;
 
 function Field({ id, label, help, value, max, onChange, rows, placeholder, required }: { id: string; label: string; help?: string; value: string; max: number; onChange: (v: string) => void; rows?: number; placeholder?: string; required?: boolean }) {
   const props = { id, value, maxLength: max, placeholder, required, 'aria-describedby': help ? `${id}-help` : undefined, onChange: (e: { target: { value: string } }) => onChange(e.target.value), className: INPUT };
   return (
     <div className="space-y-1">
-      <label htmlFor={id} className="block text-xs font-medium text-[var(--text-muted)]">{label}</label>
+      <label htmlFor={id} className="block text-[13px] font-medium text-[var(--text-muted)]">{label}</label>
       {rows ? <textarea rows={rows} {...props} /> : <input type="text" autoComplete="off" {...props} />}
       {help && <p id={`${id}-help`} className="text-xs text-[var(--text-muted)]">{help}</p>}
     </div>
@@ -88,8 +88,8 @@ export function WalkthroughWriter({ space, writer }: { space: string; writer: Wr
 
   if (ticks) {
     return (
-      <div className="mx-auto max-w-4xl space-y-6 font-sans">
-        <div role="status" className="flex flex-wrap items-center justify-between gap-3 rounded-[var(--radius-md)] border border-[var(--border)] bg-[var(--surface-sunken)] px-4 py-3 text-sm text-[var(--text)]">
+      <div className="lm-walk font-sans">
+        <div role="status" className="lm-glass flex flex-wrap items-center justify-between gap-3">
           <p><strong className="font-semibold">Preview.</strong> {sent ? 'Nothing was sent.' : 'This is what the person will see. Nothing is saved.'}</p>
           <button type="button" onClick={() => { setTicks(null); setSent(false); }} className={ACTION_BUTTON}>Back to the writer</button>
         </div>
@@ -108,19 +108,19 @@ export function WalkthroughWriter({ space, writer }: { space: string; writer: Wr
   }
 
   return (
-    <div className="lm-narrow space-y-6 font-sans">
+    <div className="lm-narrow space-y-3.5 font-sans">
       <PageHeader
         back={{ href: back, label: edit ? 'Back to the task' : 'Back to the job' }}
         title={edit ? 'Edit walkthrough' : 'Write a walkthrough'}
         subtitle={job ? `For the job “${job.title}”. The job waits until the person finishes.` : 'You can edit it until the first step is ticked.'}
       />
 
-      <form noValidate onSubmit={save} className="space-y-6">
-        <div className="grid gap-4 md:grid-cols-2">
+      <form noValidate onSubmit={save} className="lm-overlap space-y-3.5">
+        <div className="lm-soft lm-brief-panel grid gap-4 md:grid-cols-2">
           <Field id="walk-title" label="Title" required value={draft.summary} max={LIMITS.title} placeholder="Add the npm token to the vault" onChange={(summary) => set({ summary })} />
           {people ? (
             <div className="space-y-1">
-              <label htmlFor="walk-to" className="block text-xs font-medium text-[var(--text-muted)]">Who is it for?</label>
+              <label htmlFor="walk-to" className="block text-[13px] font-medium text-[var(--text-muted)]">Who is it for?</label>
               <select id="walk-to" value={draft.to} onChange={(e) => set({ to: e.target.value })} className={INPUT}>
                 {people.map((p) => <option key={p.id} value={p.id}>{p.label.replace(/^human:/, '')}</option>)}
               </select>
@@ -131,8 +131,8 @@ export function WalkthroughWriter({ space, writer }: { space: string; writer: Wr
         </div>
 
         {draft.steps.map((s, i) => (
-          <fieldset key={s.key} className="space-y-4 lm-soft p-5 md:p-6">
-            <legend className="px-1 text-sm font-semibold text-[var(--text)]">Step {i + 1} of {draft.steps.length}</legend>
+          <fieldset key={s.key} className="lm-soft lm-brief-panel space-y-4">
+            <legend className="lm-card-title">Step {i + 1} of {draft.steps.length}</legend>
             <Field id={`walk-step-${i}`} label="What to do" required value={s.title} max={LIMITS.title} onChange={(title) => setStep(i, { title })} />
             <Field id={`walk-go-${i}`} label="Where to go (optional)" help="A web address becomes a link. Plain words work too." value={s.go} max={LIMITS.go} onChange={(go) => setStep(i, { go })} />
             <Field id={`walk-detail-${i}`} label="More detail (optional)" rows={2} value={s.detail} max={LIMITS.detail} onChange={(detail) => setStep(i, { detail })} />
@@ -149,17 +149,19 @@ export function WalkthroughWriter({ space, writer }: { space: string; writer: Wr
         ))}
         <button type="button" disabled={draft.steps.length >= MAX_STEPS} onClick={() => setDraft((d) => ({ ...d, steps: [...d.steps, keyed(blankStep())] }))} className={SECOND}>Add a step ({draft.steps.length} of {MAX_STEPS})</button>
 
-        <div className="grid gap-4 md:grid-cols-2">
-          <Field id="walk-done-when" label="Done when (optional)" value={draft.doneWhen} max={LIMITS.doneWhen} onChange={(doneWhen) => set({ doneWhen })} />
-          <Field id="walk-draft-reply" label="Reply they send back (optional)" rows={2} help="They can change this text on the last screen." value={draft.reply} max={LIMITS.reply} onChange={(reply) => set({ reply })} />
-        </div>
+        <div className="lm-soft lm-brief-panel space-y-4">
+          <div className="grid gap-4 md:grid-cols-2">
+            <Field id="walk-done-when" label="Done when (optional)" value={draft.doneWhen} max={LIMITS.doneWhen} onChange={(doneWhen) => set({ doneWhen })} />
+            <Field id="walk-draft-reply" label="Reply they send back (optional)" rows={2} help="They can change this text on the last screen." value={draft.reply} max={LIMITS.reply} onChange={(reply) => set({ reply })} />
+          </div>
 
-        <p className="text-xs text-[var(--text-muted)]">Do not paste a password, key or token. Say where it is stored.</p>
-        {error && <p role="alert" className="text-sm text-[var(--danger)]">{error}</p>}
-        <div className="flex flex-wrap gap-2">
-          <button type="submit" disabled={saving} className={MAIN}>{saving ? 'Saving…' : edit ? 'Save changes' : 'Save walkthrough'}</button>
-          <button type="button" disabled={saving} onClick={() => { if (ready()) setTicks({}); }} className={SECOND}>Preview</button>
-          <Link href={back} className={SECOND}>Cancel</Link>
+          <p className="text-[13px] text-[var(--text-muted)]">Do not paste a password, key or token. Say where it is stored.</p>
+          {error && <p role="alert" className="text-sm text-[var(--danger)]">{error}</p>}
+          <div className="flex flex-wrap gap-2">
+            <button type="submit" disabled={saving} className={MAIN}>{saving ? 'Saving…' : edit ? 'Save changes' : 'Save walkthrough'}</button>
+            <button type="button" disabled={saving} onClick={() => { if (ready()) setTicks({}); }} className={SECOND}>Preview</button>
+            <Link href={back} className={SECOND}>Cancel</Link>
+          </div>
         </div>
       </form>
     </div>
