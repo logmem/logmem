@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { UserButton } from '@clerk/nextjs';
+import { AfterStart } from '../../../../../components/after-start';
 import { Logo } from '../../../../../components/logo';
 import { LinkPending } from './link-pending';
 import { QuickSearch } from './quick-search';
@@ -341,7 +342,7 @@ export function NavRail({
           <span className="truncate">space:{space}</span>
           <span className="flex shrink-0 items-center gap-1">
             <ThemeSwitch className="h-9 w-9" />
-            <UserButton />
+            <AfterStart><UserButton /></AfterStart>
           </span>
         </div>
       </aside>
@@ -447,7 +448,7 @@ export function NavRail({
               </Link>
               <span className="flex shrink-0 items-center gap-1">
                 <ThemeSwitch className="h-11 w-11" />
-                <UserButton />
+                <AfterStart><UserButton /></AfterStart>
               </span>
             </div>
           </div>

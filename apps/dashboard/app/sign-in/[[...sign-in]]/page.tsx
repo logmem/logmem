@@ -2,6 +2,7 @@
 // Access is invite-only, so no sign-up link is shown.
 import { Suspense } from 'react';
 import { SignIn } from '@clerk/nextjs';
+import { AfterStart } from '../../../components/after-start';
 import { Logo } from '../../../components/logo';
 import { INVITE_PATH, safeRenewTarget } from '../../../lib/server/routes.mjs';
 
@@ -21,7 +22,9 @@ export default async function SignInPage({
       </div>
       {/* Catch-all Clerk pages read the URL, so they sit in a Suspense boundary. */}
       <Suspense>
-        <SignIn routing="path" path="/sign-in" forceRedirectUrl={returnTo} signUpForceRedirectUrl={returnTo} />
+        <AfterStart>
+          <SignIn routing="path" path="/sign-in" forceRedirectUrl={returnTo} signUpForceRedirectUrl={returnTo} />
+        </AfterStart>
       </Suspense>
       <p className="text-xs text-[var(--text-muted)]">
         {returnTo === INVITE_PATH
