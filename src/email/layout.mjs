@@ -1,8 +1,9 @@
 // layout.mjs — one branded shell for every LogMem email.
 //
-// Colors and type come from public/ds/tokens/logmem.css. Email clients do not
-// read CSS variables or web fonts reliably, so the light values are inlined and
-// the dark values sit in one style block for clients that honor it.
+// Colors and type come from the landscape look in public/ds/tokens/logmem.css.
+// Email clients do not read CSS variables or web fonts reliably, so the light
+// values are inlined, every font has a system fallback, and the dark values sit
+// in one style block for clients that honor it. The landscape itself is left out.
 // No images: the mark is drawn with table cells, so nothing is blocked or
 // fetched from our servers. Every value from a caller is escaped.
 //
@@ -10,19 +11,21 @@
 // content in both, so the plain-text part is never an afterthought.
 
 export const BRAND = Object.freeze({
-  bg: "#F4F6F5", surface: "#FFFFFF", sunken: "#EAEEEC", border: "#D3DAD8",
+  bg: "#EEF3F0", surface: "#FDFDFC", sunken: "#E2EAE6", border: "#D3DAD8",
   text: "#121A19", muted: "#46534F", subtle: "#5C6966",
-  brand: "#0E6863", onBrand: "#FFFFFF", link: "#0B5E59", brandSubtle: "#DDF1EE",
-  mark: "#121A19", markCarry: "#4FC3B8", markLine: "#E9EEEC",
+  brand: "#0E6863", action: "#1E1E1E", onAction: "#FFFFFF", link: "#0B5E59", brandSubtle: "#DDF1EE",
+  mark: "#121A19", markCarry: "#0E6863",
   dark: {
     bg: "#0C1211", surface: "#121A19", sunken: "#080D0C", border: "#2B3835",
     text: "#E9EEEC", muted: "#B3BEBA", subtle: "#97A4A0",
-    brand: "#4FC3B8", onBrand: "#06201E", link: "#6FD2C7", brandSubtle: "#0F2D2A",
+    brand: "#4FC3B8", action: "#E9EEEC", onAction: "#121A19", link: "#6FD2C7", brandSubtle: "#0F2D2A",
+    mark: "#E9EEEC", markCarry: "#4FC3B8",
   },
 });
 
-const SANS = "'IBM Plex Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif";
-const DISPLAY = `'Schibsted Grotesk', ${SANS}`;
+const SANS = "Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif";
+const DISPLAY = "Newsreader, Georgia, 'Times New Roman', serif";
+const WORDMARK = `'Schibsted Grotesk', ${SANS}`;
 const SITE = "https://logmem.si";
 
 export function escapeHtml(value) {
@@ -39,20 +42,21 @@ export function safeUrl(url) {
   }
 }
 
-// The LogMem symbol as a 32px table: three log lines and the carry dot.
-const bar = (width, color, cls) => `<tr><td style="padding:0 0 3px 0;"><table role="presentation" cellpadding="0" cellspacing="0" border="0"><tr><td class="${cls}" width="${width}" height="4" style="width:${width}px;height:4px;line-height:4px;font-size:0;background:${color};border-radius:1px;">&nbsp;</td></tr></table></td></tr>`;
-const MARK = `<table role="presentation" cellpadding="0" cellspacing="0" border="0" aria-hidden="true"><tr><td width="32" height="32" style="width:32px;height:32px;background:${BRAND.mark};border-radius:7px;padding:7px 0 0 5px;vertical-align:top;"><table role="presentation" cellpadding="0" cellspacing="0" border="0">${bar(15, BRAND.markLine, "lm-mark-line")}${bar(10, BRAND.markLine, "lm-mark-line")}${bar(14, BRAND.markCarry, "lm-mark-carry")}</table></td></tr></table>`;
+// The LogMem symbol, drawn with table cells: three log lines, and a dot after the last one.
+const cell = (width, height, color, cls, radius) => `<td class="${cls}" width="${width}" height="${height}" style="width:${width}px;height:${height}px;line-height:${height}px;font-size:0;background:${color};border-radius:${radius}px;">&nbsp;</td>`;
+const row = (cells) => `<tr><td style="padding:0 0 3px 0;"><table role="presentation" cellpadding="0" cellspacing="0" border="0"><tr>${cells}</tr></table></td></tr>`;
+const MARK = `<table role="presentation" cellpadding="0" cellspacing="0" border="0" aria-hidden="true">${row(cell(18, 4, BRAND.mark, "lm-mark", 1))}${row(cell(13, 4, BRAND.mark, "lm-mark", 1))}${row(`${cell(20, 4, BRAND.markCarry, "lm-mark-carry", 1)}<td width="3" style="width:3px;font-size:0;">&nbsp;</td>${cell(5, 4, BRAND.markCarry, "lm-mark-carry", 3)}`)}</table>`;
 
 const P = `margin:0 0 16px 0;font-family:${SANS};font-size:16px;line-height:24px;color:${BRAND.text};`;
 
 function blockHtml(b) {
   if (typeof b === "string") return `<p class="lm-text" style="${P}">${escapeHtml(b)}</p>`;
-  if (b.type === "heading") return `<h2 class="lm-text" style="margin:24px 0 8px 0;font-family:${DISPLAY};font-size:18px;line-height:24px;font-weight:700;color:${BRAND.text};">${escapeHtml(b.text)}</h2>`;
+  if (b.type === "heading") return `<h2 class="lm-text" style="margin:28px 0 8px 0;font-family:${DISPLAY};font-size:22px;line-height:28px;font-weight:400;letter-spacing:-0.3px;color:${BRAND.text};">${escapeHtml(b.text)}</h2>`;
   if (b.type === "list") return `<ul class="lm-text" style="margin:0 0 16px 0;padding:0 0 0 20px;font-family:${SANS};font-size:16px;line-height:24px;color:${BRAND.text};">${b.items.map((i) => `<li style="margin:0 0 6px 0;">${escapeHtml(i)}</li>`).join("")}</ul>`;
-  if (b.type === "note") return `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:0 0 16px 0;"><tr><td class="lm-note" style="background:${BRAND.brandSubtle};border-left:3px solid ${BRAND.brand};border-radius:4px;padding:12px 16px;font-family:${SANS};font-size:15px;line-height:22px;color:${BRAND.text};">${escapeHtml(b.text)}</td></tr></table>`;
+  if (b.type === "note") return `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:0 0 16px 0;"><tr><td class="lm-note" style="background:${BRAND.brandSubtle};border-radius:12px;padding:14px 18px;font-family:${SANS};font-size:15px;line-height:22px;color:${BRAND.text};">${escapeHtml(b.text)}</td></tr></table>`;
   if (b.type === "button") {
     const href = escapeHtml(safeUrl(b.url));
-    return `<table role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin:8px 0 24px 0;"><tr><td class="lm-btn" style="background:${BRAND.brand};border-radius:6px;"><a class="lm-btn-a" href="${href}" style="display:inline-block;padding:13px 22px;font-family:${SANS};font-size:16px;line-height:20px;font-weight:600;color:${BRAND.onBrand};text-decoration:none;">${escapeHtml(b.label)}</a></td></tr></table><p class="lm-muted" style="margin:-12px 0 16px 0;font-family:${SANS};font-size:13px;line-height:20px;color:${BRAND.subtle};">Or open this link: <a class="lm-link" href="${href}" style="color:${BRAND.link};">${href}</a></p>`;
+    return `<table role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin:8px 0 24px 0;"><tr><td class="lm-btn" style="background:${BRAND.action};border-radius:6px;"><a class="lm-btn-a" href="${href}" style="display:inline-block;padding:13px 22px;font-family:${SANS};font-size:16px;line-height:20px;font-weight:600;color:${BRAND.onAction};text-decoration:none;">${escapeHtml(b.label)}</a></td></tr></table><p class="lm-muted" style="margin:-12px 0 16px 0;font-family:${SANS};font-size:13px;line-height:20px;color:${BRAND.subtle};">Or open this link: <a class="lm-link" href="${href}" style="color:${BRAND.link};word-break:break-all;">${href}</a></p>`;
   }
   if (b.type === "signature") return `<p class="lm-text" style="margin:24px 0 0 0;font-family:${SANS};font-size:16px;line-height:24px;color:${BRAND.text};">${b.lines.map(escapeHtml).join("<br>")}</p>`;
   throw new Error(`unknown email block: ${b?.type}`);
@@ -93,9 +97,11 @@ export function renderEmail({ title, preheader = "", blocks, footer = "You get t
   .lm-text { color: ${d.text} !important; }
   .lm-muted { color: ${d.subtle} !important; }
   .lm-link { color: ${d.link} !important; }
-  .lm-note { background: ${d.brandSubtle} !important; border-left-color: ${d.brand} !important; color: ${d.text} !important; }
-  .lm-btn { background: ${d.brand} !important; }
-  .lm-btn-a { color: ${d.onBrand} !important; }
+  .lm-note { background: ${d.brandSubtle} !important; color: ${d.text} !important; }
+  .lm-btn { background: ${d.action} !important; }
+  .lm-btn-a { color: ${d.onAction} !important; }
+  .lm-mark { background: ${d.mark} !important; }
+  .lm-mark-carry { background: ${d.markCarry} !important; }
   .lm-rule { border-top-color: ${d.border} !important; }
 }
 @media (max-width: 620px) { .lm-pad { padding: 24px 20px !important; } }
@@ -109,11 +115,11 @@ export function renderEmail({ title, preheader = "", blocks, footer = "You get t
 <tr><td style="padding:0 0 20px 4px;">
 <table role="presentation" cellpadding="0" cellspacing="0" border="0"><tr>
 <td style="vertical-align:middle;">${MARK}</td>
-<td class="lm-text" style="vertical-align:middle;padding-left:10px;font-family:${DISPLAY};font-size:20px;line-height:24px;font-weight:800;color:${BRAND.text};letter-spacing:-0.2px;">LogMem</td>
+<td class="lm-text" style="vertical-align:middle;padding:0 0 3px 10px;font-family:${WORDMARK};font-size:20px;line-height:24px;font-weight:800;color:${BRAND.text};letter-spacing:-0.2px;">LogMem</td>
 </tr></table>
 </td></tr>
-<tr><td class="lm-card lm-pad" style="background:${BRAND.surface};border:1px solid ${BRAND.border};border-radius:10px;padding:32px 36px;">
-<h1 class="lm-text" style="margin:0 0 20px 0;font-family:${DISPLAY};font-size:24px;line-height:30px;font-weight:800;color:${BRAND.text};letter-spacing:-0.3px;">${escapeHtml(title)}</h1>
+<tr><td class="lm-card lm-pad" style="background:${BRAND.surface};border:1px solid ${BRAND.sunken};border-radius:28px;box-shadow:0 30px 50px -40px rgba(8,30,27,0.45);padding:36px 40px;">
+<h1 class="lm-text" style="margin:0 0 20px 0;font-family:${DISPLAY};font-size:32px;line-height:38px;font-weight:400;color:${BRAND.text};letter-spacing:-0.8px;">${escapeHtml(title)}</h1>
 ${blocks.map(blockHtml).join("\n")}
 </td></tr>
 <tr><td style="padding:20px 4px 0 4px;">
