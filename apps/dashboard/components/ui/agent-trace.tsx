@@ -724,7 +724,7 @@ export function AgentTrace({
 
           <span
             ref={clockRef}
-            className="w-[7.5rem] shrink-0 text-right font-mono text-xs tabular-nums text-[var(--text-muted)]"
+            className="min-w-[9rem] shrink-0 whitespace-nowrap text-right font-mono text-xs tabular-nums text-[var(--text-muted)]"
           />
         </div>
       )}

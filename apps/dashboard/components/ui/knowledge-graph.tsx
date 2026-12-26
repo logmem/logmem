@@ -249,9 +249,9 @@ export function KnowledgeGraph({
                   />
                   <g transform={`translate(${lx} ${ly})`}>
                     <rect
-                      x="-24"
+                      x="-38"
                       y="-9"
-                      width="48"
+                      width="76"
                       height="18"
                       rx="9"
                       fill="var(--surface)"

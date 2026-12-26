@@ -10,7 +10,7 @@ const DARK = '(prefers-color-scheme: dark)';
 const current = (): Theme =>
   (document.documentElement.dataset.theme as Theme | undefined) ?? (window.matchMedia(DARK).matches ? 'dark' : 'light');
 
-/** Switches between the two themes. Another tab and a system change show here too. */
+/** Switches between the two themes. It also follows the other switch on the page, another tab and the system. */
 export function ThemeSwitch({ className = '' }: { className?: string }) {
   // Null on the server, which cannot know the theme.
   const [theme, setTheme] = useState<Theme | null>(null);
@@ -21,13 +21,15 @@ export function ThemeSwitch({ className = '' }: { className?: string }) {
       const saved = savedTheme(e.newValue);
       if (saved) document.documentElement.dataset.theme = saved;
       else delete document.documentElement.dataset.theme;
-      sync();
     };
     sync();
     const media = window.matchMedia(DARK);
+    const root = new MutationObserver(sync);
+    root.observe(document.documentElement, { attributeFilter: ['data-theme'] });
     media.addEventListener('change', sync);
     window.addEventListener('storage', onStorage);
     return () => {
+      root.disconnect();
       media.removeEventListener('change', sync);
       window.removeEventListener('storage', onStorage);
     };
@@ -36,7 +38,6 @@ export function ThemeSwitch({ className = '' }: { className?: string }) {
   const next: Theme = theme === 'dark' ? 'light' : 'dark';
   const change = () => {
     document.documentElement.dataset.theme = next;
-    setTheme(next);
     try {
       localStorage.setItem(THEME_KEY, storedValue(next));
     } catch {
