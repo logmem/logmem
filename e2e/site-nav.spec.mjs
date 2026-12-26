@@ -26,18 +26,13 @@ for(const path of PAGES){
   });
 }
 
-test('desktop sub menu opens, links work, and an outside click closes it',async({page})=>{
+test('desktop menu shows every link without a menu button, and Set up opens the agent guides',async({page})=>{
   await page.setViewportSize({width:1280,height:800});
   await page.goto('/pricing');
   await expect(page.getByRole('button',{name:'Menu',exact:true})).toBeHidden();
-  await page.getByRole('button',{name:'Agent setup menu'}).click();
-  await page.locator('#nav-sub-agents').getByRole('link',{name:'Claude Code',exact:true}).click();
-  await expect(page).toHaveURL(/\/agents\/claude-code$/);
-  await page.goto('/pricing');
-  await page.getByRole('button',{name:'Agent setup menu'}).click();
-  await expect(page.locator('#nav-sub-agents')).toBeVisible();
-  await page.locator('main').click({position:{x:5,y:5}});
-  await expect(page.locator('#nav-sub-agents')).toBeHidden();
+  for(const item of HOME_MENU)await expect(page.locator('header.nav').getByRole('link',{name:item.label,exact:true}).first()).toBeVisible();
+  await page.locator('header.nav').getByRole('link',{name:'Set up',exact:true}).first().click();
+  await expect(page).toHaveURL(/\/agents$/);
 });
 
 test('onboarding plan step links to pricing instead of saying there is none',async({page})=>{

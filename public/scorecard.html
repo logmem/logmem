@@ -1,49 +1,46 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" class="ls-still" data-look="landscape" data-theme="light">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>LogMem Dogfood Scorecard</title>
 <meta name="robots" content="noindex">
 <link rel="stylesheet" href="/ds/tokens/logmem.css"><link rel="stylesheet" href="/ds/components/bundle.css"><style>
-:root{--bg:#F4F6F5;--surface:#fff;--border:#D3DAD8;--text:#121A19;--muted:#46534F;--brand:#0E6863;--pass:#1E6B35;--pass-bg:#E2F1E5;--fail:#B42318;--fail-bg:#FBE6E3;--gap:#875100;--gap-bg:#FBEED6;--mono:ui-monospace,SFMono-Regular,Menlo,monospace}
-@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0C1211;--surface:#121A19;--border:#2B3835;--text:#E9EEEC;--muted:#B3BEBA;--brand:#4FC3B8;--pass:#5DC47C;--pass-bg:#0F2618;--fail:#F47A66;--fail-bg:#341411;--gap:#E8A746;--gap-bg:#2C1F08}}
-:root[data-theme="dark"]{--bg:#0C1211;--surface:#121A19;--border:#2B3835;--text:#E9EEEC;--muted:#B3BEBA;--brand:#4FC3B8;--pass:#5DC47C;--pass-bg:#0F2618;--fail:#F47A66;--fail-bg:#341411;--gap:#E8A746;--gap-bg:#2C1F08}
-*{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--text);font:15px/22px -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
-main{max-width:860px;margin:0 auto;padding:20px 16px 48px;display:flex;flex-direction:column;gap:16px}
-h1{margin:0;font-size:24px;line-height:30px}
-.sub{color:var(--muted);font-size:13px}
-.card{background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:14px 16px}
-.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between}
-.verdict{font-weight:700;font-size:18px}
-.pill{font:600 12px/16px var(--mono);padding:3px 8px;border-radius:4px;white-space:nowrap}
-.pass{color:var(--pass);background:var(--pass-bg)}.fail{color:var(--fail);background:var(--fail-bg)}.gap{color:var(--gap);background:var(--gap-bg)}
-.strip{display:grid;grid-template-columns:repeat(7,1fr);gap:6px}
-.day{border-radius:6px;padding:8px 4px;text-align:center;font:600 12px/16px var(--mono)}
-table{width:100%;border-collapse:collapse;font-size:13px}
-th,td{text-align:left;padding:6px 8px;border-top:1px solid var(--border);white-space:nowrap}
-th{font:600 11px var(--mono);text-transform:uppercase;color:var(--muted);border-top:0}
-.scroll{overflow-x:auto}
-select{font:inherit;padding:4px 8px;border-radius:6px;border:1px solid var(--border);background:var(--surface);color:var(--text)}
-.err{color:var(--fail)}
+.interior .score{max-width:960px;display:grid;gap:14px;align-content:start}
+.score>.row{margin-bottom:14px}
+.score .sub{font-size:15px;color:var(--text-muted)}
+.score .card{min-width:0;padding:22px 26px}
+.score .row{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;justify-content:space-between}
+.score #bar{margin-top:10px}
+.score .verdict{padding:4px 10px;border-radius:8px;font-size:20px;font-weight:600}
+.score .pill{padding:4px 10px;border-radius:8px;font:500 13px/1.4 var(--font-mono);white-space:nowrap}
+.score .pass{color:var(--success);background:var(--success-subtle)}.score .fail{color:var(--danger);background:var(--danger-subtle)}.score .gap{color:var(--warning);background:var(--warning-subtle)}
+.score .strip{display:grid;grid-template-columns:repeat(7,1fr);gap:6px;margin-top:10px}
+.score .day{padding:10px 4px;border-radius:10px;text-align:center;font:500 13px/1.4 var(--font-mono)}
+.score table{width:100%;border-collapse:collapse;font-size:14px}
+.score :is(th,td){padding:10px 8px;border-top:1px solid var(--border);text-align:left;white-space:nowrap}
+.score th{border-top:0;font-weight:500;color:var(--text-muted)}
+.score .scroll{overflow-x:auto}
+.score select{min-height:44px;padding:0 12px;border:1px solid var(--border-strong);border-radius:12px;background:var(--surface);color:var(--text);font:400 16px var(--font-sans)}
+.score .err{color:var(--danger)}
+@media(max-width:560px){.score .card{padding:18px}.score .day{font-size:12px}}
 </style>
 <script src="/analytics.js" defer></script>
 <script defer src="/_vercel/insights/script.js"></script>
-<script src="/theme-boot.js"></script><link rel="stylesheet" href="/site-nav.css"><link rel="stylesheet" href="/setup-theme.css"><script type="module" src="/site-nav.js"></script><link rel="stylesheet" href="/page-template.css">
-<script src="/wake-glyph.js" defer></script>
+<link rel="stylesheet" href="/pages.css"><script type="module" src="/site-nav.js"></script><link rel="stylesheet" href="/page-template.css">
+<link rel="stylesheet" href="/interior.css">
 <script src="/meadow-footer.js" defer></script>
 </head>
-<body class="lm-themed"><canvas id="lm-wake-glyph" aria-hidden="true" style="position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:0;opacity:0.16"></canvas>
-<header class="nav" data-site-nav data-current=""><a href="/" class="wordmark" aria-label="LogMem home"><img class="brand-lockup logo-l" src="/ds/logos/logmem-lockup.svg" alt="LogMem" width="145" height="32"><img class="brand-lockup logo-d" src="/ds/logos/logmem-lockup-reversed.svg" alt="" width="145" height="32"></a><nav aria-label="Main"><a href="/#network">How it works</a><a href="/#privacy">Your control</a><a href="/agents">Agent setup</a><a href="/pricing">Pricing</a><a href="/app">Sign in</a></nav><a class="lm-btn lm-btn--primary dark small" href="/#early-access">Get early access</a><a class="lm-btn lm-btn--secondary dark small" href="/start">Self-host free</a></header>
-<main>
+<body class="lm interior">
+<header class="nav" data-site-nav data-menu="home" data-current=""><a href="/" class="wordmark" aria-label="LogMem home"><img class="brand-lockup logo-l" src="/ds/logos/logmem-lockup.svg" alt="LogMem" width="145" height="32"></a><nav aria-label="Main"><a href="/#examples">Use cases</a><a href="/#network">How it works</a><a href="/#privacy">Your control</a><a href="/agents">Set up</a><a href="/app">Sign in</a></nav><a class="lm-btn lm-btn--primary" href="/#early-access">Start free</a></header>
+<main class="page-main page-wrap score">
   <div class="row">
-    <div><h1 class="look-title">LogMem dogfood</h1><div class="sub" id="meta">Loading…</div></div>
+    <div><h1>LogMem dogfood</h1><div class="sub" id="meta">Loading…</div></div>
     <select id="space" aria-label="Space"><option>madez</option><option>fieldnotes</option></select>
   </div>
-  <section class="card"><div class="row"><span class="verdict" id="verdict">…</span><span class="pill" id="deliv"></span></div><p class="sub" id="bar">Pass bar: 7 consecutive passing days (≥3 agents, ≥1 accepted handoff, 0 mirror mismatches, 0 degraded, 0 handoffs unanswered for 24h) plus job logmem-v0-ship done.</p></section>
-  <section class="card"><div class="sub" style="margin-bottom:8px">Last 7 days</div><div class="strip" id="strip"></div></section>
-  <section class="card scroll"><table><thead><tr><th>Date</th><th>Result</th><th>Agents</th><th>Entries</th><th>Handoffs</th><th>Mismatch</th><th>Unanswered</th><th>Degraded</th></tr></thead><tbody id="rows"></tbody></table></section>
+  <section class="lm-pane card"><div class="row"><span class="verdict" id="verdict">…</span><span class="pill" id="deliv"></span></div><p class="sub" id="bar">Pass bar: 7 consecutive passing days (≥3 agents, ≥1 accepted handoff, 0 mirror mismatches, 0 degraded, 0 handoffs unanswered for 24h) plus job logmem-v0-ship done.</p></section>
+  <section class="lm-pane card"><div class="sub">Last 7 days</div><div class="strip" id="strip"></div></section>
+  <section class="lm-pane card scroll"><table><thead><tr><th>Date</th><th>Result</th><th>Agents</th><th>Entries</th><th>Handoffs</th><th>Mismatch</th><th>Unanswered</th><th>Degraded</th></tr></thead><tbody id="rows"></tbody></table></section>
 </main>
 <script>
 const $=id=>document.getElementById(id);

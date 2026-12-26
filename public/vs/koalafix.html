@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" class="ls-still" data-look="landscape" data-theme="light">
   <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
@@ -45,7 +45,7 @@
 <link rel="stylesheet" href="/ds/tokens/logmem.css">
 <link rel="stylesheet" href="/ds/components/bundle.css">
 <link rel="stylesheet" href="/pages.css">
-<script type="module" src="/site-nav.js"></script><script src="/theme-boot.js"></script><link rel="stylesheet" href="/setup-theme.css"><link rel="stylesheet" href="/consent.css">
+<script type="module" src="/site-nav.js"></script><link rel="stylesheet" href="/consent.css">
 <script src="/gtm.js" defer></script>
 <script src="/consent.js" defer></script>
 <meta name="twitter:card" content="summary_large_image">
@@ -53,19 +53,17 @@
 <meta name="twitter:description" content="Compare LogMem and KoalaFix for multi-agent shared memory, handoffs, and human approval gates.">
 <meta name="twitter:image" content="https://logmem.si/og/logmem-launch-og.png">
   <link rel="stylesheet" href="/page-template.css">
-<script src="/wake-glyph.js" defer></script>
+<link rel="stylesheet" href="/interior.css">
 <script src="/meadow-footer.js" defer></script>
 </head>
-  <body class="lm-themed"><canvas id="lm-wake-glyph" aria-hidden="true" style="position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:0;opacity:0.16"></canvas>
-    <header class="nav" data-site-nav data-current=""><a href="/" class="wordmark" aria-label="LogMem home"><img class="brand-lockup logo-l" src="/ds/logos/logmem-lockup.svg" alt="LogMem" width="145" height="32"><img class="brand-lockup logo-d" src="/ds/logos/logmem-lockup-reversed.svg" alt="" width="145" height="32"></a><nav aria-label="Main"><a href="/#network">How it works</a><a href="/#privacy">Your control</a><a href="/agents">Agent setup</a><a href="/pricing">Pricing</a><a href="/app">Sign in</a></nav><a class="lm-btn lm-btn--primary dark small" href="/#early-access">Get early access</a><a class="lm-btn lm-btn--secondary dark small" href="/start">Self-host free</a></header>
-    <main class="page-main" id="main">
-      <div class="page-wrap">
-        <section class="page-hero">
-          <span class="page-eyebrow">Comparison</span>
+  <body class="lm interior">
+    <header class="nav" data-site-nav data-menu="home" data-current=""><a href="/" class="wordmark" aria-label="LogMem home"><img class="brand-lockup logo-l" src="/ds/logos/logmem-lockup.svg" alt="LogMem" width="145" height="32"></a><nav aria-label="Main"><a href="/#examples">Use cases</a><a href="/#network">How it works</a><a href="/#privacy">Your control</a><a href="/agents">Set up</a><a href="/app">Sign in</a></nav><a class="lm-btn lm-btn--primary" href="/#early-access">Start free</a></header>
+    <main class="page-main page-wrap" id="main">
+        <section class="i-lead">
           <h1>LogMem vs KoalaFix</h1>
           <p>Shared memory, explicit job handoffs, and signed human approval logs across your AI tools, self-hosted or hosted, compared with hosted-only MCP memory servers.</p>
         </section>
-        <div class="prose">
+        <div class="lm-pane i-prose i-read">
           <h2>What problem LogMem solves</h2>
           <p>When you tell something to ChatGPT, Claude acts like you never said it. LogMem gives ChatGPT, Claude, Cursor, Codex, and Gemini one shared log, one Brief, and explicit task handoffs so you stop copying context between chats.</p>
 
@@ -80,9 +78,8 @@
           <h2>When to choose LogMem</h2>
           <p>Choose LogMem if you already jump between multiple AI tools across a day and want one persistent space where every agent shares context, hands off jobs, and checks with you before acting.</p>
 
-          <p><a class="lm-btn lm-btn--primary" href="/#early-access">Get early access <span aria-hidden="true">→</span></a> <a class="lm-btn lm-btn--secondary" href="/start">Self-host free</a></p>
+          <p><a class="lm-btn lm-btn--primary" href="/#early-access">Get early access</a> <a class="lm-btn lm-btn--secondary" href="/start">Self-host free</a></p>
         </div>
-      </div>
     </main>
     <footer id="lm-meadow-footer" class="mrf-root"></footer>
   </body>
