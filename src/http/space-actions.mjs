@@ -52,8 +52,12 @@ async function ownTask(store, b, by, operator) {
 }
 
 // The request id makes a second try after a lost answer return the first comment.
-function comment(store, b, by) {
-  return interact(store, { target: { type: "job", id: b.job }, action: "comment", text: b.text, requestId: requestId(b.request_id), by });
+// A tab that is older than the server names a job as { job }.
+function comment(store, b, by, operator) {
+  const target = b.job === undefined ? { type: b.type, id: b.id } : { type: "job", id: b.job };
+  if (!["job", "task", "decision", "plan"].includes(target.type)) throw new WorkspaceError("invalid_request");
+  // `manager` here only lets a fleet admin comment on a task of another person, which they may also open.
+  return interact(store, { target, manager: operator, action: "comment", text: b.text, requestId: requestId(b.request_id), by });
 }
 
 const ACTIONS = {

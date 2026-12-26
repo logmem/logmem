@@ -10,9 +10,9 @@ export const maxDuration = 60;
 export default async function PlanPage({ params }: { params: Promise<{ space: string; plan: string }> }) {
   const { space, plan: rawName } = await params;
   await requireSpace(space, 'read');
-  const { plan, canWrite, unavailable } = await getPlanDetail(space, rawName);
+  const { plan, comments, canWrite, person, now, unavailable } = await getPlanDetail(space, rawName);
 
-  if (plan) return <PlanDetailView space={space} plan={plan} canWrite={canWrite} />;
+  if (plan && comments) return <PlanDetailView space={space} plan={plan} comments={comments} canWrite={canWrite} person={person} now={now} />;
 
   return (
     <div className="space-y-6 font-sans">

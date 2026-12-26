@@ -4,7 +4,9 @@ import Link from 'next/link';
 import { ArrowLeft } from 'lucide-react';
 import { KindChip, PageHeader, StatTile } from '../../../../../components/ui';
 import { dayText, priorityLabel } from '../../../../../lib/plans-model.mjs';
+import type { Comments } from '../../../../../lib/server/discussion';
 import type { PlanDetail, PlanJob } from '../../../../../lib/server/plans';
+import { CommentsSection } from './comments-section';
 import { PlanPriority, PriorityBadge, usePlanPriority } from './plan-priority';
 import { PlanProgress } from './plans-view';
 
@@ -19,7 +21,7 @@ const MILESTONE: Record<string, { label: string; tone: string }> = {
   overdue: { label: 'Overdue', tone: 'text-[var(--danger)]' },
 };
 
-export function PlanDetailView({ space, plan, canWrite }: { space: string; plan: PlanDetail; canWrite: boolean }) {
+export function PlanDetailView({ space, plan, comments, canWrite, person, now }: { space: string; plan: PlanDetail; comments: Comments; canWrite: boolean; person: string; now: number }) {
   const priority = usePlanPriority(space);
   const reached = plan.milestones.filter((m) => m.status === 'done').length;
   return (
@@ -78,6 +80,8 @@ export function PlanDetailView({ space, plan, canWrite }: { space: string; plan:
           <JobList space={space} jobs={plan.loose} empty={plan.total ? 'Every job counts toward a milestone.' : 'No jobs in this plan yet.'} />
         </div>
       </section>
+
+      <CommentsSection space={space} comments={comments} person={person} now={now} missingText="This plan has no record of its own to hold comments. Comment on one of its jobs." />
     </div>
   );
 }

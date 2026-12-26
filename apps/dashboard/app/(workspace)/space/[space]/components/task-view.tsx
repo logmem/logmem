@@ -4,15 +4,17 @@ import Link from 'next/link';
 import { useState } from 'react';
 import { ArrowLeft } from 'lucide-react';
 import { ActionDialog, CopyId, PageHeader } from '../../../../../components/ui';
+import type { Comments } from '../../../../../lib/server/discussion';
 import type { TaskDetail } from '../../../../../lib/server/job-detail';
 import { ACTION_BUTTON } from './job-actions';
+import { CommentsSection } from './comments-section';
 import { useSpaceAction } from './use-space-action';
 
 const FOCUS =
   'focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus)]';
 const CARD = 'rounded-[var(--radius-md)] border border-[var(--border)] bg-[var(--surface)]';
 
-export function TaskView({ space, task, canWrite }: { space: string; task: TaskDetail; canWrite: boolean }) {
+export function TaskView({ space, task, comments, canWrite, person, now }: { space: string; task: TaskDetail; comments: Comments; canWrite: boolean; person: string; now: number }) {
   const run = useSpaceAction(space);
   const [saving, setSaving] = useState<number | null>(null);
   const [sending, setSending] = useState(false);
@@ -146,6 +148,8 @@ export function TaskView({ space, task, canWrite }: { space: string; task: TaskD
       {!task.closed && !canAct && (
         <p className="text-sm text-[var(--text-muted)]">{task.canFinish ? 'Your role cannot change tasks in this space.' : `Only ${task.to.startsWith('user_') ? 'the person it is for' : task.to} can finish this task.`}</p>
       )}
+
+      <CommentsSection space={space} comments={comments} person={person} now={now} />
 
       {cantDo && (
         <ActionDialog

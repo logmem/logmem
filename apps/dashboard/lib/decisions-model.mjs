@@ -19,6 +19,9 @@ export function toDecision(a) {
   };
 }
 
+/** The page of one decision, at its comments. */
+export const decisionCommentsHref = (space, trail) => `/space/${space}/decisions/${encodeURIComponent(trail)}#comments`;
+
 /** The page of the job a decision belongs to, or null. */
 export function decisionJobHref(space, where) {
   const job = /^job:(.+)$/.exec(String(where ?? ''))?.[1];
@@ -81,7 +84,7 @@ export function toTrayItem(d, { space, person, canApprove, now }) {
     byLabel: shortName(d.by),
     ageLabel: relativeTime(d.ts, now),
     whereLabel: where,
-    commentHref: decisionJobHref(space, d.where) ?? undefined,
+    commentHref: decisionCommentsHref(space, d.trail),
     action: d.payload?.action,
     touches: where,
     blockedAgent: irreversible ? shortName(d.by) : undefined,

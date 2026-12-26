@@ -994,7 +994,7 @@ export function InboxView({
                   <Link
                     data-kb-comment="true"
                     prefetch={false}
-                    href={t.job ? `/space/${space}/work/${encodeURIComponent(t.job)}#comments` : `/space/${space}/activity`}
+                    href={`/space/${space}/tasks/${encodeURIComponent(t.trail)}#comments`}
                     className={`inline-flex min-h-[34px] items-center rounded-[var(--radius-md)] px-2.5 text-xs font-medium text-[var(--text-muted)] hover:bg-[var(--surface-sunken)] ${FOCUS}`}
                   >
                     Comment
