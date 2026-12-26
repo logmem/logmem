@@ -5,6 +5,7 @@ import {resolveViewer} from './viewer.mjs';
 import {customerRequest,requestUrl,requireIntent,jsonBody,customerError} from './customer-http.mjs';
 import {WorkspaceError,authorizeSpace} from './workspaces.mjs';
 import {createWorkspaceAgentKey,listWorkspaceAgentKeys,revokeWorkspaceAgentKey} from './workspace-agent-keys.mjs';
+import {visibleApps} from './space-access.mjs';
 import {buildView,needsView} from './view.mjs';
 import {webStore} from './web-store.mjs';
 import {isSuspendedSafe} from './admin-roles.mjs';
@@ -47,7 +48,7 @@ export function createCustomerDashboard(deps={}) {return async(req,res)=>{
     const ownOnly=!v.permissions.manage;
     const keys=ownOnly?[]:await listWorkspaceAgentKeys({userId:v.userId,workspaceId:v.workspaceId,spaceId:v.spaceId},{redis});
     const apps=await listManagedApps(v.workspace.tenantId).catch(()=>null);
-    const visible=apps?apps.filter(a=>a.workspaceId===v.workspaceId&&a.spaceId===v.spaceId&&(!ownOnly||a.issuedBy===v.userId)):[];
+    const visible=apps?visibleApps(apps,v):[];
     return result({keys,apps:apps?visible.map(a=>({fid:a.fid,app:a.client_name||'App',agent:a.agent,space:a.space,created_at:a.created_at})):[],oauthAvailable:apps!==null});
    }
    throw new WorkspaceError('not_found',404);
@@ -57,7 +58,7 @@ export function createCustomerDashboard(deps={}) {return async(req,res)=>{
   if(manager) {
    const redis=deps.redis||await import('./jail.mjs').then(m=>m.customerRedis(env));
    const input={...b,userId:v.userId,workspaceId:v.workspaceId,spaceId:v.spaceId};
-   if(b.action==='disconnect'&&b.fid){const apps=await listManagedApps(v.workspace.tenantId);const ownOnly=!v.permissions.manage;if(!apps.some(a=>a.fid===b.fid&&a.workspaceId===v.workspaceId&&a.spaceId===v.spaceId&&(!ownOnly||a.issuedBy===v.userId)))throw new WorkspaceError('not_found',404);await v.revalidate();return result({disconnected:!!await revokeManagedApp(v.workspace.tenantId,b.fid)});}
+   if(b.action==='disconnect'&&b.fid){const apps=await listManagedApps(v.workspace.tenantId);if(!visibleApps(apps,v).some(a=>a.fid===b.fid))throw new WorkspaceError('not_found',404);await v.revalidate();return result({disconnected:!!await revokeManagedApp(v.workspace.tenantId,b.fid)});}
    if(b.action==='revoke'||b.action==='disconnect')return result(await revokeWorkspaceAgentKey({...input,id:b.id||b.fid},{redis}));
    return result(await createWorkspaceAgentKey(input,{redis}));
   }
