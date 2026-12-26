@@ -22,7 +22,8 @@ import { agentAssignees, memberAssignees } from "../src/http/assignees.mjs";
 import { readWorkspace } from "../src/http/workspaces.mjs";
 import { getCoordItem } from "../src/core/coord.mjs";
 import { buildRequest, requestHref } from "../apps/dashboard/lib/request-model.mjs";
-import { createBlocker, getBlocker, normalizeWalkthrough } from "../src/core/blockers.mjs";
+import { createBlocker, getBlocker, normalizeWalkthrough, WALKTHROUGH_LIMITS, WRITER_STEPS } from "../src/core/blockers.mjs";
+import { blankStep, draftProblem, firstOpen, LIMITS, MAX_STEPS, previewSteps, toDraft, toWalkthrough } from "../apps/dashboard/lib/walkthrough-model.mjs";
 import { FLEET_WORKSPACE_ID } from "../src/http/fleet-admin.mjs";
 import { setRole } from "../src/http/admin-roles.mjs";
 import { createLogmem } from "./space-context.mjs";
@@ -330,6 +331,72 @@ test("a request says how it ended", () => {
   assert.equal(requestHref("ops", { id: "ci_1" }), "/space/ops/requests/ci_1#comments");
   assert.equal(requestHref("ops", { id: "ci_1", source: "agent_log", where: "job:a b" }), "/space/ops/work/a%20b#comments");
   assert.equal(requestHref("ops", { id: "ci_1", source: "agent_log", where: "channel:x" }), "/space/ops/activity");
+});
+
+const WALK = { steps: [{ title: "Open the vault", go: "https://vault.example.com" }, { title: "Add the token", see: "A green banner" }], done_when: "It shows", reply: "Done" };
+
+test("a person writes a walkthrough for a teammate, and a lost answer or a half save gives one task", async () => {
+  const t = await team();
+  await t.run("create_job", { job: "ship", title: "Ship it" });
+  const write = (n, extra = {}, user) => t.run("write_walkthrough", { job: "ship", to: `human:${GUEST}`, summary: "Add the npm token", walkthrough: WALK, request_id: `9999999${n}-2222`, ...extra }, user);
+  await assert.rejects(write(1, {}, VIEWER), refused("forbidden"));
+  await assert.rejects(write(1, { to: `human:${VIEWER}` }), refused("invalid_assignee"));
+  await assert.rejects(write(1, { to: "human:user_stranger00000001" }), refused("invalid_assignee"));
+  await assert.rejects(write(1, { request_id: undefined }), refused("invalid_request"));
+  await assert.rejects(write(1, { job: "none" }), refused(409));
+  await assert.rejects(write(1, { walkthrough: { steps: [{ title: "Paste sk-live-abcdefghijklmnop12" }] } }), refused(409));
+  assert.equal((await t.store.getNow("job", "ship")).stage, "open");
+
+  const { task } = await write(1);
+  assert.deepEqual([task.to, task.by, task.walkthrough.steps.length], [`human:${GUEST}`, me, 2]);
+  assert.equal((await write(1)).replayed, true);
+  // Stop after the log entry, and after the record: the next try completes each one.
+  await write(2);
+  const second = `walkthrough-ship-99999992-2222`;
+  await t.redis("DEL", `lm:${t.store.space}:blocker:${second}`);
+  await write(2);
+  await t.store.setNow("job", "ship", { waits: [], blocked_on: null, stage: "open" });
+  await write(2);
+  assert.deepEqual((await t.store.getNow("job", "ship")).waits.map((w) => w.ref), [second]);
+  assert.equal((await t.store.readLog("job", "ship")).filter((e) => e.kind === "handoff").length, 2);
+  // A person who leaves the name out writes it for themself.
+  assert.equal((await write(3, { to: undefined }, GUEST)).task.to, `human:${GUEST}`);
+});
+
+test("only the writer edits a walkthrough, and only before the first tick", async () => {
+  const t = await team();
+  await t.run("create_job", { job: "ship", title: "Ship it" });
+  const { task } = await t.run("write_walkthrough", { job: "ship", to: `human:${GUEST}`, summary: "One", walkthrough: WALK, request_id: "99999991-2222" });
+  const edit = (summary, user, extra = {}) => t.run("write_walkthrough", { trail: task.trail, to: `human:${GUEST}`, summary, walkthrough: { steps: [{ title: "Only step" }] }, ...extra }, user);
+  await assert.rejects(edit("Two", GUEST), refused("not_found"));
+  await assert.rejects(edit("Two", OWNER, { trail: "" }), refused("not_found"));
+  assert.equal((await edit("Two")).task.rev, 2);
+  const canEdit = async (who) => buildTask(await getBlocker(t.store, task.trail), who).canEdit;
+  assert.deepEqual([await canEdit(me), await canEdit(`human:${GUEST}`)], [true, false]);
+  await t.run("task_step", { trail: task.trail, step: 0, checked: true, rev: 2 }, GUEST);
+  await t.run("task_step", { trail: task.trail, step: 0, checked: false, rev: 2 }, GUEST);
+  assert.equal(await canEdit(me), false);
+  await assert.rejects(edit("Three"), refused(409));
+});
+
+test("the writer's form keeps the server's limits and round-trips a stored walkthrough", () => {
+  const { steps, ...max } = LIMITS;
+  assert.equal(MAX_STEPS, WRITER_STEPS);
+  assert.deepEqual(max, { title: WALKTHROUGH_LIMITS.title, go: WALKTHROUGH_LIMITS.field, detail: WALKTHROUGH_LIMITS.detail, cmd: WALKTHROUGH_LIMITS.cmd, see: WALKTHROUGH_LIMITS.field, doneWhen: WALKTHROUGH_LIMITS.field, reply: WALKTHROUGH_LIMITS.detail });
+  const draft = toDraft({ summary: "One", to: me, walkthrough: WALK });
+  assert.deepEqual(toWalkthrough(draft), WALK);
+  assert.deepEqual(toWalkthrough({ ...draft, reply: " ", steps: [{ ...blankStep(), title: " Go ", key: 4 }] }), { steps: [{ title: "Go" }], done_when: "It shows" });
+  assert.equal(draftProblem(draft), null);
+  assert.equal(draftProblem({ ...draft, summary: " " }).field, "walk-title");
+  assert.equal(draftProblem({ ...draft, to: "atlas" }).field, "walk-to");
+  assert.equal(draftProblem({ ...draft, steps: [draft.steps[0], blankStep()] }).field, "walk-step-1");
+  assert.deepEqual(previewSteps(draft).map((s) => [s.href, s.see]), [["https://vault.example.com/", null], [null, "A green banner"]]);
+  assert.deepEqual([[], [{ done: true }], [{ done: true }, { done: false }]].map(firstOpen), [0, 1, 1]);
+});
+
+test("a finished job takes no walkthrough", () => {
+  const can = (id, stage, who = {}) => buildJobDetail({ id, who, now: { stage }, log: [{}] }).canWalk;
+  assert.deepEqual([can("a", "open"), can("a", "done"), can("a:b", "open"), can("a", "open", null)], [true, false, false, false]);
 });
 
 test("only the person a task is for can tick, finish or send it back", async () => {

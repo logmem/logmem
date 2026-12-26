@@ -24,6 +24,7 @@ export interface JobDetail {
   owner: string | null;
   ownerRef: string;
   ownerIsPerson: boolean;
+  canWalk: boolean;
   plan: string | null;
   track: string | null;
   due: string | null;
@@ -46,6 +47,7 @@ export interface TaskDetail {
   mine: boolean;
   asked: boolean;
   canFinish: boolean;
+  canEdit: boolean;
   job: string | null;
   rev: number;
   time: string | null;

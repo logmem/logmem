@@ -12,7 +12,8 @@ import { writeDecision } from "../core/tools.mjs";
 import { interact } from "./interactions.mjs";
 import { disconnectSpaceApp } from "./space-access.mjs";
 import { createWorkspaceAgentKey, revokeWorkspaceAgentKey } from "./workspace-agent-keys.mjs";
-import { JOB_ID_RE, getBlocker, setStep, markDone, cantDo } from "../core/blockers.mjs";
+import { JOB_ID_RE, getBlocker, setStep, markDone, cantDo, writeWalkthrough } from "../core/blockers.mjs";
+import { linkOpen } from "../core/links.mjs";
 
 /** HTTP status for each DecisionError code. Any other code is a 400. */
 export const DECISION_STATUS = { confirm_required: 428, stale_ask: 409, not_pending: 409, forbidden: 403, not_found: 404, bad_request: 400 };
@@ -60,17 +61,48 @@ function comment(store, b, by, operator) {
   return interact(store, { target, manager: operator, action: "comment", text: b.text, requestId: requestId(b.request_id), by });
 }
 
+/** Work goes only to a person who can edit this space. Another person could not finish it. */
+async function requireEditor(person, viewer, redis) {
+  try {
+    await authorizeSpace({ userId: person.replace(/^human:/, ""), workspaceId: viewer.workspaceId, spaceId: viewer.spaceId, action: "write" }, { redis });
+  } catch (e) {
+    if (e instanceof WorkspaceError && [400, 403, 404].includes(e.status)) throw new WorkspaceError("invalid_assignee");
+    throw e;
+  }
+}
+
+/** Save a new walkthrough on a job, or with `trail` replace one that nobody has started. */
+async function walkthrough(store, b, by, operator, { viewer, redis }) {
+  const to = b.to === undefined ? by : b.to;
+  if (typeof to !== "string") throw new WorkspaceError("invalid_request");
+  // A fleet space has no members, so a fleet admin names any person, as on the vanilla operator route.
+  if (to !== by && !operator) await requireEditor(to, viewer, redis);
+  const draft = { to, summary: b.summary, walkthrough: b.walkthrough, by };
+  if (b.trail !== undefined) {
+    const old = await getBlocker(store, b.trail);
+    if (!old || old.by !== by) throw new WorkspaceError("not_found", 404);
+    return { ok: true, task: await writeWalkthrough(store, { ...draft, trail: old.trail }) };
+  }
+  const id = requestId(b.request_id);
+  if (!id || typeof b.job !== "string" || !JOB_ID_RE.test(b.job)) throw new WorkspaceError("invalid_request");
+  // The request id is part of the trail, so a second try after a lost answer finds the first save.
+  const trail = `walkthrough-${b.job}-${id}`;
+  const old = await getBlocker(store, trail);
+  if (old) {
+    if (old.by !== by) throw new WorkspaceError("invalid_request");
+    // The first try can stop before the job waits on the task.
+    if (!old.done) await linkOpen(store, b.job, { type: "task", ref: trail, note: old.summary });
+    return { ok: true, replayed: true, task: old };
+  }
+  // It can also stop after the log entry. The same time gives the same entry, and the log keeps one.
+  const sent = (await store.readLog("job", b.job, { reverse: true, limit: 50 })).find((e) => e.trail === trail);
+  return { ok: true, task: await writeWalkthrough(store, { ...draft, job: b.job, mint: () => trail, ...(sent ? { now: () => sent.ts } : {}) }) };
+}
+
 // These two need the permission to manage members, as in the vanilla dashboard. So `manager` is true.
 async function reassign(store, b, by, operator, { viewer, redis }) {
   if (!["job", "task"].includes(b.type)) throw new WorkspaceError("invalid_request");
-  if (typeof b.to === "string" && b.to.startsWith("human:")) {
-    try {
-      await authorizeSpace({ userId: b.to.slice(6), workspaceId: viewer.workspaceId, spaceId: viewer.spaceId, action: "write" }, { redis });
-    } catch (e) {
-      if (e instanceof WorkspaceError && [400, 403, 404].includes(e.status)) throw new WorkspaceError("invalid_assignee");
-      throw e;
-    }
-  }
+  if (typeof b.to === "string" && b.to.startsWith("human:")) await requireEditor(b.to, viewer, redis);
   return interact(store, { target: { type: b.type, id: b.id }, manager: true, action: "reassign", text: b.reason, to: b.to, expectedOwner: b.expected_owner, requestId: requestId(b.request_id), by });
 }
 const resolveRequest = (store, b, by) => interact(store, { target: { type: "coord", id: b.id }, manager: true, action: "resolve", text: b.reply, expectedOwner: b.expected_owner, requestId: requestId(b.request_id), by });
@@ -88,6 +120,7 @@ const ACTIONS = {
   task_step: { permission: "write", intent: "work", run: async (store, b, by, operator) => ({ ok: true, task: await setStep(store, await ownTask(store, b, by, operator), { by, operator, step: b.step, checked: b.checked === true, rev: b.rev }) }) },
   task_done: { permission: "write", intent: "work", run: async (store, b, by, operator) => ({ ok: true, task: await markDone(store, await ownTask(store, b, by, operator), { by, operator, note: b.note }) }) },
   task_cant_do: { permission: "write", intent: "work", run: async (store, b, by, operator) => ({ ok: true, task: await cantDo(store, await ownTask(store, b, by, operator), { by, operator, reason: b.reason }) }) },
+  write_walkthrough: { permission: "write", intent: "work", run: walkthrough },
   create_job: { permission: "write", intent: "work", run: (store, b, by) => createJob(store, { job: b.job, title: b.title, by }) },
   // These change the workspace record or the sign-in store, not the log of the space.
   create_key: { permission: "manage-connections", intent: "agent-keys", access: (at, b, redis) => createWorkspaceAgentKey({ ...at, agent: b.agent, label: b.label, requestId: b.request_id }, { redis }) },
@@ -112,7 +145,7 @@ export function actionRule(op) {
 /**
  * Run one action for a viewer who was resolved with `actionRule(op).permission`.
  * `redis` is the unjailed customer runner. Only the suspension check, the agent-key functions and the
- * check of a new owner use it.
+ * check of the person who gets work use it.
  */
 export async function runSpaceAction(viewer, body, { redis, env = process.env }) {
   const { op } = body;

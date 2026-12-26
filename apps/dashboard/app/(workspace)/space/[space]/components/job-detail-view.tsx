@@ -69,9 +69,12 @@ export function JobDetailView({ space, job, comments, older, person, canWrite, c
             </div>
           ))}
         </dl>
-        {canManage && job.stage !== 'done' && (
-          <button type="button" onClick={() => setMoving({ type: 'job', id: job.id, title: job.title, owner: job.ownerRef })} className={ACTION_BUTTON}>Reassign</button>
-        )}
+        <div className="flex flex-wrap gap-2 empty:hidden">
+          {canManage && job.stage !== 'done' && (
+            <button type="button" onClick={() => setMoving({ type: 'job', id: job.id, title: job.title, owner: job.ownerRef })} className={ACTION_BUTTON}>Reassign</button>
+          )}
+          {canWrite && job.canWalk && <Link href={`${href}/walkthrough`} className={ACTION_BUTTON}>Write a walkthrough</Link>}
+        </div>
         {job.evidence && <p className="text-xs text-[var(--text-muted)] break-words">Evidence: {job.evidence}</p>}
       </div>
 

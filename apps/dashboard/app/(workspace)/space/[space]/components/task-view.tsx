@@ -4,12 +4,14 @@ import Link from 'next/link';
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { ArrowLeft } from 'lucide-react';
-import { ActionDialog, CopyId, PageHeader } from '../../../../../components/ui';
+import { CopyId, PageHeader } from '../../../../../components/ui';
 import type { Comments } from '../../../../../lib/server/discussion';
 import type { TaskDetail } from '../../../../../lib/server/job-detail';
 import { ACTION_BUTTON } from './job-actions';
 import { CommentsSection } from './comments-section';
 import { ReassignDialog, type ReassignTarget } from './reassign-dialog';
+import { SendBackDialog } from './send-back-dialog';
+import { useCopy } from './use-copy';
 import { useSpaceAction } from './use-space-action';
 
 const FOCUS =
@@ -25,6 +27,8 @@ export function TaskView({ space, task, comments, canWrite, canManage, person, n
   const [cantDo, setCantDo] = useState(false);
   const [moving, setMoving] = useState<ReassignTarget | null>(null);
   const router = useRouter();
+  const { copy, toast } = useCopy();
+  const href = `/space/${space}/tasks/${encodeURIComponent(task.trail)}`;
   // After a move, a person who did not ask for the task cannot read it. So this page closes for them.
   const leaves = !task.asked;
   // The tick just saved. It shows until the refresh brings the new task.
@@ -66,6 +70,13 @@ export function TaskView({ space, task, comments, canWrite, canManage, person, n
           subtitle={[task.mine ? `From ${task.by}` : `For ${task.to}`, task.due && `due ${task.due}`, task.time, task.place].filter(Boolean).join(' · ')}
           actions={
             <>
+              {task.steps.length > 0 && !task.closed && (
+                <>
+                  <Link href={`${href}/walk`} className={ACTION_BUTTON}>Step by step</Link>
+                  <button type="button" onClick={() => copy(`${window.location.origin}${href}/walk`, 'Link copied. Only the person it is for and the person who asked can open it.')} className={ACTION_BUTTON}>Copy link</button>
+                </>
+              )}
+              {task.canEdit && canWrite && <Link href={`${href}/edit`} className={ACTION_BUTTON}>Edit</Link>}
               {task.job && <Link href={`/space/${space}/work/${encodeURIComponent(task.job)}`} className={ACTION_BUTTON}>Open job</Link>}
               {canManage && !task.closed && (
                 <button type="button" onClick={() => setMoving({ type: 'task', id: task.trail, title: task.summary, owner: task.toRef })} className={ACTION_BUTTON}>Reassign</button>
@@ -137,7 +148,7 @@ export function TaskView({ space, task, comments, canWrite, canManage, person, n
 
       {canAct && (
         <form onSubmit={finish} className="space-y-2">
-          <label htmlFor="task-reply" className="block text-sm font-medium text-[var(--text)]">Your reply to {task.by} (optional)</label>
+          <label htmlFor="task-reply" className="block text-sm font-medium text-[var(--text)]">Your reply{task.by === 'you' ? '' : ` to ${task.by}`} (optional)</label>
           <textarea
             id="task-reply"
             rows={3}
@@ -159,7 +170,7 @@ export function TaskView({ space, task, comments, canWrite, canManage, person, n
         </form>
       )}
       {!task.closed && !canAct && (
-        <p className="text-sm text-[var(--text-muted)]">{task.canFinish ? 'Your role cannot change tasks in this space.' : `Only ${task.to.startsWith('user_') ? 'the person it is for' : task.to} can finish this task.`}</p>
+        <p className="text-sm text-[var(--text-muted)]">{task.canFinish ? 'Your role cannot change tasks in this space.' : `Only ${task.to === 'a teammate' ? 'the person it is for' : task.to} can finish this task.`}</p>
       )}
 
       <CommentsSection space={space} comments={comments} person={person} now={now} />
@@ -178,21 +189,8 @@ export function TaskView({ space, task, comments, canWrite, canManage, person, n
           onClose={() => setMoving(null)}
         />
       )}
-      {cantDo && (
-        <ActionDialog
-          title="Send this task back"
-          detail={<p className="text-sm text-[var(--text-muted)]">This closes the task. {task.by} gets your reason and must find another way.</p>}
-          fieldLabel="What stopped you?"
-          submitLabel="Send back"
-          required
-          maxLength={1000}
-          onSubmit={async (reason) => {
-            const res = await run('task_cant_do', { trail: task.trail, reason });
-            return res.ok ? null : res.error;
-          }}
-          onClose={() => setCantDo(false)}
-        />
-      )}
+      {cantDo && <SendBackDialog task={task} run={run} onClose={() => setCantDo(false)} />}
+      {toast}
     </div>
   );
 }

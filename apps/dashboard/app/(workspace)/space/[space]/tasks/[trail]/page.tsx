@@ -1,6 +1,5 @@
-import Link from 'next/link';
 import { getTaskDetail } from '../../../../../../lib/server/job-detail';
-import { PageHeader, RetryButton, StatePanel } from '../../../../../../components/ui';
+import { TaskMissing } from '../../components/task-missing';
 import { TaskView } from '../../components/task-view';
 
 export const dynamic = 'force-dynamic';
@@ -18,22 +17,5 @@ export default async function TaskPage({
     return <TaskView space={space} task={data.task} comments={data.comments} canWrite={data.canWrite} canManage={data.canManage} person={data.person} now={data.now} />;
   }
 
-  return (
-    <div className="space-y-6 font-sans">
-      <PageHeader title="Task" subtitle={`space:${space}`} />
-      {data.unavailable ? (
-        <StatePanel
-          variant="error"
-          title="This task could not be read right now."
-          detail="Nothing is shown because an empty task would be wrong."
-          action={<RetryButton />}
-        />
-      ) : (
-        <StatePanel variant="empty" title="No task here for you." detail="A task opens only for the person it is for, and for the person who asked." />
-      )}
-      <Link href={`/space/${space}/inbox`} className="inline-flex min-h-[44px] items-center text-sm font-medium text-[var(--link)] hover:underline">
-        ← Back to Inbox
-      </Link>
-    </div>
-  );
+  return <TaskMissing space={space} unavailable={data.unavailable} />;
 }
