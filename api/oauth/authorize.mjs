@@ -130,39 +130,25 @@ function htmlEscape(s) {
   return String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", "\"": "&quot;", "'": "&#39;" }[c]));
 }
 
+// The look only (public/oauth.css). The CSP above already allows this site's own stylesheets, fonts and
+// images. The callback hop page keeps its inline style, because HOP_CSP allows nothing else.
+const HTML_OPEN = `<html lang="en" class="ls-still" data-look="landscape" data-theme="light">`;
+const STYLES = ["/ds/tokens/logmem.css", "/ds/components/bundle.css", "/interior.css", "/oauth.css"].map((href) => `<link rel="stylesheet" href="${href}">`).join("");
+const CARD_OPEN = `<body class="lm interior"><main class="oauth"><img class="oauth-logo" src="/ds/logos/logmem-lockup.svg" alt="" width="145" height="32">`;
+const CARD_CLOSE = `</main></body></html>`;
+
 function renderConsent({ params, error }) {
   const errorBlock = error ? `<div class="err">${htmlEscape(error)}</div>` : "";
   return `<!doctype html>
-<html lang="en">
+${HTML_OPEN}
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Connect LogMem</title>
-<style>
-:root{--bg:#faf8f3;--ink:#1a1a1a;--accent:#c8553d;--mut:#666;--card:#fff;--bord:#e5e1d6}
-*{box-sizing:border-box}
-body{margin:0;font-family:Georgia,'Times New Roman',serif;background:var(--bg);color:var(--ink);line-height:1.5;min-height:100vh;display:grid;place-items:center;padding:24px}
-.card{max-width:480px;width:100%;background:var(--card);border:1px solid var(--bord);border-radius:6px;padding:32px}
-h1{margin:0 0 6px;font-size:24px;font-weight:400;letter-spacing:-.01em}
-.sub{color:var(--mut);font-size:14px;margin-bottom:20px}
-label{display:block;font-size:12px;text-transform:uppercase;letter-spacing:.08em;color:var(--mut);margin:14px 0 4px}
-input[type=text],input[type=password]{width:100%;padding:10px 12px;border:1px solid var(--bord);border-radius:4px;font-family:'SF Mono',Menlo,monospace;font-size:13px;background:#fefdf9}
-input:focus{outline:none;border-color:var(--accent)}
-.client{padding:12px 14px;background:#f5f1e6;border-radius:4px;margin-bottom:18px;font-size:13px}
-.client b{font-weight:600}
-button{width:100%;padding:11px;background:var(--ink);color:#faf8f3;border:none;border-radius:4px;font-family:inherit;font-size:14px;cursor:pointer;margin-top:18px}
-button:hover{background:var(--accent)}
-.deny{background:transparent;color:var(--mut);font-size:12px;margin-top:6px;text-decoration:underline;border:none;cursor:pointer;padding:8px}
-.err{padding:10px 12px;background:#fdeae6;border-left:3px solid var(--accent);color:var(--accent);font-size:13px;margin-bottom:14px;border-radius:3px}
-.foot{font-size:11px;color:var(--mut);margin-top:18px;border-top:1px solid var(--bord);padding-top:14px}
-.scope{display:inline-block;padding:2px 8px;background:#f5f1e6;border-radius:10px;font-size:11px;font-family:monospace;margin-right:4px}
-.backends{display:flex;gap:16px;margin-top:2px}
-.radio{display:flex;align-items:center;gap:6px;font-size:13px;text-transform:none;letter-spacing:0;color:var(--ink);margin:0}
-.hint{font-size:11px;color:var(--mut);margin-top:4px}
-</style>
+${STYLES}
 </head>
-<body>
-<form class="card" method="POST" action="/api/oauth/authorize" autocomplete="off">
+${CARD_OPEN}
+<form class="lm-pane oauth-card" method="POST" action="/api/oauth/authorize" autocomplete="off">
   <h1>Connect LogMem</h1>
   <div class="sub">Give this app access to one LogMem space.</div>
   ${errorBlock}
@@ -212,22 +198,20 @@ button:hover{background:var(--accent)}
   })();
   </script>
 
-  <button type="submit" name="action" value="approve">Authorize</button>
-  <button type="submit" name="action" value="deny" class="deny">Deny</button>
+  <button type="submit" name="action" value="approve" class="lm-btn lm-btn--primary">Authorize</button>
+  <button type="submit" name="action" value="deny" class="lm-btn lm-btn--secondary">Deny</button>
 
   <div class="foot">Your Redis credentials are stored on this server encrypted at rest, bound to this access token, and dropped when the token expires. Rotate your Redis password or REST token any time to revoke out-of-band.</div>
 </form>
-</body>
-</html>`;
+${CARD_CLOSE}`;
 }
 
 function renderErrorPage(title, detail) {
   return `<!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+${HTML_OPEN}<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Connect LogMem</title>
-<style>body{margin:0;font-family:Georgia,serif;background:#faf8f3;color:#1a1a1a;min-height:100vh;display:grid;place-items:center;padding:24px}
-.card{max-width:480px;background:#fff;border:1px solid #e5e1d6;border-radius:6px;padding:32px}h1{margin:0 0 8px;font-size:22px;font-weight:400}p{color:#666;font-size:14px}</style>
-</head><body><div class="card"><h1>${htmlEscape(title)}</h1><p>${htmlEscape(detail)}</p></div></body></html>`;
+${STYLES}
+</head>${CARD_OPEN}<div class="lm-pane oauth-card"><h1>${htmlEscape(title)}</h1><p>${htmlEscape(detail)}</p></div>${CARD_CLOSE}`;
 }
 
 /** 400/503 page for errors that must not redirect (unknown client, bad redirect_uri, server config). */
@@ -273,7 +257,7 @@ function redirectTo(res, req, redirect_uri, params, state) {
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta http-equiv="refresh" content="0;url=${t}">
 <title>Returning to the app</title>
-<style>body{margin:0;font-family:Georgia,serif;background:#faf8f3;color:#1a1a1a;min-height:100vh;display:grid;place-items:center;padding:24px}a{color:#0e6863}</style>
+<style>body{box-sizing:border-box;margin:0;min-height:100vh;display:grid;place-items:center;padding:24px;background:linear-gradient(#fbf6e6,#eef3f0 60%,#cfe0d8);color:#121a19;font:17px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif;text-align:center}a{color:#0e6863}</style>
 </head><body><p data-callback="${t}">Returning to the app. <a href="${t}">Continue</a> if nothing happens.</p></body></html>`);
 }
 
@@ -381,25 +365,20 @@ function renderManagedConsent({ params, appName, agent, email, error, scope, spa
   const hidden = [...BOUND_PARAMS, "csrf_token"].map((k) => `<input type="hidden" name="${k}" value="${htmlEscape(params[k] || "")}">`).join("");
   const connectLocked = spaces.length > 0 && spaces.every((s) => s.connectable === false);
   return `<!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+${HTML_OPEN}<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Connect LogMem</title>
-<style>body{margin:0;font-family:Georgia,serif;background:#faf8f3;color:#1a1a1a;min-height:100vh;display:grid;place-items:center;padding:24px}
-.card{max-width:480px;width:100%;background:#fff;border:1px solid #e5e1d6;border-radius:6px;padding:32px;display:flex;flex-direction:column;gap:14px}
-h1{margin:0;font-size:22px;font-weight:400}p{margin:0;color:#666;font-size:14px}.err{color:#a3261a}
-button{font:inherit;font-size:16px;padding:12px 16px;border-radius:4px;border:1px solid #1a1a1a;cursor:pointer}
-.go{background:#0e6863;border-color:#0e6863;color:#fff}.no{background:#fff}
-details{font-size:13px;color:#666}input[type=text]{width:100%;padding:8px 10px;margin-top:6px;border:1px solid #d3cfc4;border-radius:4px;font-family:'SF Mono',Menlo,monospace}</style>
-</head><body><form class="card" method="POST" action="/api/oauth/authorize">
+${STYLES}
+</head>${CARD_OPEN}<form class="lm-pane oauth-card" method="POST" action="/api/oauth/authorize">
 <h1>Connect ${htmlEscape(appName)}</h1>
 <p>Signed in as ${htmlEscape(email)}. ${htmlEscape(appName)} will ${verbs} your LogMem memory as the agent <b>${htmlEscape(agent)}</b>.</p>
 ${error ? `<p class="err" role="alert">${htmlEscape(error)}</p>` : ""}
 ${hidden}
 ${spaceChoiceMarkup(spaces)}
-<button class="go" type="submit" name="action" value="approve"${connectLocked ? " disabled" : ""}>Allow ${htmlEscape(appName)} to use your LogMem memory</button>
+<button class="lm-btn lm-btn--primary" type="submit" name="action" value="approve"${connectLocked ? " disabled" : ""}>Allow ${htmlEscape(appName)} to use your LogMem memory</button>
 <details><summary>Use a different agent name</summary><input type="text" name="agent" placeholder="${htmlEscape(agent)}" maxlength="64" autocomplete="off" spellcheck="false" aria-label="Agent name"></details>
-<button class="no" type="submit" name="action" value="deny">Cancel</button>
+<button class="lm-btn lm-btn--secondary" type="submit" name="action" value="deny">Cancel</button>
 <p>You can disconnect ${htmlEscape(appName)} at any time from logmem.si/app.</p>
-</form></body></html>`;
+</form>${CARD_CLOSE}`;
 }
 
 function sendManagedConsent(res, status, params, nonce, extra) {
@@ -420,27 +399,21 @@ function renderFleetConsent({ params, appName, agent, spaces, error, accountUrl 
   const hidden = [...BOUND_PARAMS, "csrf_token"].map((k) => `<input type="hidden" name="${k}" value="${htmlEscape(params[k] || "")}">`).join("");
   const opts = spaces.map((sp) => `<option value="${htmlEscape(sp)}"${sp === params.space ? " selected" : ""}>${htmlEscape(sp)}</option>`).join("");
   return `<!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+${HTML_OPEN}<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Connect LogMem</title>
-<style>body{margin:0;font-family:Georgia,serif;background:#faf8f3;color:#1a1a1a;min-height:100vh;display:grid;place-items:center;padding:24px}
-.card{max-width:480px;width:100%;background:#fff;border:1px solid #e5e1d6;border-radius:6px;padding:32px;display:flex;flex-direction:column;gap:14px}
-h1{margin:0;font-size:22px;font-weight:400}p{margin:0;color:#666;font-size:14px}.err{color:#a3261a}
-label{font-size:12px;text-transform:uppercase;letter-spacing:.08em;color:#666}
-select,input[type=text]{width:100%;box-sizing:border-box;padding:8px 10px;margin-top:6px;border:1px solid #d3cfc4;border-radius:4px;font-family:'SF Mono',Menlo,monospace;font-size:14px}
-button{font:inherit;font-size:16px;padding:12px 16px;border-radius:4px;border:1px solid #1a1a1a;cursor:pointer}
-.go{background:#0e6863;border-color:#0e6863;color:#fff}.no{background:#fff}a{color:#0e6863;font-size:13px}</style>
-</head><body><form class="card" method="POST" action="/api/oauth/authorize">
+${STYLES}
+</head>${CARD_OPEN}<form class="lm-pane oauth-card" method="POST" action="/api/oauth/authorize">
 <h1>Connect ${htmlEscape(appName)} to the fleet</h1>
 <p>You are signed in as the LogMem admin. ${htmlEscape(appName)} will read and write one fleet space as one agent.</p>
 ${error ? `<p class="err" role="alert">${htmlEscape(error)}</p>` : ""}
 ${hidden}<input type="hidden" name="fleet" value="1">
 <div><label for="space">Space</label><select id="space" name="space">${opts}</select></div>
 <div><label for="agent">Agent name</label><input type="text" id="agent" name="agent" value="${htmlEscape(agent)}" maxlength="64" autocomplete="off" spellcheck="false"></div>
-<button class="go" type="submit" name="action" value="approve">Allow ${htmlEscape(appName)}</button>
-<button class="no" type="submit" name="action" value="deny">Cancel</button>
+<button class="lm-btn lm-btn--primary" type="submit" name="action" value="approve">Allow ${htmlEscape(appName)}</button>
+<button class="lm-btn lm-btn--secondary" type="submit" name="action" value="deny">Cancel</button>
 ${accountUrl ? `<a href="${htmlEscape(accountUrl)}">Connect my own LogMem account instead</a>` : ""}
 <p>Disconnect it any time from logmem.si/app.</p>
-</form></body></html>`;
+</form>${CARD_CLOSE}`;
 }
 
 function sendFleetConsent(res, status, params, nonce, extra) {

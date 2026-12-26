@@ -2,7 +2,7 @@
 // Access is invite-only, so no sign-up link is shown.
 import { Suspense } from 'react';
 import { SignIn } from '@clerk/nextjs';
-import { safeRenewTarget } from '../../../lib/server/routes.mjs';
+import { INVITE_PATH, safeRenewTarget } from '../../../lib/server/routes.mjs';
 
 export const dynamic = 'force-dynamic';
 
@@ -20,9 +20,13 @@ export default async function SignInPage({
       </div>
       {/* Catch-all Clerk pages read the URL, so they sit in a Suspense boundary. */}
       <Suspense>
-        <SignIn routing="path" path="/sign-in" forceRedirectUrl={returnTo} />
+        <SignIn routing="path" path="/sign-in" forceRedirectUrl={returnTo} signUpForceRedirectUrl={returnTo} />
       </Suspense>
-      <p className="text-xs text-[var(--color-muted)]">Need an invitation? Contact your workspace administrator.</p>
+      <p className="text-xs text-[var(--color-muted)]">
+        {returnTo === INVITE_PATH
+          ? 'To accept your invitation, use the email address it was sent to.'
+          : 'Need an invitation? Contact your workspace administrator.'}
+      </p>
     </main>
   );
 }

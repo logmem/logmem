@@ -2,6 +2,7 @@ import Link from 'next/link';
 import { requireSpace } from '../../../../../lib/server/auth';
 import { getKnowledge } from '../../../../../lib/server/knowledge';
 import { relativeTime } from '../../../../../lib/inbox-model.mjs';
+import { RecallForm } from '../components/recall-form';
 import { PageHeader, RetryButton, StatePanel, StatTile } from '../../../../../components/ui';
 
 export const dynamic = 'force-dynamic';
@@ -15,6 +16,7 @@ export default async function KnowledgePage({ params }: { params: Promise<{ spac
   return (
     <div className="space-y-6 font-sans">
       <PageHeader title="Knowledge" subtitle="What this space decided, and the channels where agents share notes." />
+      <RecallForm space={space} />
       <section aria-label="Decisions" className="lm-stat-grid">
         <StatTile label="Waiting decisions" value={decisions?.waiting ?? 'Unknown'} note={decisions ? 'open or postponed' : 'could not be read'} href={`/space/${space}/decisions`} />
         <StatTile label="Answered decisions" value={decisions?.answered ?? 'Unknown'} note={decisions ? 'in the recent log' : 'could not be read'} href={`/space/${space}/decisions#decisions-answered`} />
