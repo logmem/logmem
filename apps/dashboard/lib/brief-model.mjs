@@ -9,8 +9,9 @@ import {
   bucketRecentDays, DEFAULT_PULSE_ORDER, normalizePulseOrder, reorderKeys, stageBreakdown, surfaceAndKindBreakdown,
 } from '../../../public/app/analytics-model.js';
 import { KINDS } from '../../../src/core/vocab.mjs';
+import { whoLabel } from './inbox-model.mjs';
 
-export { DEFAULT_PULSE_ORDER, needsParts, normalizePulseOrder, presence, relTime, reorderKeys, updatedLabel };
+export { DEFAULT_PULSE_ORDER, needsParts, normalizePulseOrder, presence, relTime, reorderKeys, updatedLabel, whoLabel };
 export const DAY_MS = 86400000;
 /** Seven whole days in any time zone, also in a week when the clock changes. */
 export const WEEK_READ_MS = 7 * DAY_MS + 2 * 3600000;
@@ -20,19 +21,11 @@ export const SLOT_MS = 900000;
 const text = (v) => (typeof v === 'string' ? v.trim() : '');
 const list = (v) => (Array.isArray(v) ? v : []);
 const time = (v) => (Number(v) > 0 && Number.isFinite(Number(v)) ? Number(v) : null);
-const short = (id) => String(id || '').replace(/^(agent|human|channel|job):/, '');
 
 const WORDS = ['No', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine', 'Ten', 'Eleven', 'Twelve'];
 export function heroTitle(total) {
   if (!total) return 'Nothing needs you now.';
   return `${WORDS[total] ?? total} ${total === 1 ? 'thing needs' : 'things need'} you.`;
-}
-
-/** A name to show. The id of a member is never shown. */
-export function whoLabel(ref, person) {
-  if (!ref) return null;
-  if (ref === person) return 'You';
-  return /^human:user_/.test(String(ref)) ? 'A teammate' : short(ref);
 }
 
 const CARD = {
@@ -99,7 +92,7 @@ export function oldestRequest(queue, now) {
   if (!item) return null;
   const due = dueChip(item, now);
   return {
-    id: String(item.id), from: item.from ?? null, to: item.to ?? null,
+    id: String(item.id), source: item.source ?? null, where: item.where ?? null, from: item.from ?? null, to: item.to ?? null,
     title: splitHeadline(item.summary).head || 'No summary recorded.',
     due: due.text, tone: due.tone || null, opened: time(item.created_at) ? `opened ${relTime(item.created_at, now)}` : null,
   };

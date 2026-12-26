@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
-import { DecisionApprovalTray, InboxUndoToast, StatePanel } from '../../../../../components/ui';
+import { AgentLogo, DecisionApprovalTray, InboxUndoToast, StatePanel } from '../../../../../components/ui';
 import { answeredText, decisionCommentsHref, filterAnswered, toTrayItem } from '../../../../../lib/decisions-model.mjs';
 import { relativeTime } from '../../../../../lib/inbox-model.mjs';
 import type { AnsweredDecision, DecisionsData } from '../../../../../lib/server/decisions';
@@ -13,11 +13,6 @@ import { useDecisionAnswer } from './use-decision-answer';
 const FOCUS =
   'focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus)]';
 const FIRST = 20;
-const TONE: Record<string, string> = {
-  success: 'bg-[var(--success-subtle)] text-[var(--success)]',
-  danger: 'bg-[var(--danger-subtle)] text-[var(--danger)]',
-  neutral: 'bg-[var(--surface-sunken)] text-[var(--text-muted)]',
-};
 
 export function DecisionsView({ space, open, later, answered, person, canApprove, now }: DecisionsData & { space: string }) {
   const [notice, setNotice] = useState('');
@@ -29,7 +24,7 @@ export function DecisionsView({ space, open, later, answered, person, canApprove
     return () => clearTimeout(timer);
   }, [notice]);
 
-  const tray = (id: string, title: string, caption: string, list: DecisionsData['open']) => (
+  const tray = (id: string, title: string, caption: string, list: DecisionsData['open'], lead: boolean) => (
     <DecisionApprovalTray
       headingId={id}
       title={title}
@@ -38,16 +33,17 @@ export function DecisionsView({ space, open, later, answered, person, canApprove
       totalCount={list.length}
       commentHref={`/space/${space}/activity`}
       onAction={answer}
+      lead={lead}
     />
   );
 
   return (
-    <div className="lm-overlap space-y-6">
+    <div className="lm-overlap space-y-3.5">
       <section aria-labelledby={open.length ? 'decisions-open' : undefined} aria-label={open.length ? undefined : 'Open'}>
-        {open.length ? tray('decisions-open', 'Open', 'irreversible first, then oldest', open) : <StatePanel variant="empty" title="No open decisions." detail="New questions from agents appear here." />}
+        {open.length ? tray('decisions-open', 'Open', 'irreversible first, then oldest', open, true) : <StatePanel variant="empty" title="No open decisions." detail="New questions from agents appear here." />}
       </section>
 
-      {later.length > 0 && <section aria-labelledby="decisions-later">{tray('decisions-later', 'Postponed', 'still open, with their original age', later)}</section>}
+      {later.length > 0 && <section aria-labelledby="decisions-later">{tray('decisions-later', 'Postponed', 'still open, with their original age', later, open.length === 0)}</section>}
 
       <AnsweredSection space={space} answered={answered} now={now} />
 
@@ -63,20 +59,20 @@ function AnsweredSection({ space, answered, now }: { space: string; answered: An
   const { copy, toast } = useCopy();
   const agents = [...new Set(answered.map((d) => d.askedBy))].sort();
   const shown: AnsweredDecision[] = filterAnswered(answered, { query, agent });
-  const field = `min-h-[44px] rounded-[var(--radius-md)] border border-[var(--border)] bg-[var(--surface)] px-3 text-sm text-[var(--text)] placeholder:text-[var(--text-subtle)] ${FOCUS}`;
+  const field = `min-h-[44px] rounded-[var(--radius-md)] bg-[var(--surface-sunken)] px-3.5 text-sm text-[var(--text)] placeholder:text-[var(--text-subtle)] ${FOCUS}`;
 
   return (
-    <section aria-labelledby="decisions-answered" className="space-y-2">
+    <section aria-labelledby="decisions-answered" className="lm-soft lm-brief-panel space-y-3">
       {toast}
-      <h2 id="decisions-answered" className="scroll-mt-16 font-heading text-base font-semibold text-[var(--text)]">
-        Answered <span className="font-mono text-xs font-normal tabular-nums text-[var(--text-muted)]">{answered.length}</span>
+      <h2 id="decisions-answered" className="scroll-mt-16 font-heading text-[var(--text)]">
+        Answered <b className="font-normal text-[var(--text-muted)]">{answered.length}</b>
       </h2>
       {answered.length === 0 ? (
         <p className="text-sm text-[var(--text-muted)]">No answered decisions in the recent log.</p>
       ) : (
         <>
           <div className="flex flex-wrap items-center gap-2">
-            <input type="search" aria-label="Search answered decisions" placeholder="Search answered decisions" value={query} onChange={(e) => setQuery(e.target.value)} className={`${field} w-full sm:w-64`} />
+            <input type="search" aria-label="Search answered decisions" placeholder="Search answered decisions" value={query} onChange={(e) => setQuery(e.target.value)} className={`${field} min-w-0 flex-[1_1_220px]`} />
             <select aria-label="Asked by" value={agent} onChange={(e) => setAgent(e.target.value)} className={field}>
               <option value="">All agents</option>
               {/* The chosen agent stays in the list, also when a refresh drops its last answer. */}
@@ -89,9 +85,9 @@ function AnsweredSection({ space, answered, now }: { space: string; answered: An
             </button>
           </div>
           {shown.length === 0 ? (
-            <StatePanel variant="empty" title="No answered decisions match." detail="Clear the search or pick All agents." />
+            <p className="text-sm text-[var(--text-muted)]">No answered decisions match. Clear the search or pick All agents.</p>
           ) : (
-            <ul className="divide-y divide-[var(--border)] lm-soft">
+            <ul>
               {shown.slice(0, showAll ? undefined : FIRST).map((d) => (
                 <AnsweredRow key={d.trail} d={d} now={now} commentsHref={decisionCommentsHref(space, d.trail)} />
               ))}
@@ -111,35 +107,38 @@ function AnsweredSection({ space, answered, now }: { space: string; answered: An
 
 export function AnsweredRow({ d, now, commentsHref }: { d: AnsweredDecision; now: number; commentsHref?: string }) {
   return (
-    <li className="space-y-1 px-4 py-3">
-      <div className="flex flex-wrap items-start justify-between gap-2">
-        <h3 className="min-w-0 flex-1 basis-56 text-sm font-medium text-[var(--text)] break-words">{d.summary}</h3>
-        <span className={`shrink-0 rounded-full px-2 py-0.5 text-xs font-medium ${TONE[d.verdict.tone]}`}>{d.verdict.label}</span>
+    <li className="lm-item">
+      <AgentLogo id={d.askedBy} size="lg" />
+      <div className="lm-item-main space-y-1">
+        <div className="flex flex-wrap items-start justify-between gap-2">
+          <h3 className="lm-item-title flex-1 basis-56">{d.summary}</h3>
+          <span className="lm-due" data-tone={d.verdict.tone}>{d.verdict.label}</span>
+        </div>
+        <p className="lm-item-meta">
+          Asked by {d.askedBy}
+          {d.answeredBy && ` · Answered by ${d.answeredBy}`}
+          {d.at > 0 && ` · ${relativeTime(d.at, now)}`}
+          {d.where && (
+            <>
+              {' · '}
+              {d.href ? <Link prefetch={false} href={d.href} className={`text-[var(--link)] hover:underline ${FOCUS}`}>{d.where}</Link> : d.where}
+            </>
+          )}
+          {commentsHref && (
+            <>
+              {' · '}
+              <Link prefetch={false} href={commentsHref} aria-label={`Comments: ${d.summary}`} className={`text-[var(--link)] hover:underline ${FOCUS}`}>Comments</Link>
+            </>
+          )}
+        </p>
+        {d.note && <p className="text-sm text-[var(--text)] break-words">“{d.note}”</p>}
+        {d.action && (
+          <details className="text-xs text-[var(--text-muted)]">
+            <summary className={`inline-flex min-h-[44px] cursor-pointer md:min-h-[32px] items-center font-medium ${FOCUS}`}>Action in the question</summary>
+            <pre className="mt-1 max-h-48 overflow-y-auto rounded-[var(--radius-md)] bg-[var(--surface-sunken)] p-3.5 font-mono text-xs text-[var(--text)] whitespace-pre-wrap break-words">{d.action}</pre>
+          </details>
+        )}
       </div>
-      <p className="text-xs text-[var(--text-muted)] break-words">
-        Asked by {d.askedBy}
-        {d.answeredBy && ` · Answered by ${d.answeredBy}`}
-        {d.at > 0 && ` · ${relativeTime(d.at, now)}`}
-        {d.where && (
-          <>
-            {' · '}
-            {d.href ? <Link prefetch={false} href={d.href} className={`text-[var(--link)] hover:underline ${FOCUS}`}>{d.where}</Link> : d.where}
-          </>
-        )}
-        {commentsHref && (
-          <>
-            {' · '}
-            <Link prefetch={false} href={commentsHref} aria-label={`Comments: ${d.summary}`} className={`text-[var(--link)] hover:underline ${FOCUS}`}>Comments</Link>
-          </>
-        )}
-      </p>
-      {d.note && <p className="text-sm text-[var(--text)] break-words">“{d.note}”</p>}
-      {d.action && (
-        <details className="text-xs text-[var(--text-muted)]">
-          <summary className={`inline-flex min-h-[32px] cursor-pointer items-center font-medium ${FOCUS}`}>Action in the question</summary>
-          <pre className="mt-1 max-h-48 overflow-y-auto rounded-[var(--radius-md)] border border-[var(--border)] bg-[var(--surface-sunken)] p-3 font-mono text-xs text-[var(--text)] whitespace-pre-wrap break-words">{d.action}</pre>
-        </details>
-      )}
     </li>
   );
 }

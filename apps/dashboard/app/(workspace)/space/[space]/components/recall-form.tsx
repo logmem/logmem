@@ -7,9 +7,9 @@ import { MAX_QUERY } from '../../../../../lib/recall-model.mjs';
 import { ACTION_BUTTON } from './action-button';
 
 /** Opens Recall with the words. The address holds them, so a search can be shared. */
-export function RecallForm({ space, query = '' }: { space: string; query?: string }) {
+export function RecallForm({ space, query = '', bare = false }: { space: string; query?: string; /** For use inside a bar. */ bare?: boolean }) {
   return (
-    <Form action={`/space/${space}/recall`} prefetch={false} role="search" className="lm-bar !flex-nowrap">
+    <Form action={`/space/${space}/recall`} prefetch={false} role="search" className={bare ? 'flex min-w-0 flex-[1_1_260px] items-center gap-2.5' : 'lm-bar !flex-nowrap'}>
       <input
         key={query}
         type="search"

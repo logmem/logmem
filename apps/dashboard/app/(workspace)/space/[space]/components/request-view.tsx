@@ -2,23 +2,17 @@
 
 import Link from 'next/link';
 import { useEffect, useRef, useState } from 'react';
-import { ActionDialog, CopyId, InboxUndoToast, PageHeader } from '../../../../../components/ui';
+import { ActionDialog, AgentLogo, CopyId, InboxUndoToast, PageHeader } from '../../../../../components/ui';
 import { relativeTime } from '../../../../../lib/inbox-model.mjs';
 import type { Comments } from '../../../../../lib/server/discussion';
 import type { RequestDetail } from '../../../../../lib/server/requests';
-import { ACTION_BUTTON } from './action-button';
+import { ACTION_BUTTON, MAIN_BUTTON } from './action-button';
 import { CommentsSection } from './comments-section';
 import { NudgeRequestDialog } from './nudge-request-dialog';
 import { useSpaceAction } from './use-space-action';
 
 const FOCUS =
   'focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus)]';
-const TONE = {
-  success: 'bg-[var(--success-subtle)] text-[var(--success)]',
-  warning: 'bg-[var(--warning-subtle)] text-[var(--warning)]',
-  danger: 'bg-[var(--danger-subtle)] text-[var(--danger)]',
-  neutral: 'bg-[var(--surface-sunken)] text-[var(--text-muted)]',
-};
 const fullTime = new Intl.DateTimeFormat('en-US', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'America/New_York' });
 
 export function RequestView({ space, request, comments, person, canWrite, canManage, now }: { space: string; request: RequestDetail; comments: Comments; person: string; canWrite: boolean; canManage: boolean; now: number }) {
@@ -52,12 +46,12 @@ export function RequestView({ space, request, comments, person, canWrite, canMan
         title={request.summary}
         actions={
           <>
-            <span className={`rounded-full px-2 py-0.5 text-xs font-medium ${TONE[request.tone]}`}>{request.label}</span>
+            <span className="lm-due" data-tone={request.tone}>{request.label}</span>
             <CopyId id={request.id} label={`Copy ${request.id}`} />
           </>
         }
       >
-        <dl className="flex flex-wrap gap-x-5 gap-y-1 text-xs text-[var(--text-muted)]">
+        <dl className="flex flex-wrap gap-x-5 gap-y-1.5 text-[13px] text-[var(--text-muted)]">
           {facts.filter(([, value]) => value).map(([name, value]) => (
             <div key={name} className="flex gap-1.5">
               <dt>{name}</dt>
@@ -67,23 +61,23 @@ export function RequestView({ space, request, comments, person, canWrite, canMan
         </dl>
       </PageHeader>
 
-      {!request.open && (
-        <div className="space-y-1 lm-soft px-5 py-4 md:px-6 text-sm text-[var(--text)]">
-          <p>
-            <span className="font-semibold">{request.label}</span>
-            {request.settledBy && ` by ${`human:${request.settledBy}` === person ? 'you' : request.settledBy}`}
+      <section aria-labelledby="request-state" className="lm-soft lm-brief-panel space-y-3">
+        <h2 id="request-state" className="font-heading text-[var(--text)]">{request.open ? `Waiting for ${request.to}` : request.label}</h2>
+        <p className="lm-route"><AgentLogo id={request.from} /><span>{request.from}</span><i aria-hidden="true" /><span className="sr-only">to</span><AgentLogo id={request.toRef} /><span>{request.to}</span></p>
+        {!request.open && (request.settledBy || request.settledAt > 0) && (
+          <p className="text-sm text-[var(--text-muted)]">
+            {request.settledBy && `By ${`human:${request.settledBy}` === person ? 'you' : request.settledBy}`}
             {request.settledAt > 0 && <> · {time(request.settledAt)}</>}
           </p>
-          {request.note && <p className="whitespace-pre-wrap text-[var(--text-muted)] break-words">{request.note}</p>}
-        </div>
-      )}
-
-      {(canNudge || canResolve) && (
-        <div className="flex flex-wrap items-center gap-2">
-          {canResolve && <button type="button" onClick={() => setDialog('resolve')} className={ACTION_BUTTON}>Resolve with a reply</button>}
-          {canNudge && <button type="button" onClick={() => setDialog('nudge')} className={ACTION_BUTTON}>Nudge {request.to}</button>}
-        </div>
-      )}
+        )}
+        {!request.open && request.note && <p className="whitespace-pre-wrap text-sm text-[var(--text)] break-words">{request.note}</p>}
+        {(canNudge || canResolve) && (
+          <div className="flex flex-wrap items-center gap-2">
+            {canResolve && <button type="button" onClick={() => setDialog('resolve')} className={MAIN_BUTTON}>Resolve with a reply</button>}
+            {canNudge && <button type="button" onClick={() => setDialog('nudge')} className={ACTION_BUTTON}>Nudge {request.to}</button>}
+          </div>
+        )}
+      </section>
 
       <CommentsSection space={space} comments={comments} person={person} now={now} onNotice={setNotice} />
 

@@ -1,6 +1,6 @@
 // Pure rules for decisions. The Inbox and the Decisions page use the same ones.
 import { approveProblem, decisionLock } from './actions-model.mjs';
-import { relativeTime, shortName, sortDecisionsUrgency } from './inbox-model.mjs';
+import { relativeTime, shortName, sortDecisionsUrgency, whoLabel } from './inbox-model.mjs';
 
 const text = (v) => (typeof v === 'string' && v.trim() ? v.trim() : null);
 
@@ -81,16 +81,17 @@ export function toTrayItem(d, { space, person, canApprove, now }) {
     trail: d.trail,
     digest: d.ask_digest,
     summary: d.summary,
-    byLabel: shortName(d.by),
+    by: d.by,
+    byLabel: whoLabel(d.by, person) ?? 'unknown',
     ageLabel: relativeTime(d.ts, now),
     whereLabel: where,
     commentHref: decisionCommentsHref(space, d.trail),
     action: d.payload?.action,
     touches: where,
-    blockedAgent: irreversible ? shortName(d.by) : undefined,
+    blockedAgent: irreversible ? whoLabel(d.by, person) ?? undefined : undefined,
     irreversible,
     deferred: Boolean(d.deferred),
-    deferredText: d.deferred ? `Postponed ${relativeTime(d.deferred.at, now)} by ${shortName(d.deferred.by)}${text(d.deferred.note) ? `: ${text(d.deferred.note)}` : ''}` : undefined,
+    deferredText: d.deferred ? `Postponed ${relativeTime(d.deferred.at, now)} by ${whoLabel(d.deferred.by, person) ?? 'unknown'}${text(d.deferred.note) ? `: ${text(d.deferred.note)}` : ''}` : undefined,
     locked: decisionLock(d, { person, canApprove }),
     approveProblem: approveProblem(d),
   };

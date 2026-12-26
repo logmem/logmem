@@ -7,6 +7,31 @@ export function shortName(id) {
   return String(id || "").replace(/^(agent|human|channel|job):/, "") || "unknown";
 }
 
+/** A name to show. The id of a member is never shown. */
+export function whoLabel(ref, person) {
+  if (!ref) return null;
+  if (ref === person) return "You";
+  return /^human:user_/.test(String(ref)) ? "A teammate" : shortName(ref);
+}
+
+const WORDS = ["No", "One", "Two", "Three", "Four", "Five", "Six", "Seven", "Eight", "Nine", "Ten", "Eleven", "Twelve"];
+/** The sentence under the title. `mine` is false when someone else must answer one of the items. */
+export function inboxSentence({ waiting, overdue, mine = true, partial = false }) {
+  const count = (n) => WORDS[n] ?? String(n);
+  const who = mine ? "you" : "a person";
+  const first = waiting
+    ? `${count(waiting)} ${waiting === 1 ? "item waits" : "items wait"} for ${who}.`
+    : partial ? "Some items could not be read." : `Nothing waits for ${who}.`;
+  return overdue ? `${first} ${count(overdue)} ${overdue === 1 ? "request is" : "requests are"} overdue.` : first;
+}
+
+/** The page of the place an entry was written to. */
+export function placeOf(where, base) {
+  const [, ns, id] = /^(job|channel|agent):(.+)$/.exec(String(where || "")) ?? [];
+  if (!ns || !id) return null;
+  return { label: id, href: `${base}/${{ job: "work", channel: "knowledge", agent: "agents" }[ns]}/${encodeURIComponent(id)}` };
+}
+
 /** Relative time like "2m ago". Future times read "soon". */
 export function relativeTime(ts, now = Date.now()) {
   const t = Number(ts);

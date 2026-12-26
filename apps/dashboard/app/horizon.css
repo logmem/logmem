@@ -61,6 +61,7 @@
 }
 .lm-choice:hover { color: var(--text); background: var(--surface-sunken); }
 .lm-choice:is([aria-current]:not([aria-current="false"]), [aria-selected="true"], [aria-pressed="true"]) { background: var(--brand-subtle); color: var(--brand); font-weight: 600; }
+.lm-choice:disabled { opacity: 0.5; background: none; color: var(--text-muted); }
 .lm-choice:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
 
 /* The band that opens each page. */
@@ -103,6 +104,11 @@
   --band-veil-end: transparent;
 }
 .lm-band + :is(.lm-soft, .lm-bar, .lm-stat-grid, .lm-status-strip, .lm-overlap):not(.sticky) { position: relative; }
+
+/* The filter bar of the Inbox stays in view where it is one row. On a smaller screen it would cover too much. */
+@media (min-width: 1180px) {
+  .lm-band + .lm-bar.lm-bar-stick { position: sticky; top: 8px; z-index: 20; }
+}
 
 /* A record reads best in a narrow column. The band above it stays wide. */
 .lm-narrow > :not(.lm-band) { max-width: 48rem; }
@@ -173,14 +179,17 @@ main h2.font-heading > span[class] { font-family: var(--font-sans); letter-spaci
 :root:not([data-theme="dark"]) .lm-agent-logo.lm-logo-tile { background: var(--surface-raised); }
 .lm-agent-logo img { width: 62%; height: 62%; object-fit: contain; }
 .lm-agent-logo[data-size="sm"] { width: 26px; height: 26px; border-radius: 9px; font-size: 12px; }
+.lm-agent-logo[data-size="lg"] { width: 40px; height: 40px; border-radius: 11px; }
 .lm-agent-logo[data-size="round"] { width: 44px; height: 44px; border-radius: 50%; }
 
 .lm-need-chip, .lm-due { display: inline-flex; align-items: center; align-self: flex-start; min-height: 24px; padding: 0 9px; border-radius: var(--radius-pill); font-size: 12px; font-weight: 500; white-space: nowrap; }
+.lm-due { align-self: center; }
 .lm-need-chip[data-kind="decision"] { background: var(--decision-subtle); color: var(--decision); }
 .lm-need-chip[data-kind="task"] { background: var(--info-subtle); color: var(--info); }
 .lm-need-chip[data-kind="review"] { background: var(--success-subtle); color: var(--success); }
 .lm-due { background: var(--surface-sunken); color: var(--text-muted); }
 .lm-due[data-tone="danger"] { background: var(--danger-subtle); color: var(--danger); }
+.lm-due[data-tone="success"] { background: var(--success-subtle); color: var(--success); }
 .lm-due[data-tone="warning"] { background: var(--warning-subtle); color: var(--warning); }
 .lm-need { display: flex; flex-direction: column; gap: 10px; min-width: 0; padding: 22px; }
 .lm-brief-panel { min-width: 0; padding: 22px 24px; }
@@ -204,6 +213,46 @@ main h2.font-heading > span[class] { font-family: var(--font-sans); letter-spaci
 .lm-feed > li[data-group="decision"]::before { background: var(--decision); }
 .lm-feed > li[data-group="bad"]::before { background: var(--danger); }
 
+.lm-presence-dot[data-state="blocked"]::before { background: var(--danger); }
+.lm-presence-dot[data-state="silent"]::before { background: var(--warning); }
+
+/* The Inbox: the lists, and beside them the oldest request, the agents and the keys. */
+.lm-inbox, .lm-inbox-side { display: grid; grid-template-columns: minmax(0, 1fr); align-items: start; gap: 14px; }
+@media (min-width: 1024px) {
+  .lm-inbox-side { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .lm-inbox-side > :nth-child(2) { grid-row: span 2; }
+}
+@media (min-width: 1180px) {
+  .lm-inbox { grid-template-columns: minmax(0, 1fr) 320px; }
+  .lm-inbox-side { grid-template-columns: minmax(0, 1fr); }
+  .lm-inbox-side > :nth-child(2) { grid-row: auto; }
+  .lm-inbox-side .lm-route > i { flex-basis: 32px; }
+}
+
+/* One item in a list card: logo, text, buttons. */
+.lm-item { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 10px 14px; margin-inline: -12px; padding: 16px 12px; scroll-margin-block: 96px; position: relative; }
+.lm-item::before { content: ""; position: absolute; inset: 0 12px auto; border-top: 1px solid var(--border); }
+.lm-item:last-child { padding-bottom: 4px; }
+.lm-item[data-kb-active="true"] { border-radius: var(--radius-md); background: var(--brand-subtle); outline: 2px solid var(--focus); outline-offset: -2px; }
+.lm-item-main { flex: 1 1 260px; min-width: 0; }
+.lm-item-title { font-size: 16px; line-height: 1.35; font-weight: 500; color: var(--text); overflow-wrap: anywhere; }
+.lm-item-meta { margin-top: 5px; font-size: 12px; color: var(--text-muted); overflow-wrap: anywhere; }
+.lm-item-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.lm-item-check { display: grid; place-items: center; width: 24px; height: 40px; }
+.lm-item-check input { width: 17px; height: 17px; accent-color: var(--brand); }
+/* A card that is one line until a person opens it. */
+.lm-fold { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; width: 100%; min-height: 60px; padding: 10px 24px; border-radius: var(--radius-pane); font-size: 15px; font-weight: 500; text-align: left; color: var(--text); }
+.lm-fold:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+.lm-fold > svg { margin-left: auto; }
+.lm-key { display: inline-grid; place-items: center; min-width: 26px; min-height: 26px; padding: 0 6px; border: 1px solid var(--border); border-radius: var(--radius-sm); font-family: var(--font-mono); font-size: 12px; color: var(--text); }
+/* The log. A line joins the logos of one day. */
+.lm-log > li { position: relative; display: flex; gap: 14px; padding-bottom: 22px; }
+.lm-log > li:last-child { padding-bottom: 0; }
+.lm-log > li:not(:last-child)::before { content: ""; position: absolute; left: 19px; top: 44px; bottom: 4px; border-left: 2px solid var(--border); }
+.lm-log-row { display: flex; align-items: flex-start; gap: 12px; width: 100%; padding-top: 2px; border-radius: var(--radius-sm); text-align: left; }
+button.lm-log-row:hover { text-decoration: underline; text-decoration-color: var(--border-strong); text-underline-offset: 3px; }
+.lm-log-row:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+
 /* The three charts of the Brief. */
 .lm-chart { display: flex; flex-direction: column; min-width: 0; min-height: 268px; padding: 20px 22px; }
 .lm-chart[data-held] { outline: 2px solid var(--focus); outline-offset: 2px; }
@@ -212,6 +261,8 @@ main h2.font-heading > span[class] { font-family: var(--font-sans); letter-spaci
 .lm-grip:is(:hover, [aria-pressed="true"]) { background: var(--surface-sunken); color: var(--text); }
 .lm-brief-switch { display: inline-flex; padding: 3px; border-radius: var(--radius-md); background: var(--surface-sunken); }
 .lm-brief-switch button { min-height: 28px; padding: 0 9px; border-radius: 9px; font-size: 12px; color: var(--text-muted); }
+.lm-brief-switch[data-size="lg"] button { min-height: 38px; padding: 0 14px; border-radius: 11px; font-size: 13px; }
+.lm-brief-switch button:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
 .lm-brief-switch button[aria-pressed="true"] { background: var(--surface); color: var(--text); font-weight: 600; }
 .lm-day-bar { display: flex; flex-direction: column; align-items: center; gap: 6px; width: 100%; border-radius: var(--radius-sm); font-size: 12px; color: var(--text-muted); }
 .lm-day-track { display: flex; align-items: flex-end; justify-content: center; width: 100%; height: 112px; }
@@ -228,7 +279,9 @@ main h2.font-heading > span[class] { font-family: var(--font-sans); letter-spaci
   .lm-band[data-kind="hero"] { --band-overlap: 54px; gap: 18px; }
   .lm-band[data-kind="hero"] h1.lm-band-title { font-size: 44px; }
   .lm-grip { width: 44px; height: 44px; margin: -12px -14px 0 0; }
-  .lm-brief-switch button { min-height: 44px; }
+  .lm-brief-switch button, .lm-brief-switch[data-size="lg"] button { min-height: 44px; }
+  .lm-item-main, .lm-item-actions { flex-basis: 100%; }
+  .lm-fold { padding: 10px 18px; }
   .lm-need, .lm-brief-panel, .lm-chart { padding: 18px; }
   .lm-band-back { min-height: 44px; margin-bottom: 0; }
   .lm-band-actions :is(a, button) { min-height: 44px; }

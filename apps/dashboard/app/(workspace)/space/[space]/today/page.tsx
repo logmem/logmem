@@ -3,7 +3,7 @@ import { requireSpace } from '../../../../../lib/server/auth';
 import { getClients, getWeekActivity } from '../../../../../lib/server/brief';
 import { getTodayData } from '../../../../../lib/server/today';
 import type { RecentRow } from '../../../../../lib/server/today';
-import { relativeTime } from '../../../../../lib/inbox-model.mjs';
+import { placeOf, relativeTime } from '../../../../../lib/inbox-model.mjs';
 import { gauge, needCards, oldestRequest, presence, teamWaits, tiles, updatedLabel, whoLabel } from '../../../../../lib/brief-model.mjs';
 import { blockedReason, coverageNotice, recentRows } from '../../../../../lib/today-model.mjs';
 import { AgentLogo, KindChip, kindGroup, PageHeader, StatTile, StatePanel, RetryButton, StatusStrip } from '../../../../../components/ui';
@@ -12,6 +12,7 @@ import { BriefCharts } from '../components/brief-charts';
 import { BriefHero, NeedChip, type NeedCard } from '../components/brief-hero';
 import { BriefReceipt } from '../components/brief-receipt';
 import { ImportBanner } from '../components/import-banner';
+import { OldestRequest } from '../components/oldest-request';
 import { SeedCard } from '../components/seed-card';
 import { SetupGuide } from '../components/setup-guide';
 
@@ -27,13 +28,6 @@ const WAITS_SHOWN = 8;
 /** Colour group of one update. The kind stands beside it in words. */
 const dotOf = (kind: string | null) =>
   ['done', 'accepted'].includes(kind ?? '') ? 'done' : ['stuck', 'problem', 'alert'].includes(kind ?? '') ? 'bad' : kindGroup(kind);
-
-/** The page of the place an entry was written to. */
-function placeOf(where: string | null, base: string) {
-  const [, ns, id] = /^(job|channel|agent):(.+)$/.exec(where ?? '') ?? [];
-  if (!ns) return null;
-  return { label: id, href: `${base}/${{ job: 'work', channel: 'knowledge', agent: 'agents' }[ns]}/${encodeURIComponent(id)}` };
-}
 
 export default async function TodayPage({ params }: { params: Promise<{ space: string }> }) {
   const { space } = await params;
@@ -120,58 +114,49 @@ export default async function TodayPage({ params }: { params: Promise<{ space: s
             )}
           </section>
 
-          <div className="grid gap-3.5 lg:grid-cols-2">
-            <section aria-labelledby="agents-h" className="lm-soft lm-brief-panel">
-              <div className="lm-brief-head"><h2 id="agents-h" className="font-heading text-[var(--text)]">Agents</h2><Link href={`${base}/agents`} className={LINK}>View agents</Link></div>
-              {agents.length === 0 ? <p className="text-sm text-[var(--text-muted)]">No agents yet. Connect an agent and it appears here.</p> : (
-                <ul className="divide-y divide-[var(--border)] border-t border-[var(--border)]">
-                  {agents.slice(0, AGENTS_SHOWN).map((a) => {
-                    const p = presence(a);
-                    return (
-                      <li key={a.id}>
-                        <Link href={`${base}/agents/${encodeURIComponent(a.id)}`} className="lm-agent-row">
-                          <AgentLogo id={a.id} />
-                          <span className="min-w-0 flex-1"><b className="block truncate text-sm font-semibold text-[var(--text)]">{a.id}</b><span className="line-clamp-2 text-[13px] text-[var(--text-muted)]">{a.doing || (a.job ? `On ${a.job}` : 'Nothing recorded')}</span></span>
-                          <span className="shrink-0 text-right text-xs text-[var(--text-muted)]"><span className="lm-presence-dot" data-state={p.state}>{p.label}</span><span className="block">{updatedLabel(a.seen)}</span></span>
-                        </Link>
-                      </li>
-                    );
-                  })}
-                </ul>
-              )}
-              {agents.length > AGENTS_SHOWN ? <p className="pt-2 text-xs text-[var(--text-muted)]">{agents.length - AGENTS_SHOWN} more on the Agents page.</p> : null}
-            </section>
-
+          <div className="grid items-start gap-3.5 lg:grid-cols-2">
             <div className="flex min-w-0 flex-col gap-3.5">
-              <section aria-labelledby="request-h" className="lm-soft lm-brief-panel">
-                <div className="lm-brief-head"><h2 id="request-h" className="font-heading text-[var(--text)]">Oldest open request</h2><Link href={`${base}/inbox`} className={LINK}>Inbox</Link></div>
-                {request ? (
-                  <div className="space-y-2.5">
-                    <p className="lm-route"><AgentLogo id={request.from} /><span>{who(request.from)}</span><i aria-hidden="true" /><span className="sr-only">to</span><AgentLogo id={request.to} /><span>{who(request.to)}</span></p>
-                    <Link href={`${base}/requests/${encodeURIComponent(request.id)}`} className="block rounded-[var(--radius-sm)] text-base font-semibold text-[var(--text)] [overflow-wrap:anywhere] hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus)]">{request.title}</Link>
-                    <p className="flex flex-wrap items-center gap-2 text-xs text-[var(--text-muted)]"><span className="lm-due" data-tone={request.tone ?? undefined}>{request.due}</span>{request.opened}</p>
-                  </div>
-                ) : <p className="text-sm text-[var(--text-muted)]">{queue ? 'No open request on the first Inbox page.' : 'Unavailable. LogMem could not read the open requests.'}</p>}
-              </section>
-
-              <section aria-labelledby="recent-h" className="flex-1 lm-soft lm-brief-panel">
-                <div className="lm-brief-head"><h2 id="recent-h" className="font-heading text-[var(--text)]">Recent</h2><span className="lm-live-now">Live</span></div>
-                {recent.length === 0 ? <p className="text-sm text-[var(--text-muted)]">No job in this space has an update yet.</p> : (
-                  <ol className="lm-feed">
-                    {recent.map((e) => {
-                      const place = placeOf(e.where, base);
+              <section aria-labelledby="agents-h" className="lm-soft lm-brief-panel">
+                <div className="lm-brief-head"><h2 id="agents-h" className="font-heading text-[var(--text)]">Agents</h2><Link href={`${base}/agents`} className={LINK}>View agents</Link></div>
+                {agents.length === 0 ? <p className="text-sm text-[var(--text-muted)]">No agents yet. Connect an agent and it appears here.</p> : (
+                  <ul className="divide-y divide-[var(--border)] border-t border-[var(--border)]">
+                    {agents.slice(0, AGENTS_SHOWN).map((a) => {
+                      const p = presence(a);
                       return (
-                        <li key={e.key} data-group={dotOf(e.kind)}>
-                          <div className="flex items-baseline justify-between gap-3"><p className="line-clamp-3 min-w-0 text-sm font-medium text-[var(--text)] [overflow-wrap:anywhere]">{e.summary}</p><span className="shrink-0 text-xs text-[var(--text-muted)]">{relativeTime(e.ts, now)}</span></div>
-                          <p className="mt-1 flex flex-wrap items-center gap-2 text-xs text-[var(--text-muted)]"><KindChip kind={e.kind} />{who(e.by)}{place ? <Link href={place.href} className="text-[var(--link)] underline [overflow-wrap:anywhere]">{place.label}</Link> : null}</p>
+                        <li key={a.id}>
+                          <Link href={`${base}/agents/${encodeURIComponent(a.id)}`} className="lm-agent-row">
+                            <AgentLogo id={a.id} />
+                            <span className="min-w-0 flex-1"><b className="block truncate text-sm font-semibold text-[var(--text)]">{a.id}</b><span className="line-clamp-2 text-[13px] text-[var(--text-muted)]">{a.doing || (a.job ? `On ${a.job}` : 'Nothing recorded')}</span></span>
+                            <span className="shrink-0 text-right text-xs text-[var(--text-muted)]"><span className="lm-presence-dot" data-state={p.state}>{p.label}</span><span className="block">{updatedLabel(a.seen)}</span></span>
+                          </Link>
                         </li>
                       );
                     })}
-                  </ol>
+                  </ul>
                 )}
-                <Link href={`${base}/activity`} className={LINK}>View all activity →</Link>
+                {agents.length > AGENTS_SHOWN ? <p className="pt-2 text-xs text-[var(--text-muted)]">{agents.length - AGENTS_SHOWN} more on the Agents page.</p> : null}
               </section>
+
+              <OldestRequest space={space} person={viewer.person} request={request} empty={queue ? 'No open request on the first Inbox page.' : 'Unavailable. LogMem could not read the open requests.'} link={<Link href={`${base}/inbox`} className={LINK}>Inbox</Link>} />
             </div>
+
+            <section aria-labelledby="recent-h" className="lm-soft lm-brief-panel">
+              <div className="lm-brief-head"><h2 id="recent-h" className="font-heading text-[var(--text)]">Recent</h2><span className="lm-live-now">Live</span></div>
+              {recent.length === 0 ? <p className="text-sm text-[var(--text-muted)]">No job in this space has an update yet.</p> : (
+                <ol className="lm-feed">
+                  {recent.map((e) => {
+                    const place = placeOf(e.where, base);
+                    return (
+                      <li key={e.key} data-group={dotOf(e.kind)}>
+                        <div className="flex items-baseline justify-between gap-3"><p className="line-clamp-3 min-w-0 text-sm font-medium text-[var(--text)] [overflow-wrap:anywhere]">{e.summary}</p><span className="shrink-0 text-xs text-[var(--text-muted)]">{relativeTime(e.ts, now)}</span></div>
+                        <p className="mt-1 flex flex-wrap items-center gap-2 text-xs text-[var(--text-muted)]"><KindChip kind={e.kind} />{who(e.by)}{place ? <Link href={place.href} className="text-[var(--link)] underline [overflow-wrap:anywhere]">{place.label}</Link> : null}</p>
+                      </li>
+                    );
+                  })}
+                </ol>
+              )}
+              <Link href={`${base}/activity`} className={LINK}>View all activity →</Link>
+            </section>
           </div>
 
           {/* These reads start here and arrive later, so they never hold the page. */}
