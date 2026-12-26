@@ -14,7 +14,9 @@ export default async function TaskPage({
   const { space, trail } = await params;
   const data = await getTaskDetail(space, trail);
 
-  if (data.task) return <TaskView space={space} task={data.task} canWrite={data.canWrite} />;
+  if (data.task && data.comments) {
+    return <TaskView space={space} task={data.task} comments={data.comments} canWrite={data.canWrite} person={data.person} now={data.now} />;
+  }
 
   return (
     <div className="space-y-6 font-sans">

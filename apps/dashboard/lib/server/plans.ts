@@ -1,6 +1,7 @@
 import 'server-only';
 import { buildView } from '../../../../src/http/view.mjs';
 import { requireSpace } from './auth';
+import { readComments } from './discussion';
 import { buildPlanDetail, buildPlanRows, planName } from '../plans-model.mjs';
 
 export interface PlanRow {
@@ -48,17 +49,20 @@ export async function getPlans(space: string) {
 
 export async function getPlanDetail(space: string, rawName: string) {
   const viewer = await requireSpace(space, 'read');
-  const canWrite = viewer.permissions.canWrite;
-  const name = planName(rawName);
-  if (!name) return { plan: null, canWrite, unavailable: false };
   const now = Date.now();
+  const base = { canWrite: viewer.permissions.canWrite, person: viewer.person, now };
+  const name = planName(rawName);
+  if (!name) return { ...base, plan: null, comments: null, unavailable: false };
   try {
-    const view: any = await buildView(viewer.redis, viewer.namespace, 'plan', { id: name }, now);
+    const [view, comments]: [any, Awaited<ReturnType<typeof readComments>>] = await Promise.all([
+      buildView(viewer.redis, viewer.namespace, 'plan', { id: name }, now),
+      readComments(viewer, { type: 'plan', id: name }),
+    ]);
     // A plan with no jobs is not in that view. Its record is in the plans list.
     const plan = buildPlanDetail(view, name, now) ?? (await emptyPlan(viewer, name, now));
-    return { plan: plan as PlanDetail | null, canWrite, unavailable: false };
+    return { ...base, plan: plan as PlanDetail | null, comments, unavailable: false };
   } catch {
-    return { plan: null, canWrite, unavailable: true };
+    return { ...base, plan: null, comments: null, unavailable: true };
   }
 }
 

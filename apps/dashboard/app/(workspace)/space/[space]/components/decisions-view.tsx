@@ -3,7 +3,7 @@
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import { DecisionApprovalTray, InboxUndoToast, StatePanel } from '../../../../../components/ui';
-import { answeredText, filterAnswered, toTrayItem } from '../../../../../lib/decisions-model.mjs';
+import { answeredText, decisionCommentsHref, filterAnswered, toTrayItem } from '../../../../../lib/decisions-model.mjs';
 import { relativeTime } from '../../../../../lib/inbox-model.mjs';
 import type { AnsweredDecision, DecisionsData } from '../../../../../lib/server/decisions';
 import { ACTION_BUTTON } from './action-button';
@@ -93,7 +93,7 @@ function AnsweredSection({ space, answered, now }: { space: string; answered: An
           ) : (
             <ul className="divide-y divide-[var(--border)] rounded-[var(--radius-md)] border border-[var(--border)] bg-[var(--surface)]">
               {shown.slice(0, showAll ? undefined : FIRST).map((d) => (
-                <AnsweredRow key={d.trail} d={d} now={now} />
+                <AnsweredRow key={d.trail} d={d} now={now} commentsHref={decisionCommentsHref(space, d.trail)} />
               ))}
             </ul>
           )}
@@ -109,7 +109,7 @@ function AnsweredSection({ space, answered, now }: { space: string; answered: An
   );
 }
 
-function AnsweredRow({ d, now }: { d: AnsweredDecision; now: number }) {
+export function AnsweredRow({ d, now, commentsHref }: { d: AnsweredDecision; now: number; commentsHref?: string }) {
   return (
     <li className="space-y-1 px-4 py-3">
       <div className="flex flex-wrap items-start justify-between gap-2">
@@ -124,6 +124,12 @@ function AnsweredRow({ d, now }: { d: AnsweredDecision; now: number }) {
           <>
             {' · '}
             {d.href ? <Link prefetch={false} href={d.href} className={`text-[var(--link)] hover:underline ${FOCUS}`}>{d.where}</Link> : d.where}
+          </>
+        )}
+        {commentsHref && (
+          <>
+            {' · '}
+            <Link prefetch={false} href={commentsHref} aria-label={`Comments: ${d.summary}`} className={`text-[var(--link)] hover:underline ${FOCUS}`}>Comments</Link>
           </>
         )}
       </p>

@@ -17,6 +17,7 @@ import { answeredText, filterAnswered, splitDecisions, toTrayItem } from "../app
 import { normalizeJobs } from "../apps/dashboard/lib/work-model.mjs";
 import { buildComments, buildJobDetail, buildTask, recordId, safeHref } from "../apps/dashboard/lib/job-detail-model.mjs";
 import { discussion } from "../src/http/interactions.mjs";
+import { createPlan } from "../src/core/plans.mjs";
 import { createBlocker, getBlocker, normalizeWalkthrough } from "../src/core/blockers.mjs";
 import { FLEET_WORKSPACE_ID } from "../src/http/fleet-admin.mjs";
 import { setRole } from "../src/http/admin-roles.mjs";
@@ -81,7 +82,7 @@ test("the Decisions page sorts asks into open, postponed and answered", async ()
   assert.deepEqual(await page(), { open: [], later: [], answered: [] });
   const a = await ask(t, { reversible: true });
   const open = card((await page()).open[0]);
-  assert.deepEqual([open.irreversible, open.deferred, open.locked, open.commentHref], [false, false, null, "/space/ops/work/ship"]);
+  assert.deepEqual([open.irreversible, open.deferred, open.locked, open.commentHref], [false, false, null, `/space/ops/decisions/${encodeURIComponent(a.trail)}#comments`]);
   await t.run("decide", { trail: a.trail, verdict: "defer", note: "After lunch", expected_hash: a.ask_digest });
   const after = await page();
   assert.deepEqual([after.open.length, after.later.length], [0, 1]);
@@ -191,6 +192,31 @@ test("a comment lands once on the job log, and a retry returns the first one", a
   await assert.rejects(t.run("comment", { ...send, job: "none", request_id: "22222222-2222" }), refused(404));
   await assert.rejects(t.run("comment", { ...send, text: " ", request_id: "33333333-2222" }), refused(400));
   await assert.rejects(t.run("comment", { job: "task-1", text: "x" }), refused(400));
+});
+
+test("a comment on a decision, a task or a plan lands on its log and changes nothing else", async () => {
+  const t = await setup();
+  await setMembership({ actorId: OWNER, workspaceId: t.workspace.id, userId: GUEST, role: "contributor", spaces: { [t.space.id]: { role: "editor", canApprove: false } }, requestId: "req-act-02" }, { redis: t.redis });
+  const a = await ask(t);
+  await createBlocker(t.store, { trail: "t-1", to: me, by: "agent:atlas", where: "job:ship", summary: "Add the token", created_at: 1, walkthrough: normalizeWalkthrough({ steps: [{ title: "Open", go: "Settings" }], reply: "Done" }) });
+  await createPlan(t.store, { id: "launch", title: "Launch" });
+  const say = (type, id, n, user) => t.run("comment", { type, id, text: `About ${type}`, request_id: `4444444${n}-2222` }, user);
+  await say("decision", a.trail, 1);
+  await say("task", "t-1", 2);
+  await say("plan", "launch", 3);
+  for (const [type, id] of [["decision", a.trail], ["task", "t-1"], ["plan", "launch"]]) {
+    assert.deepEqual(buildComments(await discussion(t.store, { type, id }, { by: me })).map((c) => c.summary), [`About ${type}`]);
+  }
+  const memos = async (ns, id) => (await t.store.readLog(ns, id)).filter((e) => e.kind === "memo").map((e) => e.summary).sort();
+  assert.deepEqual(await memos("job", "ship"), ["About decision", "About task"]);
+  assert.deepEqual(await memos("channel", "plan-launch"), ["About plan"]);
+  assert.equal((await waiting(t)).trail, a.trail, "the decision still waits");
+  assert.ok(!(await getBlocker(t.store, "t-1")).done, "the task is still open");
+  // A person who is not in the task cannot see it, so they cannot comment on it.
+  await assert.rejects(say("task", "t-1", 4, GUEST), refused(404));
+  await say("decision", a.trail, 5, GUEST);
+  for (const [type, id] of [["coord", "ci_" + "a".repeat(24)], ["agent", "atlas"], [undefined, "x"]]) await assert.rejects(say(type, id, 6), refused("invalid_request"));
+  await assert.rejects(say("plan", "none", 7), refused(404));
 });
 
 test("only the person a task is for can tick, finish or send it back", async () => {
