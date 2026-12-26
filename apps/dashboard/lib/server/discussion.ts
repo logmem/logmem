@@ -42,6 +42,7 @@ export async function readComments(viewer: Viewer, target: CommentTarget): Promi
     return { target, items: buildComments(found), more: found.nextCursor != null, canComment: viewer.permissions.canWrite, problem: null };
   } catch (error: any) {
     const missing = error?.name === 'InteractionError' && [400, 404].includes(error.status);
-    return { target, items: [], more: false, canComment: false, problem: missing ? 'missing' : 'failed' };
+    // The form stays after a failed read, so a refresh cannot drop the text a person is typing.
+    return { target, items: [], more: false, canComment: !missing && viewer.permissions.canWrite, problem: missing ? 'missing' : 'failed' };
   }
 }
