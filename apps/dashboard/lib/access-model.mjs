@@ -69,3 +69,37 @@ export function buildConnectSnippets(space) {
     },
   ];
 }
+
+const APP_ICONS = [
+  ['claude code', 'claudecode'], ['claude', 'claude'], ['chatgpt', 'openai'], ['openai', 'openai'], ['codex', 'codex'],
+  ['gemini', 'gemini'], ['cursor', 'cursor'], ['opencode', 'opencode'], ['grok', 'grok'], ['muse', 'muse'], ['hermes', 'hermesagent'],
+];
+
+/** A local icon for a client we know by name, or null. */
+export function appIcon(name) {
+  const text = String(name || '').trim().toLowerCase();
+  const hit = APP_ICONS.find(([start]) => text === start || text.startsWith(start + ' ') || text.startsWith(start + '-'));
+  return hit ? `/icons/lobehub/${hit[1]}.svg` : null;
+}
+
+// The sign-in records hold seconds.
+const time = (x) => (typeof x === 'number' && x > 0 ? x * 1000 : null);
+
+/** Rows for the connected-apps list, newest use first. Only these fields reach the browser. */
+export function buildAppRows(apps) {
+  return apps
+    .map((a) => {
+      const name = String(a.client_name || 'App').slice(0, 120);
+      return {
+        id: String(a.fid),
+        name,
+        icon: appIcon(name),
+        state: a.state,
+        agent: String(a.last_call_agent || a.agent || ''),
+        connectedAt: time(a.created_at),
+        // A token refresh sets last_used, so only a real tool call counts as use.
+        usedAt: time(a.last_call_at),
+      };
+    })
+    .sort((x, y) => (y.usedAt || y.connectedAt || 0) - (x.usedAt || x.connectedAt || 0));
+}

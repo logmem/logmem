@@ -1,15 +1,33 @@
-// Bare Clerk proxy (Next.js 16 renamed middleware to proxy): it only reads the session and finishes the Clerk handshake.
+// Clerk proxy (Next.js 16 renamed middleware to proxy): it only reads the session and finishes the Clerk handshake.
 // It protects nothing. Each page and layout authorizes itself (lib/server/auth.ts).
 // It also passes the requested path on, so an expired sign-in can renew and return to the same screen.
 import { clerkMiddleware } from '@clerk/nextjs/server';
-import { NextResponse } from 'next/server';
-import { PATH_HEADER } from './lib/server/routes.mjs';
+import { NextResponse, type NextFetchEvent, type NextRequest } from 'next/server';
+import { INVITE_COOKIE, INVITE_PATH, inviteHandoff, PATH_HEADER } from './lib/server/routes.mjs';
 
-export default clerkMiddleware((_auth, req) => {
+const withClerk = clerkMiddleware((_auth, req) => {
   const headers = new Headers(req.headers);
   headers.set(PATH_HEADER, req.nextUrl.pathname);
   return NextResponse.next({ request: { headers } });
 });
+
+export default function proxy(req: NextRequest, event: NextFetchEvent) {
+  // First, so that a Clerk handshake never carries the invitation token in its return address.
+  const invite = inviteHandoff(req.nextUrl.pathname, req.nextUrl.searchParams);
+  if (!invite) return withClerk(req, event);
+  const res = NextResponse.redirect(new URL(INVITE_PATH, req.url));
+  res.headers.set('cache-control', 'no-store');
+  res.cookies.set(INVITE_COOKIE, invite.token ?? '', {
+    httpOnly: true,
+    // Lax: the cookie must come back after a sign-in with Google or another site.
+    sameSite: 'lax',
+    secure: req.nextUrl.protocol === 'https:',
+    path: '/',
+    // One hour is enough to sign in or create an account. The emailed link still works after that.
+    maxAge: invite.token ? 3600 : 0,
+  });
+  return res;
+}
 
 export const config = {
   matcher: [

@@ -7,8 +7,9 @@ import { usePathname, useRouter } from 'next/navigation';
 import { useAuth } from '@clerk/nextjs';
 import { createLiveLoop, withTimeout } from '../../../../../lib/live-model.mjs';
 
-/** Settings copies its data once and Chat shows none, so a refresh there changes nothing on screen. */
-const STILL_PAGE = /^\/space\/[^/]+\/(settings|chat)$/;
+/** Settings copies its data once and Chat shows none, so a refresh there changes nothing on screen.
+ *  Recall reads every log, so it searches only when a person asks. */
+const STILL_PAGE = /^\/space\/[^/]+\/(settings|chat|recall)$/;
 
 export function LiveRefresh({ space, rev }: { space: string; rev: number }) {
   const router = useRouter();
