@@ -14,20 +14,13 @@ export function StatTile({
   tone?: 'danger' | 'warning' | 'default';
 }) {
   const isZero = value === 0 || value === '0';
-  // Words such as "Unknown" do not fit at the size of a number.
-  const isText = typeof value === 'string' && !/\d/.test(value);
+  // Words such as "Unknown", or a date with a year, do not fit at the size of a number.
+  const isText = typeof value === 'string' && (!/\d/.test(value) || value.length > 7);
   const cls = `lm-stat-tile${isZero ? ' is-zero' : ''}${isText ? ' is-text' : ''}`;
-  const valueClass =
-    tone === 'danger' && !isZero
-      ? 'lm-stat-tile-value text-[var(--danger)]'
-      : tone === 'warning' && !isZero
-        ? 'lm-stat-tile-value text-[var(--warning)]'
-        : 'lm-stat-tile-value';
-
   const body = (
     <>
       <span className="lm-stat-tile-label">{label}</span>
-      <strong className={valueClass}>{value}</strong>
+      <strong className="lm-stat-tile-value" data-tone={isZero ? undefined : tone}>{value}</strong>
       {note ? <span className="lm-stat-tile-note">{note}</span> : null}
     </>
   );

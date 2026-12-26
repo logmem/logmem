@@ -1,6 +1,7 @@
 'use client';
 
 // Saves one answer to a decision. The Inbox and the Decisions page both use it.
+import { receiptKey } from '../../../../../lib/brief-model.mjs';
 import type { DecisionTrayItem, DecisionVerdict } from '../../../../../components/ui/decision-approval-card';
 import { useSpaceAction } from './use-space-action';
 
@@ -23,6 +24,12 @@ export function useDecisionAnswer(space: string, onSaved: (message: string) => v
       ...(confirmed ? { confirm: 'approve' } : {}),
     });
     if (!res.ok) return res.error;
+    try {
+      // The Brief confirms it once more, in this tab only.
+      sessionStorage.setItem(receiptKey(space), JSON.stringify({ trail: item.trail, verdict, summary: item.summary }));
+    } catch {
+      // Storage is off. This page still says that the answer is saved.
+    }
     onSaved(SAVED[verdict]);
     return null;
   };

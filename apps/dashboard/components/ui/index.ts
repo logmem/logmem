@@ -1,3 +1,4 @@
+export { AgentLogo } from './agent-logo';
 export { PageHeader } from './page-header';
 export { StatusStrip } from './status-strip';
 export { StatTile } from './stat-tile';
