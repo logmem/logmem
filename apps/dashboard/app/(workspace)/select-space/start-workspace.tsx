@@ -24,7 +24,7 @@ const ERROR_TEXT: Record<string, string> = {
 type Result = { open?: string; error?: string };
 
 /** Sends one start action. The same request id makes a second try return the first workspace. */
-async function send(body: Record<string, unknown>): Promise<Result> {
+async function send(body: Record<string, unknown>, page = '/select-space'): Promise<Result> {
   try {
     const res = await fetch('/api/workspaces', {
       method: 'POST',
@@ -34,7 +34,7 @@ async function send(body: Record<string, unknown>): Promise<Result> {
     });
     // The sign-in ended before anything was saved. This page renews it, or asks for it, and comes back.
     if (res.type === 'opaqueredirect') {
-      window.location.assign('/select-space');
+      window.location.assign(page);
       return {};
     }
     const data = await res.json().catch(() => null);
@@ -45,7 +45,8 @@ async function send(body: Record<string, unknown>): Promise<Result> {
   }
 }
 
-function useStart() {
+/** next: the page to open in place of the new space. */
+function useStart(next?: string) {
   const router = useRouter();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
@@ -55,9 +56,9 @@ function useStart() {
     sending.current = true;
     setBusy(true);
     setError('');
-    const result = await send(body);
+    const result = await send(body, next);
     if (result.open) {
-      router.push(result.open);
+      router.push(next || result.open);
       // Back must not show the start screen as it was before.
       router.refresh();
       return;
@@ -69,8 +70,8 @@ function useStart() {
   return { start, busy, error };
 }
 
-export function CreateWorkspaceForm({ onCancel }: { onCancel?: () => void }) {
-  const { start, busy, error } = useStart();
+export function CreateWorkspaceForm({ onCancel, next }: { onCancel?: () => void; next?: string }) {
+  const { start, busy, error } = useStart(next);
   const [type, setType] = useState('');
   const [requestId] = useState(() => crypto.randomUUID());
 
@@ -131,8 +132,8 @@ export function CreateWorkspaceForm({ onCancel }: { onCancel?: () => void }) {
   );
 }
 
-export function PersonalSpaceCard() {
-  const { start, busy, error } = useStart();
+export function PersonalSpaceCard({ next }: { next?: string }) {
+  const { start, busy, error } = useStart(next);
   return (
     <div className={PANEL}>
       <h2 className="text-sm font-semibold">You already have a personal space</h2>

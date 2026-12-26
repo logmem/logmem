@@ -51,9 +51,33 @@ export function inviteHandoff(pathname, searchParams) {
   return { token: INVITE_TOKEN.test(token) ? token : null };
 }
 
+/** Where an upgrade link leads. The path holds the plan, so it survives sign-in. */
+const UPGRADE_PATH = /^\/upgrade\/(dev|pro|team|scale)\/(monthly|annual)$/;
+
+/**
+ * The plan and interval of an upgrade page, or null.
+ * @returns {{ plan: string, interval: 'monthly' | 'annual' } | null}
+ */
+export function upgradeChoice(path) {
+  const match = UPGRADE_PATH.exec(String(path));
+  return match ? { plan: match[1], interval: /** @type {'monthly' | 'annual'} */ (match[2]) } : null;
+}
+
+/**
+ * The pricing page links to /app?upgrade=pro&interval=annual. Returns the upgrade page for that link, or null.
+ * The plans and the default interval are those of public/app/upgrade-model.js.
+ */
+export function upgradeHandoff(pathname, searchParams) {
+  if (!['/', '/app', SELECT_SPACE_PATH].includes(pathname)) return null;
+  const plan = String(searchParams.get('upgrade') || '').toLowerCase();
+  const interval = String(searchParams.get('interval') || '').toLowerCase();
+  const path = `/upgrade/${plan}/${interval === 'annual' ? 'annual' : 'monthly'}`;
+  return upgradeChoice(path) ? path : null;
+}
+
 /** Only same-site dashboard paths may be a sign-in return target. */
 export function safeReturnTo(path) {
-  if (path === SELECT_SPACE_PATH || path === INVITE_PATH) return path;
+  if (path === SELECT_SPACE_PATH || path === INVITE_PATH || upgradeChoice(path)) return path;
   if (typeof path !== 'string' || path.includes('..') || path.includes('\\') || path.includes('//')) {
     return SELECT_SPACE_PATH;
   }
@@ -69,9 +93,23 @@ export const PATH_HEADER = 'x-logmem-path';
 // An id may hold : @ or +, which a link writes as %3A, %40 or %2B.
 const RECORD_SEGMENT = /^[A-Za-z0-9_](?:[A-Za-z0-9._:@+-]|%3A|%40|%2B){0,199}$/i;
 
+/** The billing part of a settings address, built again from known values only. */
+function billingQuery(params) {
+  if (params.get('tab') !== 'billing') return '';
+  const choice = upgradeChoice(`/upgrade/${params.get('plan')}/${params.get('interval')}`);
+  if (choice) return `?tab=billing&plan=${choice.plan}&interval=${choice.interval}`;
+  const bought = upgradeChoice(`/upgrade/${params.get('checkout')}/monthly`);
+  return bought ? `?tab=billing&checkout=${bought.plan}` : '?tab=billing';
+}
+
 /** Like safeReturnTo, and it also keeps the settings page and the agent, job, plan, task, decision and channel pages. */
 export function safeRenewTarget(path) {
   if (typeof path !== 'string') return SELECT_SPACE_PATH;
+  const settings = /^(\/space\/[^/?]+\/settings)\?(.*)$/.exec(path);
+  if (settings) {
+    const page = safeRenewTarget(settings[1]);
+    return page === settings[1] ? page + billingQuery(new URLSearchParams(settings[2])) : page;
+  }
   const match = /^\/space\/([^/]+)\/(settings|(?:agents|work|plans|tasks|decisions|knowledge)\/([^/]+))$/.exec(path);
   if (!match) return safeReturnTo(path);
   const [, space, page, record] = match;

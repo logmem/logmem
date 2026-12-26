@@ -1,9 +1,11 @@
 'use client';
 
 import Link from 'next/link';
-import { useState } from 'react';
+import { usePathname, useRouter, useSearchParams } from 'next/navigation';
+import { useEffect, useRef, useState } from 'react';
 import { ArrowUpRight, Check, CreditCard, ShieldCheck, Sparkles } from 'lucide-react';
 import type { BillingOverviewData } from '../../../../../lib/server/billing';
+import { chosenUpgrade, isCheckoutPlan, planPrice } from '../../../../../lib/upgrade-model.mjs';
 
 const FOCUS =
   'focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus)]';
@@ -105,6 +107,83 @@ export function BillingTab({
   const catalog = data.catalog?.plans || [];
   const canManage = Boolean(ws?.canManageBilling);
 
+  const router = useRouter();
+  const pathname = usePathname();
+  const params = useSearchParams();
+  const [payEvery, setPayEvery] = useState<'monthly' | 'annual'>('monthly');
+  const [openingPlan, setOpeningPlan] = useState<string | null>(null);
+  // One id for each choice, so a second try after a lost answer gives the same checkout.
+  const checkoutIds = useRef<Record<string, string>>({});
+  const upgrade = chosenUpgrade(params, plan?.id);
+  const upgradePlan = upgrade && catalog.find((p) => p.id === upgrade.plan);
+  // The plan that was bought, when this page is the return address of a checkout.
+  const bought = catalog.find((p) => isCheckoutPlan(p.id) && p.id === params.get('checkout'));
+  const waiting = Boolean(bought && bought.id !== plan?.id);
+  const feedbackRef = useRef<HTMLDivElement>(null);
+
+  // On a phone the message can be far from the button.
+  useEffect(() => {
+    if (feedback) feedbackRef.current?.scrollIntoView({ block: 'nearest' });
+  }, [feedback]);
+
+  // Square confirms the payment to the server, so ask for the plan until it changes, for five minutes at most.
+  useEffect(() => {
+    if (!waiting) return;
+    let left = 30;
+    const timer = window.setInterval(async () => {
+      if (--left <= 0) window.clearInterval(timer);
+      const res = await fetch(`/api/space/${space}/billing`, { redirect: 'manual' }).catch(() => null);
+      const json = res?.ok ? await res.json().catch(() => null) : null;
+      if (json?.data) setData(json.data);
+    }, 10_000);
+    return () => window.clearInterval(timer);
+  }, [waiting, space]);
+
+  // Back from Square can restore this page as it was, with its buttons off.
+  useEffect(() => {
+    const restored = (e: PageTransitionEvent) => {
+      if (e.persisted) setOpeningPlan(null);
+    };
+    window.addEventListener('pageshow', restored);
+    return () => window.removeEventListener('pageshow', restored);
+  }, []);
+
+  // The server decides this again. A paying workspace gets a request, never a second subscription.
+  const paying = Boolean(billing?.externalCustomerId) && plan?.id !== 'free' && billing?.status !== 'canceled';
+  const busy = Boolean(openingPlan || requestingPlan || waiting);
+  const closeUpgrade = () => router.replace(`${pathname}?tab=billing`, { scroll: false });
+
+  async function openCheckout(planId: string, every: 'monthly' | 'annual') {
+    if (!canManage || busy) return;
+    setOpeningPlan(planId);
+    setFeedback(null);
+    // Square refuses a used id with other content, and the email is part of the content.
+    const key = `${planId}-${every}-${billing?.email || ''}`;
+    checkoutIds.current[key] ||= crypto.randomUUID();
+    try {
+      const res = await fetch(`/api/space/${space}/checkout`, {
+        method: 'POST',
+        redirect: 'manual',
+        headers: { 'content-type': 'application/json', 'x-logmem-intent': 'checkout' },
+        body: JSON.stringify({ plan: planId, interval: every, email: billing?.email || undefined, requestId: checkoutIds.current[key] }),
+      });
+      // The sign-in ended. The upgrade page renews it, or asks for it, and comes back here.
+      if (res.type === 'opaqueredirect') return window.location.assign(`/upgrade/${planId}/${every}`);
+      const json = await res.json().catch(() => null);
+      if (res.ok && json?.url) return window.location.assign(json.url);
+      setOpeningPlan(null);
+      if (res.status === 409) return await requestUpgrade(planId, 'This workspace already pays for a plan, so the LogMem team makes the change. ');
+      if (res.status === 503) return await requestUpgrade(planId, 'Checkout is not available right now. ');
+      setFeedback({
+        kind: 'err',
+        text: res.status === 403 ? 'Only a workspace owner or admin can check out.' : 'Checkout did not open. You were not charged. Try again.',
+      });
+    } catch {
+      setOpeningPlan(null);
+      setFeedback({ kind: 'err', text: 'LogMem did not answer. You were not charged. Try again.' });
+    }
+  }
+
   async function saveContact(e: React.FormEvent) {
     e.preventDefault();
     if (!canManage || savingEmail) return;
@@ -131,7 +210,7 @@ export function BillingTab({
     }
   }
 
-  async function requestUpgrade(planId: string) {
+  async function requestUpgrade(planId: string, before = '') {
     if (!canManage || requestingPlan) return;
     setRequestingPlan(planId);
     setFeedback(null);
@@ -150,7 +229,7 @@ export function BillingTab({
       setData(json.data);
       setFeedback({
         kind: 'ok',
-        text: `Plan change request (${planId.toUpperCase()}) recorded for admin review.`,
+        text: `${before}Your request for the ${catalog.find((p) => p.id === planId)?.name || planId} plan is recorded for the LogMem team.`,
       });
     } catch (err: any) {
       setFeedback({ kind: 'err', text: err?.message || 'Could not submit plan request.' });
@@ -186,6 +265,46 @@ export function BillingTab({
 
   return (
     <div className="space-y-5">
+      {bought ? (
+        <p role="status" className="rounded-[var(--radius-md)] border border-[var(--border-strong)] bg-[var(--surface)] px-4 py-3 text-sm text-[var(--text)]">
+          {waiting
+            ? `You came back from checkout. The ${bought.name} plan shows here when the payment is confirmed, which can take a few minutes.`
+            : `${ws.name} is on the ${bought.name} plan.`}
+        </p>
+      ) : null}
+      {upgrade && upgradePlan ? (
+        <section aria-labelledby="upgrade-h" className="flex flex-wrap items-center justify-between gap-3 rounded-[var(--radius-md)] border border-[var(--brand)] bg-[var(--brand-subtle)] p-5">
+          <div>
+            <h2 id="upgrade-h" className="font-heading text-base font-semibold text-[var(--text)]">
+              {upgradePlan.name} plan for {ws.name}
+            </h2>
+            <p className="text-sm text-[var(--text)]">{planPrice(upgradePlan, upgrade.interval)}</p>
+            <p className="text-xs text-[var(--text-muted)]">
+              {canManage ? (paying ? 'This workspace already pays for a plan, so the LogMem team makes the change.' : 'You pay on the Square checkout page. Nothing is charged before that.') : 'Only a workspace owner or admin can check out. Ask one of them to open this page.'}
+            </p>
+          </div>
+          <div className="flex flex-wrap gap-2">
+            {canManage ? (
+              <button
+                type="button"
+                disabled={busy}
+                onClick={() => openCheckout(upgrade.plan, upgrade.interval)}
+                className={`min-h-[44px] rounded-[var(--radius-md)] bg-[var(--brand)] px-4 text-sm font-semibold text-[var(--text-inverse)] hover:opacity-90 disabled:opacity-50 ${FOCUS}`}
+              >
+                {openingPlan === upgrade.plan ? 'Opening checkout…' : paying ? 'Request this plan' : 'Continue to checkout'}
+              </button>
+            ) : null}
+            <button
+              type="button"
+              onClick={closeUpgrade}
+              className={`min-h-[44px] rounded-[var(--radius-md)] border border-[var(--border)] bg-[var(--surface)] px-4 text-sm text-[var(--text)] ${FOCUS}`}
+            >
+              Not now
+            </button>
+          </div>
+        </section>
+      ) : null}
+
       {/* Current Subscription Summary */}
       <section className="rounded-[var(--radius-md)] border border-[var(--border)] bg-[var(--surface)] p-5 space-y-4">
         <div className="flex flex-wrap items-start justify-between gap-3">
@@ -258,8 +377,9 @@ export function BillingTab({
 
       {feedback ? (
         <div
+          ref={feedbackRef}
           role="status"
-          className={`rounded-[var(--radius-md)] border px-4 py-3 text-xs font-medium ${
+          className={`scroll-mb-24 rounded-[var(--radius-md)] border px-4 py-3 text-xs font-medium ${
             feedback.kind === 'ok'
               ? 'border-[var(--success)] bg-[var(--success-subtle)] text-[var(--success)]'
               : 'border-[var(--danger)] bg-[var(--danger-subtle)] text-[var(--danger)]'
@@ -271,6 +391,7 @@ export function BillingTab({
 
       {/* Plan Comparison Grid */}
       <section className="rounded-[var(--radius-md)] border border-[var(--border)] bg-[var(--surface)] p-5 space-y-4">
+        <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <h3 className="font-heading text-base font-semibold text-[var(--text)]">
             Available Plans &amp; Limits
@@ -278,6 +399,18 @@ export function BillingTab({
           <p className="text-xs text-[var(--text-muted)]">
             All plans include unlimited reads. Refusing plans include a 10% grace buffer before writes pause.
           </p>
+        </div>
+        {canManage ? (
+          <fieldset className="flex gap-3 text-xs text-[var(--text)]">
+            <legend className="sr-only">How often to pay</legend>
+            {(['monthly', 'annual'] as const).map((every) => (
+              <label key={every} className="flex min-h-[44px] items-center gap-1.5">
+                <input type="radio" name="billing-interval" checked={payEvery === every} onChange={() => setPayEvery(every)} />
+                {every === 'monthly' ? 'Monthly' : 'Yearly'}
+              </label>
+            ))}
+          </fieldset>
+        ) : null}
         </div>
 
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
@@ -298,7 +431,7 @@ export function BillingTab({
                       {tier.name}
                     </span>
                     <span className="font-mono text-xs font-semibold text-[var(--text)]">
-                      {fmtPrice(tier.priceUsdMonth)}
+                      {isCheckoutPlan(tier.id) ? planPrice(tier, payEvery) : fmtPrice(tier.priceUsdMonth)}
                     </span>
                   </div>
                   <ul className="space-y-1 text-xs text-[var(--text-muted)]">
@@ -318,12 +451,14 @@ export function BillingTab({
                 ) : canManage ? (
                   <button
                     type="button"
-                    disabled={requestingPlan === tier.id}
-                    onClick={() => requestUpgrade(tier.id)}
+                    disabled={busy}
+                    onClick={() => (isCheckoutPlan(tier.id) ? openCheckout(tier.id, payEvery) : requestUpgrade(tier.id))}
                     className={`inline-flex min-h-[34px] items-center justify-center gap-1.5 rounded-[var(--radius-sm)] border border-[var(--border-strong)] bg-[var(--surface)] px-3 text-xs font-semibold text-[var(--text)] hover:border-[var(--brand)] ${FOCUS}`}
                   >
                     <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
-                    <span>{requestingPlan === tier.id ? 'Requesting…' : `Request ${tier.name}`}</span>
+                    <span>
+                      {requestingPlan === tier.id ? 'Requesting…' : openingPlan === tier.id ? 'Opening checkout…' : `${isCheckoutPlan(tier.id) && !paying ? 'Change to' : 'Request'} ${tier.name}`}
+                    </span>
                   </button>
                 ) : null}
               </div>

@@ -77,7 +77,7 @@ export function parsePaymentNote(note) {
 }
 
 export async function createSquareCheckoutLink(
-  { workspaceId, userId, email, plan, interval = "monthly", origin = "https://logmem.si", idempotencyKey },
+  { workspaceId, userId, email, plan, interval = "monthly", origin = "https://logmem.si", idempotencyKey, returnPath = null },
   deps = {},
 ) {
   const env = deps.env || process.env;
@@ -102,7 +102,7 @@ export async function createSquareCheckoutLink(
 
   const { plan: cleanPlan, interval: cleanInterval, variationId } = squarePlanVariationId(plan, interval, env);
   const cleanOrigin = String(origin || "https://logmem.si").replace(/\/+$/, "");
-  const redirectUrl = `${cleanOrigin}/app?billing=success&plan=${encodeURIComponent(cleanPlan)}`;
+  const redirectUrl = `${cleanOrigin}${returnPath || `/app?billing=success&plan=${encodeURIComponent(cleanPlan)}`}`;
   const paymentNote = `logmem:${w.id}:${cleanPlan}:${cleanInterval}`;
   const planDef = planFor(cleanPlan);
   const priceUsd = cleanInterval === "annual" ? planDef.price_usd_year : planDef.price_usd_month;

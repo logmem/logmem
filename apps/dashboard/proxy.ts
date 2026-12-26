@@ -3,18 +3,24 @@
 // It also passes the requested path on, so an expired sign-in can renew and return to the same screen.
 import { clerkMiddleware } from '@clerk/nextjs/server';
 import { NextResponse, type NextFetchEvent, type NextRequest } from 'next/server';
-import { INVITE_COOKIE, INVITE_PATH, inviteHandoff, PATH_HEADER } from './lib/server/routes.mjs';
+import { INVITE_COOKIE, INVITE_PATH, inviteHandoff, PATH_HEADER, upgradeHandoff } from './lib/server/routes.mjs';
 
 const withClerk = clerkMiddleware((_auth, req) => {
   const headers = new Headers(req.headers);
-  headers.set(PATH_HEADER, req.nextUrl.pathname);
+  // The settings address also holds the chosen plan. safeRenewTarget keeps only that.
+  const { pathname, search } = req.nextUrl;
+  headers.set(PATH_HEADER, pathname.endsWith('/settings') ? pathname + search : pathname);
   return NextResponse.next({ request: { headers } });
 });
 
 export default function proxy(req: NextRequest, event: NextFetchEvent) {
   // First, so that a Clerk handshake never carries the invitation token in its return address.
   const invite = inviteHandoff(req.nextUrl.pathname, req.nextUrl.searchParams);
-  if (!invite) return withClerk(req, event);
+  if (!invite) {
+    const upgrade = upgradeHandoff(req.nextUrl.pathname, req.nextUrl.searchParams);
+    if (upgrade) return NextResponse.redirect(new URL(upgrade, req.url));
+    return withClerk(req, event);
+  }
   const res = NextResponse.redirect(new URL(INVITE_PATH, req.url));
   res.headers.set('cache-control', 'no-store');
   res.cookies.set(INVITE_COOKIE, invite.token ?? '', {
