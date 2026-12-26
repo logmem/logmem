@@ -11,6 +11,8 @@ import {
   type ChronoTone,
 } from '../../../../../components/ui';
 import { ImportBanner } from '../components/import-banner';
+import { SeedCard } from '../components/seed-card';
+import { SetupGuide } from '../components/setup-guide';
 
 export const dynamic = 'force-dynamic';
 export const maxDuration = 60;
@@ -20,8 +22,8 @@ const panel = 'rounded-[var(--radius-md)] border border-[var(--border)] bg-[var(
 export default async function TodayPage({ params }: { params: Promise<{ space: string }> }) {
   const { space } = await params;
   // Cached per request: getTodayData reuses this check.
-  await requireSpace(space, 'read');
-  const { view, unavailable, now } = await getTodayData(space);
+  const viewer = await requireSpace(space, 'read');
+  const { view, setup, unavailable, now } = await getTodayData(space);
 
   if (unavailable || !view) {
     return (
@@ -42,6 +44,8 @@ export default async function TodayPage({ params }: { params: Promise<{ space: s
   const blocked: BlockedRow[] = blockedRows(view);
   const recent: RecentRow[] = recentRows(view);
   const notice = coverageNotice(view);
+  // An empty space shows the way to fill it, not four zeros and three empty lists.
+  const fresh = setup?.fresh === true;
 
   return (
     <div className="space-y-6 font-sans">
@@ -68,6 +72,7 @@ export default async function TodayPage({ params }: { params: Promise<{ space: s
         />
       ) : null}
 
+      {fresh ? null : (
       <section aria-label="Summary" className="lm-stat-grid">
         <StatTile
           label="Decisions"
@@ -96,7 +101,13 @@ export default async function TodayPage({ params }: { params: Promise<{ space: s
           href={`/space/${space}/work`}
         />
       </section>
+      )}
 
+      {/* One place in the tree, so text typed here stays when the first entry arrives. */}
+      {setup ? <SetupGuide space={space} person={viewer.person} facts={setup} canManage={viewer.permissions.canManageMembers} /> : null}
+
+      {fresh ? <SeedCard project={viewer.space.name} /> : (
+      <>
       <section aria-labelledby="needs-h" className="space-y-2">
         <h2 id="needs-h" className="font-heading text-lg font-semibold text-[var(--text)]">
           Needs your attention ({needs.length})
@@ -211,6 +222,8 @@ export default async function TodayPage({ params }: { params: Promise<{ space: s
           </div>
         )}
       </section>
+      </>
+      )}
     </div>
   );
 }
