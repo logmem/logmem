@@ -95,6 +95,8 @@ export function WorkView({
           onSubmit={async (title) => {
             const res = await run('create_job', { job: newId, title });
             if (!res.ok && res.code !== 'job_exists') return res.error;
+            // The new task is open. A filter on another stage would hide it.
+            setStage((kept) => (kept === 'open' ? kept : 'all'));
             setNotice('Task added. You own it, and it is in Open.');
             return null;
           }}
