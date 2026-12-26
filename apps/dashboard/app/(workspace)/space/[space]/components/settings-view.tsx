@@ -101,7 +101,7 @@ export function SpaceSettingsView({
   const [inviteEmail, setInviteEmail] = useState('');
   const [invitePreset, setInvitePreset] = useState(presets[0]?.id || 'client_viewer');
   const [inviting, setInviting] = useState(false);
-  const [inviteResult, setInviteResult] = useState<{ link: string; note: string } | null>(null);
+  const [inviteResult, setInviteResult] = useState<{ link: string; note: string; emailed: boolean } | null>(null);
   const [inviteError, setInviteError] = useState('');
   const [copiedLink, setCopiedLink] = useState(false);
   // Invite scope: only the ticked spaces, or the entire workspace (every space, including later ones).
@@ -425,6 +425,7 @@ export function SpaceSettingsView({
     setInviteError('');
     setInviteResult(null);
     try {
+      const email = inviteEmail.trim();
       const preset = presetById(invitePreset);
       const grant = { role: preset.spaceRole, canApprove: preset.canApprove };
       const allSpaces = inviteScope === 'all';
@@ -436,7 +437,7 @@ export function SpaceSettingsView({
         headers: { 'content-type': 'application/json' },
         body: JSON.stringify({
           action: 'invite',
-          email: inviteEmail.trim(),
+          email,
           role: preset.workspaceRole,
           spaces: Object.fromEntries(chosen.map((sid) => [sid, grant])),
           allSpaces,
@@ -449,9 +450,10 @@ export function SpaceSettingsView({
       if (data.inviteLink) {
         setInviteResult({
           link: data.inviteLink,
+          emailed: data.emailSent === true,
           note: data.emailSent
-            ? `Invitation emailed (${preset.label}). Link expires in 7 days.`
-            : `Invitation created (${preset.label}). Copy and share this link (expires in 7 days).`,
+            ? `Invitation emailed to ${email} (${preset.label}). The link expires in 7 days.`
+            : `No email was sent. Copy this link and send it to ${email} yourself (${preset.label}). It works only for that address and expires in 7 days.`,
         });
       }
       if (data.id) {
@@ -682,7 +684,7 @@ export function SpaceSettingsView({
                   Invite a teammate or client
                 </h2>
                 <p className="text-xs text-[var(--text-muted)]">
-                  They see only the spaces you grant. Pick a plain-English role preset — LogMem emails the invite and gives you a copyable link.
+                  They see only the spaces you grant. Pick a plain-English role preset. You get a link to copy. LogMem also emails it when email is set up.
                 </p>
               </div>
               <form onSubmit={handleInvite} className="grid gap-3 md:grid-cols-12">
@@ -772,8 +774,8 @@ export function SpaceSettingsView({
                 </p>
               ) : null}
               {inviteResult ? (
-                <div role="status" className="space-y-2 rounded-[var(--radius-md)] border border-[var(--success)] bg-[var(--success-subtle)] p-3 text-xs">
-                  <p className="font-medium text-[var(--text)]">{inviteResult.note}</p>
+                <div role="status" className={`space-y-2 rounded-[var(--radius-md)] border p-3 text-xs ${inviteResult.emailed ? 'border-[var(--success)] bg-[var(--success-subtle)]' : 'border-[var(--warning)] bg-[var(--warning-subtle)]'}`}>
+                  <p className="break-words font-medium text-[var(--text)]">{inviteResult.note}</p>
                   <div className="flex flex-wrap gap-2">
                     <input
                       readOnly
