@@ -8,11 +8,17 @@ import { buildBatch, sendBatch, SendInputError, SendRefusedError } from "../scri
 
 const all = () => Object.keys(TEMPLATES).map((name) => ({ name, ...TEMPLATES[name](SAMPLES[name]) }));
 
-test("email layout: brand colors match the design tokens", () => {
-  const tokens = readFileSync("public/ds/tokens/logmem.css", "utf8");
-  for (const [name, token] of [["bg", "--bg"], ["surface", "--surface"], ["border", "--border"], ["text", "--text"], ["brand", "--brand"], ["link", "--link"], ["brandSubtle", "--brand-subtle"]]) {
-    const first = new RegExp(`${token}:\\s*(#[0-9A-Fa-f]{6})`).exec(tokens)?.[1];
-    assert.equal(BRAND[name].toUpperCase(), String(first).toUpperCase(), `${name} equals ${token}`);
+test("email layout: colors match the landscape look, light and dark", () => {
+  const css = readFileSync("public/ds/tokens/logmem.css", "utf8");
+  const block = (start) => { const i = css.indexOf(start); assert.ok(i >= 0, start); return css.slice(i, css.indexOf("}", i)); };
+  const light = [block(':root[data-look="landscape"] {'), block(":root, [data-theme=\"light\"] {")];
+  const dark = [block(':root[data-look="landscape"][data-theme="dark"] {'), block('\n[data-theme="dark"] {')];
+  const names = { bg: "--bg", surface: "--surface", sunken: "--surface-sunken", border: "--border", text: "--text", muted: "--text-muted", subtle: "--text-subtle", brand: "--brand", action: "--action", onAction: "--on-action", link: "--link", brandSubtle: "--brand-subtle", mark: "--mark", markCarry: "--mark-carry" };
+  for (const [values, blocks, look] of [[BRAND, light, "light"], [BRAND.dark, dark, "dark"]]) {
+    for (const [name, token] of Object.entries(names)) {
+      const found = blocks.map((b) => new RegExp(`${token}:\\s*(#[0-9A-Fa-f]{6})`).exec(b)?.[1]).find(Boolean);
+      assert.equal(String(values[name]).toUpperCase(), String(found).toUpperCase(), `${look} ${name} equals ${token}`);
+    }
   }
 });
 
