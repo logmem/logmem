@@ -1412,11 +1412,11 @@ export function SerfDashboard({ rosterRows }: { rosterRows?: AgentMetricRow[] })
         }
         .srf-status-idle {
           background: color-mix(in oklab, var(--srf-straw) 18%, transparent);
-          color: var(--srf-straw);
+          color: var(--text);
         }
         .srf-status-blocked {
           background: color-mix(in oklab, var(--srf-clay) 18%, transparent);
-          color: var(--srf-clay);
+          color: var(--text);
         }
         @media (max-width: 960px) {
           .srf-kpis {
