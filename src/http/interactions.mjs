@@ -205,9 +205,11 @@ export async function coordinationQueue(store,{cursor,limit,recipient,paging,aft
  }else{
   cursor=bounded(cursor,0,100000);
   const ids=await store.redis('ZRANGE',index,cursor,cursor+limit);
-  for(const id of ids.slice(0,limit)){
+  // One round trip for the page, not one for each item.
+  const page=ids.slice(0,limit),recs=await Promise.all(page.map(id=>COORD.test(id)?store.redis('HGETALL',`lm:${store.space}:coord:item:${id}`):null));
+  for(const [i,id] of page.entries()){
    if(!COORD.test(id)){errors.push('Invalid item identifier.');continue;}
-   const rec=hashObject(await store.redis('HGETALL',`lm:${store.space}:coord:item:${id}`));
+   const rec=hashObject(recs[i]);
    if(rec?.id!==id||rec.space!==store.space||rec.response!=='open'){errors.push('An index entry has no matching pending record.');continue;}
    items.push(rec);
   }

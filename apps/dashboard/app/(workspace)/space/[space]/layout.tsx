@@ -1,6 +1,6 @@
 import { Suspense } from 'react';
-import { PageSkeleton } from '../../../../components/ui';
 import { LiveRefresh } from './components/live-refresh';
+import { PageFallback } from './components/page-fallback';
 import { NavRail, type SwitcherSpace } from './components/nav-rail';
 import { listMySpaces, requireSpace, validSpaceId } from '../../../../lib/server/auth';
 import { readRev } from '../../../../lib/server/live';
@@ -50,7 +50,7 @@ export default async function WorkspaceSpaceLayout({
           <LiveRefresh key={space} space={space} rev={rev} />
           {/* One boundary for every page. It shows on the first load of a space. On a tab change
               React keeps the old page until the new one is ready. A loading.tsx would not. */}
-          <Suspense fallback={<PageSkeleton rows={6} />}>{children}</Suspense>
+          <Suspense fallback={<PageFallback />}>{children}</Suspense>
         </main>
       </div>
     </div>

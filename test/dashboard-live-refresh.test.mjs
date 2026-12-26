@@ -188,7 +188,7 @@ test("space pages keep the old screen during a tab change", () => {
   const withLoading = readdirSync(SPACE_DIR, { recursive: true }).filter((f) => String(f).endsWith("loading.tsx"));
   assert.deepEqual(withLoading, [], "a loading.tsx replaces the page with a placeholder on every tab change");
   const layout = readFileSync(join(SPACE_DIR, "layout.tsx"), "utf8");
-  assert.match(layout, /<Suspense fallback=\{<PageSkeleton/);
+  assert.match(layout, /<Suspense fallback=\{<PageFallback \/>\}>/);
   assert.match(layout, /<LiveRefresh /);
   assert.ok(existsSync(join(SPACE_DIR, "components/live-refresh.tsx")));
 });
