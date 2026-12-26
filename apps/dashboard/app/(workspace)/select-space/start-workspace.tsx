@@ -24,7 +24,7 @@ const ERROR_TEXT: Record<string, string> = {
 type Result = { open?: string; error?: string };
 
 /** Sends one start action. The same request id makes a second try return the first workspace. */
-async function send(body: Record<string, unknown>): Promise<Result> {
+async function send(body: Record<string, unknown>, page = '/select-space'): Promise<Result> {
   try {
     const res = await fetch('/api/workspaces', {
       method: 'POST',
@@ -34,7 +34,7 @@ async function send(body: Record<string, unknown>): Promise<Result> {
     });
     // The sign-in ended before anything was saved. This page renews it, or asks for it, and comes back.
     if (res.type === 'opaqueredirect') {
-      window.location.assign('/select-space');
+      window.location.assign(page);
       return {};
     }
     const data = await res.json().catch(() => null);
@@ -56,7 +56,7 @@ function useStart(next?: string) {
     sending.current = true;
     setBusy(true);
     setError('');
-    const result = await send(body);
+    const result = await send(body, next);
     if (result.open) {
       router.push(next || result.open);
       // Back must not show the start screen as it was before.

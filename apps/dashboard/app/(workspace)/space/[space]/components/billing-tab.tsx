@@ -139,13 +139,26 @@ export function BillingTab({
     return () => window.clearInterval(timer);
   }, [waiting, space]);
 
+  // Back from Square can restore this page as it was, with its buttons off.
+  useEffect(() => {
+    const restored = (e: PageTransitionEvent) => {
+      if (e.persisted) setOpeningPlan(null);
+    };
+    window.addEventListener('pageshow', restored);
+    return () => window.removeEventListener('pageshow', restored);
+  }, []);
+
+  // The server decides this again. A paying workspace gets a request, never a second subscription.
+  const paying = Boolean(billing?.externalCustomerId) && plan?.id !== 'free' && billing?.status !== 'canceled';
+  const busy = Boolean(openingPlan || requestingPlan || waiting);
   const closeUpgrade = () => router.replace(`${pathname}?tab=billing`, { scroll: false });
 
   async function openCheckout(planId: string, every: 'monthly' | 'annual') {
-    if (!canManage || openingPlan || requestingPlan) return;
+    if (!canManage || busy) return;
     setOpeningPlan(planId);
     setFeedback(null);
-    const key = `${planId}-${every}`;
+    // Square refuses a used id with other content, and the email is part of the content.
+    const key = `${planId}-${every}-${billing?.email || ''}`;
     checkoutIds.current[key] ||= crypto.randomUUID();
     try {
       const res = await fetch(`/api/space/${space}/checkout`, {
@@ -159,6 +172,7 @@ export function BillingTab({
       const json = await res.json().catch(() => null);
       if (res.ok && json?.url) return window.location.assign(json.url);
       setOpeningPlan(null);
+      if (res.status === 409) return await requestUpgrade(planId, 'This workspace already pays for a plan, so the LogMem team makes the change. ');
       if (res.status === 503) return await requestUpgrade(planId, 'Checkout is not available right now. ');
       setFeedback({
         kind: 'err',
@@ -266,18 +280,18 @@ export function BillingTab({
             </h2>
             <p className="text-sm text-[var(--text)]">{planPrice(upgradePlan, upgrade.interval)}</p>
             <p className="text-xs text-[var(--text-muted)]">
-              {canManage ? 'You pay on the Square checkout page. Nothing is charged before that.' : 'Only a workspace owner or admin can check out. Ask one of them to open this page.'}
+              {canManage ? (paying ? 'This workspace already pays for a plan, so the LogMem team makes the change.' : 'You pay on the Square checkout page. Nothing is charged before that.') : 'Only a workspace owner or admin can check out. Ask one of them to open this page.'}
             </p>
           </div>
           <div className="flex flex-wrap gap-2">
             {canManage ? (
               <button
                 type="button"
-                disabled={Boolean(openingPlan || requestingPlan)}
+                disabled={busy}
                 onClick={() => openCheckout(upgrade.plan, upgrade.interval)}
                 className={`min-h-[44px] rounded-[var(--radius-md)] bg-[var(--brand)] px-4 text-sm font-semibold text-[var(--text-inverse)] hover:opacity-90 disabled:opacity-50 ${FOCUS}`}
               >
-                {openingPlan === upgrade.plan ? 'Opening checkout…' : 'Continue to checkout'}
+                {openingPlan === upgrade.plan ? 'Opening checkout…' : paying ? 'Request this plan' : 'Continue to checkout'}
               </button>
             ) : null}
             <button
@@ -437,13 +451,13 @@ export function BillingTab({
                 ) : canManage ? (
                   <button
                     type="button"
-                    disabled={Boolean(openingPlan || requestingPlan)}
+                    disabled={busy}
                     onClick={() => (isCheckoutPlan(tier.id) ? openCheckout(tier.id, payEvery) : requestUpgrade(tier.id))}
                     className={`inline-flex min-h-[34px] items-center justify-center gap-1.5 rounded-[var(--radius-sm)] border border-[var(--border-strong)] bg-[var(--surface)] px-3 text-xs font-semibold text-[var(--text)] hover:border-[var(--brand)] ${FOCUS}`}
                   >
                     <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
                     <span>
-                      {requestingPlan === tier.id ? 'Requesting…' : openingPlan === tier.id ? 'Opening checkout…' : `${isCheckoutPlan(tier.id) ? 'Change to' : 'Request'} ${tier.name}`}
+                      {requestingPlan === tier.id ? 'Requesting…' : openingPlan === tier.id ? 'Opening checkout…' : `${isCheckoutPlan(tier.id) && !paying ? 'Change to' : 'Request'} ${tier.name}`}
                     </span>
                   </button>
                 ) : null}

@@ -24,7 +24,9 @@ export default async function UpgradePage({ params }: { params: Promise<{ plan: 
     startOptions(session, { redis: customerRedis(process.env) }),
   ]);
   const targets = upgradeTargets(workspaces);
-  const payable = targets.filter((t) => t.canPay);
+  const payable = targets.flatMap((t) => (t.manages && t.space ? [{ ...t, space: t.space }] : []));
+  const archived = targets.filter((t) => t.manages && !t.space);
+  const others = targets.filter((t) => !t.manages);
   if (payable.length === 1 && !hasPersonalSpace) redirect(billingHref(payable[0].space, choice));
 
   return (
@@ -33,7 +35,7 @@ export default async function UpgradePage({ params }: { params: Promise<{ plan: 
         <div>
           <h1 className="font-heading text-xl font-bold text-[var(--brand)]">Get the {plan.name} plan</h1>
           <p className="mt-1 text-sm text-[var(--text-muted)]">
-            {planPrice(plan, choice.interval)}. {payable.length ? 'Choose the workspace to upgrade.' : 'A plan belongs to a workspace, so you need one of your own first.'}
+            {planPrice(plan, choice.interval)}. {payable.length ? 'Choose the workspace to upgrade.' : archived.length ? 'A plan needs a workspace with an open space.' : 'A plan belongs to a workspace, so you need one of your own first.'}
           </p>
         </div>
         {payable.length ? (
@@ -50,14 +52,20 @@ export default async function UpgradePage({ params }: { params: Promise<{ plan: 
               </li>
             ))}
           </ul>
-        ) : targets.length ? (
+        ) : null}
+        {archived.length ? (
           <p className="text-sm text-[var(--text-muted)]">
-            To upgrade {targets.map((t) => t.name).join(', ')}, ask its owner or an admin.
+            Every space of {archived.map((t) => t.name).join(', ')} is archived. Restore one, then open this page again.
+          </p>
+        ) : null}
+        {!payable.length && others.length ? (
+          <p className="text-sm text-[var(--text-muted)]">
+            To upgrade {others.map((t) => t.name).join(', ')}, ask its owner or an admin.
           </p>
         ) : null}
         {hasPersonalSpace ? <PersonalSpaceCard next={path} /> : null}
         {!payable.length && canCreate ? <CreateWorkspaceForm next={path} /> : null}
-        {!payable.length && !canCreate && !hasPersonalSpace ? <NotInvited email={session.email || ''} /> : null}
+        {!payable.length && !archived.length && !canCreate && !hasPersonalSpace ? <NotInvited email={session.email || ''} /> : null}
         <Link href={SELECT_SPACE_PATH} className="inline-flex min-h-[44px] items-center text-sm text-[var(--link)] underline">Go to my spaces</Link>
       </div>
     </main>

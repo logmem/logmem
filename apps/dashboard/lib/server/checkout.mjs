@@ -2,13 +2,19 @@
 // which the vanilla dashboard also uses. No card detail ever reaches LogMem.
 import { isSuspendedSafe } from '../../../../src/http/admin-roles.mjs';
 import { createSquareCheckoutLink } from '../../../../src/http/square.mjs';
-import { WorkspaceError } from '../../../../src/http/workspaces.mjs';
+import { readWorkspace, WorkspaceError } from '../../../../src/http/workspaces.mjs';
+
+/** A second checkout would add a second subscription: nothing cancels the first one. */
+export function paysForPlan(w) {
+  return Boolean(w.externalSubscriptionId || w.externalCustomerId) && (w.plan || 'free') !== 'free' && w.billingStatus !== 'canceled';
+}
 
 /** `viewer` must hold manage-members, the same right that the other billing changes need. */
 export async function openCheckout(viewer, session, body, origin, deps) {
   if (viewer.isFleetAdmin) throw new WorkspaceError('no_plan', 400);
   if (await isSuspendedSafe(viewer.userId, deps.redis)) throw new WorkspaceError('account_suspended', 403);
   if (typeof body.requestId !== 'string' || !/^[A-Za-z0-9-]{8,45}$/.test(body.requestId)) throw new WorkspaceError('invalid_request');
+  if (paysForPlan((await readWorkspace(deps.redis, viewer.workspaceId)).w)) throw new WorkspaceError('already_subscribed', 409);
   const { url } = await createSquareCheckoutLink(
     {
       workspaceId: viewer.workspaceId,

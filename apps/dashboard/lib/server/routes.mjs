@@ -93,9 +93,23 @@ export const PATH_HEADER = 'x-logmem-path';
 // An id may hold : @ or +, which a link writes as %3A, %40 or %2B.
 const RECORD_SEGMENT = /^[A-Za-z0-9_](?:[A-Za-z0-9._:@+-]|%3A|%40|%2B){0,199}$/i;
 
+/** The billing part of a settings address, built again from known values only. */
+function billingQuery(params) {
+  if (params.get('tab') !== 'billing') return '';
+  const choice = upgradeChoice(`/upgrade/${params.get('plan')}/${params.get('interval')}`);
+  if (choice) return `?tab=billing&plan=${choice.plan}&interval=${choice.interval}`;
+  const bought = upgradeChoice(`/upgrade/${params.get('checkout')}/monthly`);
+  return bought ? `?tab=billing&checkout=${bought.plan}` : '?tab=billing';
+}
+
 /** Like safeReturnTo, and it also keeps the settings page and the agent, job, plan, task, decision and channel pages. */
 export function safeRenewTarget(path) {
   if (typeof path !== 'string') return SELECT_SPACE_PATH;
+  const settings = /^(\/space\/[^/?]+\/settings)\?(.*)$/.exec(path);
+  if (settings) {
+    const page = safeRenewTarget(settings[1]);
+    return page === settings[1] ? page + billingQuery(new URLSearchParams(settings[2])) : page;
+  }
   const match = /^\/space\/([^/]+)\/(settings|(?:agents|work|plans|tasks|decisions|knowledge)\/([^/]+))$/.exec(path);
   if (!match) return safeReturnTo(path);
   const [, space, page, record] = match;

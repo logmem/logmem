@@ -24,13 +24,12 @@ export function billingHref(space, { plan, interval }) {
 
 /**
  * The workspaces of an upgrade, each with the space whose settings open. Fleet has no plan.
- * Those this person can pay for come first.
+ * An archived space takes no changes, so `space` is null when no space is active.
  * @param {any[]} workspaces
- * @returns {{ id: string, name: string, plan: string, space: string, canPay: boolean }[]}
+ * @returns {{ id: string, name: string, plan: string, space: string | null, manages: boolean }[]}
  */
 export function upgradeTargets(workspaces) {
   return workspaces
     .filter((w) => w.spaces.length && !w.isFleetAdmin)
-    .map((w) => ({ id: w.id, name: w.name, plan: w.plan || 'free', space: (w.spaces.find((s) => s.status === 'active') || w.spaces[0]).id, canPay: w.role === 'owner' || w.role === 'admin' }))
-    .sort((a, b) => Number(b.canPay) - Number(a.canPay));
+    .map((w) => ({ id: w.id, name: w.name, plan: w.plan || 'free', space: w.spaces.find((s) => s.status === 'active')?.id ?? null, manages: w.role === 'owner' || w.role === 'admin' }));
 }

@@ -7,7 +7,9 @@ import { INVITE_COOKIE, INVITE_PATH, inviteHandoff, PATH_HEADER, upgradeHandoff 
 
 const withClerk = clerkMiddleware((_auth, req) => {
   const headers = new Headers(req.headers);
-  headers.set(PATH_HEADER, req.nextUrl.pathname);
+  // The settings address also holds the chosen plan. safeRenewTarget keeps only that.
+  const { pathname, search } = req.nextUrl;
+  headers.set(PATH_HEADER, pathname.endsWith('/settings') ? pathname + search : pathname);
   return NextResponse.next({ request: { headers } });
 });
 

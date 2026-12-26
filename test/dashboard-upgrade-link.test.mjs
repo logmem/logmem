@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { createMemoryRedis } from '../src/lib/memory-redis.mjs';
-import { createWorkspace } from '../src/http/workspaces.mjs';
+import { createWorkspace, readWorkspace, workspaceKey } from '../src/http/workspaces.mjs';
 import { createSquareCheckoutLink, SQUARE_INTERVALS, SQUARE_PLANS } from '../src/http/square.mjs';
 import { getPlanCatalog } from '../src/http/billing-plans.mjs';
 import { suspendUser } from '../src/http/admin-roles.mjs';
@@ -56,12 +56,25 @@ test('the billing page shows the choice and the real price', () => {
   assert.deepEqual(plans.filter((p) => isCheckoutPlan(p.id)).map((p) => p.id), UPGRADE_PLANS);
 });
 
-test('the workspaces a person can pay for come first, without Fleet', () => {
+test('only a manager of a workspace with an active space can pay, and Fleet has no plan', () => {
   const ws = (id, role, more) => ({ id, name: id, role, plan: 'free', spaces: [{ id: `${id}-old`, status: 'archived' }, { id: `${id}-s`, status: 'active' }], ...more });
   assert.deepEqual(
-    upgradeTargets([ws('a', 'member'), ws('b', 'owner'), ws('c', 'admin', { spaces: [] }), ws('fleet', 'owner', { isFleetAdmin: true })]).map((t) => [t.id, t.space, t.canPay]),
-    [['b', 'b-s', true], ['a', 'a-s', false]],
+    upgradeTargets([ws('a', 'member'), ws('b', 'owner'), ws('c', 'admin', { spaces: [] }), ws('fleet', 'owner', { isFleetAdmin: true })]).map((t) => [t.id, t.space, t.manages]),
+    [['a', 'a-s', false], ['b', 'b-s', true]],
   );
+});
+
+test('an archived space is never the page to pay from', () => {
+  const [target] = upgradeTargets([{ id: 'a', name: 'a', role: 'owner', spaces: [{ id: 's', status: 'archived' }] }]);
+  assert.equal(target.space, null);
+});
+
+test('a renewed sign-in keeps the plan, and nothing else, in the settings address', () => {
+  for (const kept of ['?tab=billing', '?tab=billing&plan=pro&interval=annual', '?tab=billing&checkout=team']) assert.equal(safeRenewTarget(`/space/s1/settings${kept}`), `/space/s1/settings${kept}`);
+  assert.equal(safeRenewTarget('/space/s1/settings?plan=pro&x=//evil.example&interval=annual&tab=billing&_rsc=1'), '/space/s1/settings?tab=billing&plan=pro&interval=annual');
+  assert.equal(safeRenewTarget('/space/s1/settings?tab=export&next=//evil.example'), '/space/s1/settings');
+  assert.equal(safeRenewTarget('/space/s1/settings?tab=billing&checkout=//evil.example'), '/space/s1/settings?tab=billing');
+  assert.equal(safeRenewTarget('/space/../settings?tab=billing'), '/select-space');
 });
 
 test('checkout asks Square for the listed price and comes back to this space', async () => {
@@ -86,9 +99,19 @@ test('checkout asks Square for the listed price and comes back to this space', a
   assert.equal((await refused({}, {}, { ...viewer, isFleetAdmin: true })).status, 400);
   assert.equal(checkoutRefusal(new Error('x')), null);
   assert.equal(sent.length, 1);
+
+  const { w } = await readWorkspace(redis, workspace.id);
+  const save = (more) => redis('SET', workspaceKey(workspace.id), JSON.stringify({ ...w, ...more }));
+  for (const more of [{ externalCustomerId: 'c1' }, { externalSubscriptionId: 's1', billingStatus: 'past_due' }]) {
+    await save({ plan: 'dev', ...more });
+    assert.equal((await refused({})).status, 409, 'no second subscription');
+  }
+  assert.equal(sent.length, 1);
+  await save({ plan: 'free', billingStatus: 'canceled', externalCustomerId: 'c1' });
+  assert.ok((await open({})).url, 'a canceled plan can be bought again');
   await suspendUser({ actorId: 'user_admin0000000001', userId, reason: 'test', redis });
   assert.equal((await refused({})).status, 403);
-  assert.equal(sent.length, 1, 'no call to Square for a refused request');
+  assert.equal(sent.length, 2, 'no call to Square for a refused request');
 });
 
 test('the vanilla checkout still comes back to /app', async () => {
