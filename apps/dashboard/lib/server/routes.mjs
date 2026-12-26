@@ -32,9 +32,26 @@ export function spacePath(space, page = 'today') {
   return `/space/${space}/${page}`;
 }
 
+/** The page that accepts an invitation. Its address never holds the token. */
+export const INVITE_PATH = '/invite';
+/** Holds the invitation token through sign-in. Only the server can read it. */
+export const INVITE_COOKIE = 'lm_invite';
+const INVITE_TOKEN = /^lmi_[A-Za-z0-9_-]{43}$/;
+
+/**
+ * An emailed link is /select-space?invite=<token>. proxy.ts moves the token into a cookie before
+ * anything else runs, so sign-in, its return page and later logs never see it.
+ * Returns null for any other address. A token of the wrong form gives { token: null }.
+ */
+export function inviteHandoff(pathname, searchParams) {
+  if ((pathname !== SELECT_SPACE_PATH && pathname !== INVITE_PATH) || !searchParams.has('invite')) return null;
+  const token = searchParams.get('invite');
+  return { token: INVITE_TOKEN.test(token) ? token : null };
+}
+
 /** Only same-site dashboard paths may be a sign-in return target. */
 export function safeReturnTo(path) {
-  if (path === SELECT_SPACE_PATH) return path;
+  if (path === SELECT_SPACE_PATH || path === INVITE_PATH) return path;
   if (typeof path !== 'string' || path.includes('..') || path.includes('\\') || path.includes('//')) {
     return SELECT_SPACE_PATH;
   }
