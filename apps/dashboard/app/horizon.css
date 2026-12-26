@@ -289,6 +289,22 @@ button.lm-log-row:hover { text-decoration: underline; text-decoration-color: var
 .lm-job[data-floating] { box-shadow: var(--shadow-3, var(--shadow-2)); }
 .lm-job-top, .lm-job-foot { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .lm-job-top > .lm-agent-logo { margin-left: auto; }
+/* The buttons stay together. With no room beside the owner they take the next line. */
+.lm-job-actions { display: flex; gap: 8px; margin-left: auto; }
+.lm-card-grip { display: grid; place-items: center; flex: none; width: 30px; height: 30px; margin: -4px -8px -4px 0; border-radius: 9px; color: var(--text-muted); cursor: grab; touch-action: none; -webkit-touch-callout: none; }
+.lm-job-top > .lm-card-grip:only-child, .lm-job-top > :not(.lm-agent-logo) + .lm-card-grip { margin-left: auto; }
+.lm-card-grip:hover, .lm-card-grip[aria-pressed="true"] { background: var(--surface-sunken); color: var(--text); }
+.lm-card-grip:focus-visible { outline: 2px solid var(--focus); outline-offset: 1px; }
+.lm-card-grip:disabled { opacity: .5; cursor: default; }
+[data-kanban-card]:has(.lm-card-grip[aria-pressed="true"]) { outline: 2px solid var(--focus); outline-offset: 2px; }
+[data-kanban-card][data-lifted] { opacity: .4; }
+.lm-move-menu { z-index: 60; min-width: 176px; padding: 6px; border: 1px solid var(--border); border-radius: var(--radius-lg); background: var(--surface-raised); color: var(--text); box-shadow: var(--shadow-3); }
+.lm-move-menu [role="menuitem"] { display: flex; align-items: center; gap: 9px; min-height: 40px; padding: 0 12px; border-radius: 10px; font-size: 14px; outline: none; cursor: pointer; }
+.lm-move-menu [role="menuitem"][data-highlighted] { background: var(--brand-subtle); color: var(--text); }
+.lm-move-menu i { flex: none; width: 10px; height: 10px; border-radius: 50%; background: var(--border-strong); }
+.lm-move-menu i[data-stage="done"] { background: var(--brand); }
+.lm-move-menu i[data-stage="active"] { background: var(--viz-2); }
+.lm-move-menu i[data-stage="blocked"] { background: var(--viz-5); }
 .lm-job h3 { font-size: 16px; line-height: 1.3; font-weight: 500; color: var(--text); overflow-wrap: anywhere; }
 .lm-job p { font-size: 13px; line-height: 1.45; color: var(--text-muted); overflow-wrap: anywhere; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 4; overflow: hidden; }
 .lm-job-foot { margin-top: auto; font-size: 12px; color: var(--text-muted); }
@@ -442,6 +458,8 @@ fieldset:not(.flex) > .lm-form-check { display: flex; }
   .lm-band-back { min-height: 44px; margin-bottom: 0; }
   .lm-band-actions :is(a, button) { min-height: 44px; }
   .lm-choice { min-height: 44px; }
+  .lm-card-grip { width: 44px; height: 44px; margin: -10px -12px -10px 0; }
+  .lm-move-menu [role="menuitem"] { min-height: 44px; }
   .lm-stat-grid { gap: 10px; }
   .lm-stat-tile { padding: 14px 16px; }
 }

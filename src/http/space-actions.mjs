@@ -7,7 +7,7 @@
 import { webStore } from "./web-store.mjs";
 import { isSuspendedSafe } from "./admin-roles.mjs";
 import { authorizeSpace, WorkspaceError } from "./workspaces.mjs";
-import { nudge, unblock, lane, confirmDone, keepOpen } from "./work.mjs";
+import { nudge, unblock, lane, confirmDone, keepOpen, moveJob } from "./work.mjs";
 import { writeDecision } from "../core/tools.mjs";
 import { interact } from "./interactions.mjs";
 import { disconnectSpaceApp } from "./space-access.mjs";
@@ -119,6 +119,7 @@ const ACTIONS = {
   keep_open: { permission: "write", intent: "work", run: (store, b, by) => keepOpen(store, { job: b.job, note: b.note, by }) },
   nudge: { permission: "write", intent: "work", run: (store, b, by) => nudge(store, { job: b.job, item: b.item, agent: b.agent, note: b.note, request_id: requestId(b.request_id), by }) },
   unblock: { permission: "write", intent: "work", run: (store, b, by) => unblock(store, { job: b.job, note: b.note, by }) },
+  move_job: { permission: "write", intent: "work", run: (store, b, by) => moveJob(store, { job: b.job, stage: b.stage, from: b.from, seen_at: b.seen_at, note: b.note, blocked_on: b.blocked_on, open_ok: b.open_ok, by }) },
   plan_priority: { permission: "write", intent: "work", run: (store, b, by) => lane(store, { plan: b.plan, status: b.status, why: b.why, by }) },
   comment: { permission: "write", intent: "work", run: comment },
   reassign: { permission: "manage-members", intent: "work", run: reassign },

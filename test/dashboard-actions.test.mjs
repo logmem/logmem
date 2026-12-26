@@ -52,7 +52,7 @@ const refused = (code) => (e) => { assert.equal(actionRefusal(e)?.body.code ?? a
 
 test("each action needs its own permission, and an unknown one is refused", () => {
   assert.deepEqual(actionRule("decide"), { permission: "approve", intent: "decide" });
-  for (const op of ["confirm_done", "keep_open", "nudge", "unblock", "plan_priority", "comment", "task_step", "task_done", "task_cant_do", "create_job"]) assert.deepEqual(actionRule(op), { permission: "write", intent: "work" });
+  for (const op of ["confirm_done", "keep_open", "nudge", "unblock", "move_job", "plan_priority", "comment", "task_step", "task_done", "task_cant_do", "create_job"]) assert.deepEqual(actionRule(op), { permission: "write", intent: "work" });
   for (const op of ["lanes", "constructor", "", undefined, {}]) assert.throws(() => actionRule(op), refused("invalid_action"));
 });
 
@@ -60,7 +60,7 @@ test("a viewer cannot take any action, and a contributor without approval cannot
   const t = await setup();
   const role = (r, n) => setMembership({ actorId: OWNER, workspaceId: t.workspace.id, userId: GUEST, role: r, spaces: { [t.space.id]: { role: r === "viewer" ? r : "editor", canApprove: false } }, requestId: `req-member-${n}` }, { redis: t.redis });
   await role("viewer", 1);
-  for (const op of ["decide", "confirm_done", "keep_open", "nudge", "unblock", "create_job"]) await assert.rejects(t.run(op, { job: "x", title: "X" }, GUEST), { status: 403 });
+  for (const op of ["decide", "confirm_done", "keep_open", "nudge", "unblock", "move_job", "create_job"]) await assert.rejects(t.run(op, { job: "x", title: "X" }, GUEST), { status: 403 });
   await role("contributor", 2);
   await assert.rejects(t.run("decide", {}, GUEST), { status: 403 });
   assert.equal((await t.run("create_job", { job: "task-1", title: "Allowed" }, GUEST)).ok, true);

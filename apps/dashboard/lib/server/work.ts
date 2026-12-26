@@ -15,6 +15,10 @@ export interface WorkJob {
   blockedNote: string | null;
   blockedType: string | null;
   blockedRef: string | null;
+  waits: { type: 'decision' | 'task'; ref: string | null; note: string }[];
+  stageAt: number;
+  /** A move of this person that the server does not show yet. */
+  moving?: boolean;
   lastSummary: string | null;
   updatedAt: number | null;
 }

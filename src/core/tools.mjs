@@ -441,6 +441,36 @@ async function write(ctx, ns, id, { kind, summary, trail, origin, payload, ts, e
 const workRules = (ctx) => (ctx.workRules === "warn" ? "warn" : "strict");
 
 /**
+ * The rules of a stage change: the Now fields to set and the log entry to write, or { error }.
+ * logmem_stage uses it for agents, and moveJob (src/http/work.mjs) for a person on the board.
+ */
+export function stageChange({ stage, note, blocked_on, strict = true, at }) {
+  // The params enum is advisory to clients; re-check here so a free-text
+  // stage never lands in Now and drops the job out of every stage count.
+  if (!STAGES.includes(stage)) return { error: `stage must be one of ${STAGES.join(", ")}; got ${JSON.stringify(stage)}` };
+  capText("note", note);
+  let reason = null;
+  let warning;
+  if (stage === "blocked") {
+    try {
+      reason = checkBlockedOn(blocked_on);
+    } catch (e) {
+      if (!(e instanceof BlockedError)) throw e;
+      if (strict) return { error: e.message };
+      warning = e.message;
+      reason = { type: "external", note: note ? String(note).slice(0, 300) : "No reason given" };
+    }
+  }
+  const kind = { blocked: "stuck", done: "done" }[stage] || "progress";
+  const text = stage === "blocked" ? (reason.parked ? `parked${reason.until ? ` until ${reason.until}` : ""}: ${note || reason.note}` : `blocked on ${reason.type}${reason.ref ? ` ${reason.ref}` : ""}: ${note || reason.note}`) : note ? `${stage}: ${note}` : `Stage -> ${stage}`;
+  return {
+    fields: { stage, stage_at: at, blocked_on: reason },
+    entry: { kind, summary: text.slice(0, LIMITS.summary), ...(reason ? { payload: { blocked_on: reason } } : {}) },
+    warning,
+  };
+}
+
+/**
  * The job a task or decision belongs to. Returns { job } (a job id that
  * exists), { warning } (warn mode, the call goes on), or { error }.
  */
@@ -1782,28 +1812,12 @@ export const TOOLS = [
     }),
     annotations: SET,
     async run({ job, stage, note, blocked_on }, ctx) {
-      // The params enum is advisory to clients; re-check here so a free-text
-      // stage never lands in Now and drops the job out of every stage count.
-      if (!STAGES.includes(stage)) return { ok: false, error: `stage must be one of ${STAGES.join(", ")}; got ${JSON.stringify(stage)}` };
-      capText("note", note);
+      const change = stageChange({ stage, note, blocked_on, strict: workRules(ctx) === "strict", at: clock(ctx) });
+      if (change.error) return { ok: false, error: change.error };
+      const { warning } = change;
       const { id } = parseRef(job, "job");
-      let reason = null;
-      let warning;
-      if (stage === "blocked") {
-        try {
-          reason = checkBlockedOn(blocked_on);
-        } catch (e) {
-          if (!(e instanceof BlockedError)) throw e;
-          if (workRules(ctx) === "strict") return { ok: false, error: e.message };
-          warning = e.message;
-          reason = { type: "external", note: note ? String(note).slice(0, 300) : "No reason given" };
-        }
-      }
-      const fields = { stage, stage_at: clock(ctx), blocked_on: stage === "blocked" ? reason : null };
-      const kind = { blocked: "stuck", done: "done" }[stage] || "progress";
-      const text = stage === "blocked" ? (reason.parked ? `parked${reason.until ? ` until ${reason.until}` : ""}: ${note || reason.note}` : `blocked on ${reason.type}${reason.ref ? ` ${reason.ref}` : ""}: ${note || reason.note}`) : note ? `${stage}: ${note}` : `Stage -> ${stage}`;
-      const entry = await write(ctx, "job", id, { kind, summary: text.slice(0, LIMITS.summary), ...(reason ? { payload: { blocked_on: reason } } : {}) });
-      const now = await ctx.store.setNow("job", id, fields);
+      const entry = await write(ctx, "job", id, change.entry);
+      const now = await ctx.store.setNow("job", id, change.fields);
       return { ok: true, job: id, now, entry, ...(warning ? { warning } : {}) };
     },
   },

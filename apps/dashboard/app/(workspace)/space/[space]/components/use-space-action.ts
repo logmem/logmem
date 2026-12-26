@@ -31,7 +31,7 @@ export function useSpaceAction(space: string): RunSpaceAction {
       } catch (e) {
         const known = e instanceof ActionError ? e : new ActionError('LogMem had a problem. Try again.');
         // Another person may have answered first, or the write may be saved. Show the current state.
-        if (refresh && (known.status === 409 || known.unknown)) router.refresh();
+        if (refresh && (known.status === 409 || known.status >= 500 || known.unknown)) router.refresh();
         return { ok: false, error: known.message, code: known.code, status: known.status, unknown: known.unknown };
       }
     },

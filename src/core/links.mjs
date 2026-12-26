@@ -35,6 +35,14 @@ export function checkBlockedOn(b) {
 
 const waitsOf = (now) => (Array.isArray(now?.waits) ? now.waits : []);
 
+/** The decisions and tasks a job still waits on. Each has its own answer, so no stage change clears one. */
+export function openWaits(now) {
+  const answerable = (w) => w?.type === "decision" || w?.type === "task";
+  const waits = waitsOf(now).filter(answerable);
+  const on = now?.blocked_on;
+  return answerable(on) && !waits.some((w) => w.ref === on.ref) ? [on, ...waits] : waits;
+}
+
 /** A task or decision was just created on job `id`: block the job on it. */
 export async function linkOpen(store, id, { type, ref, note, now = Date.now }) {
   const cur = await store.getNow("job", id);

@@ -73,9 +73,11 @@ test("a log entry keeps its key when a newer entry arrives, and twins get their 
 
 test("a job card moves only when a move can be saved", () => {
   const board = read("components/ui/kanban-board.tsx");
-  assert.match(board, /const movable = Boolean\(onChange\)/);
-  assert.match(board, /Press space to pick up/);
-  assert.doesNotMatch(read(`${PARTS}/work-view.tsx`), /onChange=\{(?!setStage)/);
+  assert.match(board, /const movable = Boolean\(onMove\)/);
+  assert.match(board, /Press Space, then use the arrow keys/);
+  const view = read(`${PARTS}/work-view.tsx`);
+  assert.match(view, /onMove=\{canWrite \? move : undefined\}/);
+  assert.match(view, /canWrite && job \? \([\s\S]*?<MoveMenu/);
 });
 
 test("the player stands on the landscape, for the task and for the preview", () => {
