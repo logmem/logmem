@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 import { Plus, Upload } from 'lucide-react';
+import { CreateWorkspaceForm, NotInvited, PersonalSpaceCard } from './start-workspace';
 import { shortHash } from '../../../lib/portability-model.mjs';
 
 export interface SelectableSpace {
@@ -38,21 +39,31 @@ export function SelectSpaceClient({
   workspaces,
   spaces,
   initialMode,
+  email,
+  canCreate,
+  hasPersonalSpace,
 }: {
   workspaces: SelectableWorkspace[];
   spaces: SelectableSpace[];
-  initialMode?: 'create' | 'import' | null;
+  initialMode?: 'create' | 'import' | 'workspace' | null;
+  email: string;
+  /** This account may create a workspace. */
+  canCreate: boolean;
+  /** An earlier one-click connection made a space that is not in the list yet. */
+  hasPersonalSpace: boolean;
 }) {
   const router = useRouter();
   const manageableWorkspaces = workspaces.filter((w) => w.role === 'owner' || w.role === 'admin');
   const creatableWorkspaces = workspaces.filter((w) => w.role !== 'viewer' && w.role !== 'contributor');
 
-  const [panel, setPanel] = useState<'none' | 'create' | 'import'>(
+  const [panel, setPanel] = useState<'none' | 'create' | 'import' | 'workspace'>(
     initialMode === 'import' && manageableWorkspaces.length > 0
       ? 'import'
       : initialMode === 'create' && creatableWorkspaces.length > 0
         ? 'create'
-        : 'none',
+        : canCreate && (initialMode === 'workspace' || (workspaces.length === 0 && !hasPersonalSpace))
+          ? 'workspace'
+          : 'none',
   );
   const [targetWs, setTargetWs] = useState(
     manageableWorkspaces[0]?.id || creatableWorkspaces[0]?.id || '',
@@ -169,11 +180,23 @@ export function SelectSpaceClient({
           <h1 className="font-heading text-xl font-bold text-[var(--brand)]">Select a space</h1>
           <p className="mt-1 text-xs text-[var(--text-muted)]">
             {spaces.length === 0
-              ? 'Create a space or import a portable LogMem bundle to get started.'
+              ? creatableWorkspaces.length > 0
+                ? 'Create a space or import a portable LogMem bundle to get started.'
+                : 'You are not in a space yet.'
               : 'Choose a space to enter, or create / import a new space.'}
           </p>
         </div>
         <div className="flex flex-wrap gap-2">
+          {canCreate && panel !== 'workspace' ? (
+            <button
+              type="button"
+              onClick={() => setPanel('workspace')}
+              className={`inline-flex min-h-[38px] items-center gap-1.5 rounded-[var(--radius-md)] border border-[var(--border)] bg-[var(--surface-sunken)] px-3 text-xs font-semibold text-[var(--text)] hover:border-[var(--border-strong)] ${FOCUS}`}
+            >
+              <Plus className="h-3.5 w-3.5" aria-hidden="true" />
+              <span>New workspace</span>
+            </button>
+          ) : null}
           {creatableWorkspaces.length > 0 ? (
             <button
               type="button"
@@ -196,6 +219,10 @@ export function SelectSpaceClient({
           ) : null}
         </div>
       </div>
+
+      {hasPersonalSpace ? <PersonalSpaceCard /> : null}
+      {panel === 'workspace' ? <CreateWorkspaceForm onCancel={workspaces.length > 0 || hasPersonalSpace ? () => setPanel('none') : undefined} /> : null}
+      {workspaces.length === 0 && !hasPersonalSpace && !canCreate ? <NotInvited email={email} /> : null}
 
       {panel === 'create' && creatableWorkspaces.length > 0 ? (
         <form
@@ -345,9 +372,13 @@ export function SelectSpaceClient({
       ) : null}
 
       {spaces.length === 0 ? (
-        <p className="text-sm text-[var(--text-muted)]">
-          You are not in a space yet. Ask a workspace admin for an invitation or import a space bundle above.
-        </p>
+        workspaces.length > 0 ? (
+          <p className="text-sm text-[var(--text-muted)]">
+            {creatableWorkspaces.length > 0
+              ? 'You have no space yet. Create one or import a space bundle above.'
+              : 'You have no space yet. Ask a workspace owner to give you access to one.'}
+          </p>
+        ) : null
       ) : (
         <ul className="space-y-2.5">
           {spaces.map((s) => (
