@@ -2547,15 +2547,21 @@ export async function keywordRecall(store, query, limit) {
   const docs = [];
   const read_warnings = [];
   for (const ns of ["channel", "job", "agent"]) {
-    for (const id of (await store.list(ns)).slice(0, 200)) {
-      let log;
-      try {
-        log = await store.readLog(ns, id, { reverse: true, limit: 500 });
-        appendLogWarnings(read_warnings, "ref", `${ns}:${id}`, log);
-      } catch (e) {
-        read_warnings.push(readWarning("ref", `${ns}:${id}`, e));
+    const ids = (await store.list(ns)).slice(0, 200);
+    // Logs are read in groups of 20 at once, and used in the order of the list.
+    let group = [];
+    for (let i = 0; i < ids.length; i++) {
+      const id = ids[i];
+      if (i % 20 === 0) {
+        group = await Promise.allSettled(ids.slice(i, i + 20).map((x) => store.readLog(ns, x, { reverse: true, limit: 500 })));
+      }
+      const read = group[i % 20];
+      if (read.status === "rejected") {
+        read_warnings.push(readWarning("ref", `${ns}:${id}`, read.reason));
         continue;
       }
+      const log = read.value;
+      appendLogWarnings(read_warnings, "ref", `${ns}:${id}`, log);
       for (const e of log) {
         const tokens = tokenizeRecall(`${e.summary || ""} ${JSON.stringify(e.payload ?? "")}`, true);
         if (!tokens.length) continue;

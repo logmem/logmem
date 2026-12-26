@@ -1,6 +1,7 @@
 import { requireSpace } from '../../../../../lib/server/auth';
 import { getActivityData } from '../../../../../lib/server/activity';
 import { PageHeader, StatePanel, RetryButton, StatusStrip } from '../../../../../components/ui';
+import { RecallForm } from '../components/recall-form';
 import { ActivityView } from '../components/activity-view';
 
 export const dynamic = 'force-dynamic';
@@ -16,6 +17,8 @@ export default async function ActivityPage({ params }: { params: Promise<{ space
         title="Activity"
         subtitle={`Newest-first entries in space:${space} · LogMem never rewrites what an agent wrote.`}
       />
+
+      <RecallForm space={space} />
 
       {coverageNote && !unavailable ? (
         <StatusStrip message={coverageNote} tone="info" dismissible={false} />
