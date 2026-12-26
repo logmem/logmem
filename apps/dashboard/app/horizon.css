@@ -180,6 +180,7 @@ main h2.font-heading > span[class] { font-family: var(--font-sans); letter-spaci
 .lm-agent-logo img { width: 62%; height: 62%; object-fit: contain; }
 .lm-agent-logo[data-size="sm"] { width: 26px; height: 26px; border-radius: 9px; font-size: 12px; }
 .lm-agent-logo[data-size="lg"] { width: 40px; height: 40px; border-radius: 11px; }
+.lm-agent-logo[data-size="xl"] { width: 48px; height: 48px; border-radius: 13px; font-size: 17px; }
 .lm-agent-logo[data-size="round"] { width: 44px; height: 44px; border-radius: 50%; }
 
 .lm-need-chip, .lm-due { display: inline-flex; align-items: center; align-self: flex-start; min-height: 24px; padding: 0 9px; border-radius: var(--radius-pill); font-size: 12px; font-weight: 500; white-space: nowrap; }
@@ -190,6 +191,7 @@ main h2.font-heading > span[class] { font-family: var(--font-sans); letter-spaci
 .lm-due { background: var(--surface-sunken); color: var(--text-muted); }
 .lm-due[data-tone="danger"] { background: var(--danger-subtle); color: var(--danger); }
 .lm-due[data-tone="success"] { background: var(--success-subtle); color: var(--success); }
+.lm-due[data-tone="info"] { background: var(--info-subtle); color: var(--info); }
 .lm-due[data-tone="warning"] { background: var(--warning-subtle); color: var(--warning); }
 .lm-need { display: flex; flex-direction: column; gap: 10px; min-width: 0; padding: 22px; }
 .lm-brief-panel { min-width: 0; padding: 22px 24px; }
@@ -232,6 +234,7 @@ main h2.font-heading > span[class] { font-family: var(--font-sans); letter-spaci
 /* One item in a list card: logo, text, buttons. */
 .lm-item { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 10px 14px; margin-inline: -12px; padding: 16px 12px; scroll-margin-block: 96px; position: relative; }
 .lm-item::before { content: ""; position: absolute; inset: 0 12px auto; border-top: 1px solid var(--border); }
+.lm-item.items-center { align-items: center; }
 .lm-item:last-child { padding-bottom: 4px; }
 .lm-item[data-kb-active="true"] { border-radius: var(--radius-md); background: var(--brand-subtle); outline: 2px solid var(--focus); outline-offset: -2px; }
 .lm-item-main { flex: 1 1 260px; min-width: 0; }
@@ -253,6 +256,81 @@ main h2.font-heading > span[class] { font-family: var(--font-sans); letter-spaci
 button.lm-log-row:hover { text-decoration: underline; text-decoration-color: var(--border-strong); text-underline-offset: 3px; }
 .lm-log-row:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
 
+/* Work and Plans share one bar: the switch, how much is done, and the filters. */
+.lm-bar-search { display: flex; align-items: center; gap: 10px; flex: 1 1 220px; min-width: 0; min-height: 44px; padding: 0 14px; border-radius: var(--radius-md); background: var(--surface-sunken); color: var(--text-muted); }
+.lm-bar-search input { flex: 1; min-width: 0; min-height: 44px; background: none; font-size: 14px; color: var(--text); outline: none; }
+.lm-bar-search:focus-within { outline: 2px solid var(--focus); outline-offset: 2px; }
+.lm-done { flex: 1 1 260px; min-width: 0; font-size: 13px; color: var(--text-muted); }
+.lm-done > p { display: flex; justify-content: space-between; gap: 12px; margin-bottom: 8px; }
+.lm-done b { font-weight: 600; color: var(--text); }
+.lm-done-track { display: flex; gap: 2px; height: 10px; overflow: hidden; border-radius: var(--radius-pill); background: var(--surface-sunken); }
+.lm-done-track i { min-width: 4px; }
+.lm-done-track i, .lm-board-head i { background: var(--border-strong); }
+:is(.lm-done-track, .lm-board-head) i[data-stage="done"] { background: var(--brand); }
+:is(.lm-done-track, .lm-board-head) i[data-stage="active"] { background: var(--viz-2); }
+:is(.lm-done-track, .lm-board-head) i[data-stage="blocked"] { background: var(--viz-5); }
+
+/* The board. A stage is a title and its cards. It has no box. */
+.lm-board { display: grid; grid-template-columns: minmax(0, 1fr); align-items: start; gap: 18px; padding-top: 10px; }
+.lm-board-col { min-width: 0; border-radius: 24px; }
+.lm-board-col[data-target] { outline: 2px dashed var(--brand); outline-offset: 6px; }
+.lm-board-head { display: flex; align-items: center; gap: 9px; margin-bottom: 12px; padding: 0 6px; font-size: 15px; line-height: 20px; font-weight: 600; color: var(--text); }
+.lm-board-head i { flex: none; width: 10px; height: 10px; border-radius: 50%; }
+.lm-board-head span { font-weight: 400; color: var(--text-muted); }
+.lm-board-cards { display: grid; grid-template-columns: minmax(0, 1fr); align-items: start; gap: 12px; }
+@media (min-width: 640px) {
+  .lm-board { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .lm-board[data-one] { grid-template-columns: minmax(0, 1fr); }
+  .lm-board[data-one] .lm-board-cards { grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); align-items: stretch; }
+}
+@media (min-width: 1180px) { .lm-board:not([data-one]) { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+.lm-job { position: relative; display: flex; flex-direction: column; gap: 9px; height: 100%; padding: 18px; border-radius: var(--radius-lg); background: var(--surface); box-shadow: var(--shadow-card); }
+.lm-job[data-floating] { box-shadow: var(--shadow-3, var(--shadow-2)); }
+.lm-job-top, .lm-job-foot { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.lm-job-top > .lm-agent-logo { margin-left: auto; }
+.lm-job h3 { font-size: 16px; line-height: 1.3; font-weight: 500; color: var(--text); overflow-wrap: anywhere; }
+.lm-job p { font-size: 13px; line-height: 1.45; color: var(--text-muted); overflow-wrap: anywhere; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 4; overflow: hidden; }
+.lm-job-foot { margin-top: auto; font-size: 12px; color: var(--text-muted); }
+.lm-job-foot > span:first-child { flex: 1 1 60px; min-width: 0; overflow-wrap: anywhere; }
+/* The whole card opens the record. Its other buttons stay above that link. */
+.lm-open-all::after { content: ""; position: absolute; inset: 0; border-radius: inherit; }
+.lm-open-all:hover { text-decoration: underline; text-underline-offset: 3px; }
+.lm-open-all:focus-visible { outline: none; }
+:is(.lm-job, .lm-agent-card):has(.lm-open-all:focus-visible) { outline: 2px solid var(--focus); outline-offset: 2px; }
+:is(.lm-job, .lm-agent-card) :is(button, a:not(.lm-open-all)) { position: relative; z-index: 1; }
+:is(ul, ol).lm-soft.lm-list:not(.overflow-hidden) { padding-block: 18px; }
+.lm-list > .lm-item:first-child { padding-top: 4px; }
+.lm-list > .lm-item:first-child::before { display: none; }
+
+/* Agents. */
+.lm-agent-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(300px, 100%), 1fr)); gap: 14px; }
+.lm-agent-card { position: relative; display: flex; flex-direction: column; gap: 14px; height: 100%; padding: 22px; }
+.lm-agent-card h2 { font-family: var(--font-display); font-size: 22px; line-height: 1.2; font-weight: var(--display-weight); letter-spacing: -0.02em; color: var(--text); overflow-wrap: anywhere; }
+.lm-agent-card-foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; margin-top: auto; padding-top: 12px; border-top: 1px solid var(--border); font-size: 13px; color: var(--text-muted); }
+.lm-band-named { display: flex; align-items: center; gap: 16px; }
+.lm-band-named > h1 { min-width: 0; }
+
+/* A walkthrough: one step in one large card on the landscape. */
+.lm-walk {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  min-height: calc(100dvh - 88px);
+  margin-inline: -20px;
+  padding: 24px;
+  border-radius: var(--radius-band);
+  background: var(--band-picture) center bottom / cover;
+}
+/* The player of a task has no menu beside or under it, so the picture fills the screen. */
+.lm-walk[data-full] { min-height: calc(100dvh - 32px); margin-bottom: -24px; }
+.lm-walk > .lm-glass { padding: 10px 16px; font-size: 14px; color: var(--text); }
+.lm-walk-back { align-self: flex-start; display: inline-flex; align-items: center; gap: 6px; min-height: 44px; border-radius: var(--radius-md); }
+.lm-walk-back:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+.lm-walk-stage { display: grid; grid-template-columns: minmax(0, 1fr); gap: 18px; align-items: start; width: 100%; max-width: 980px; margin: auto; }
+@media (min-width: 1024px) { .lm-walk-stage:has(> nav) { grid-template-columns: 240px minmax(0, 1fr); } }
+.lm-walk-card { min-width: 0; padding: 34px 38px; }
+.lm-walk-card h2.font-heading { font-size: 34px; line-height: 1.12; }
+
 /* The three charts of the Brief. */
 .lm-chart { display: flex; flex-direction: column; min-width: 0; min-height: 268px; padding: 20px 22px; }
 .lm-chart[data-held] { outline: 2px solid var(--focus); outline-offset: 2px; }
@@ -260,10 +338,10 @@ button.lm-log-row:hover { text-decoration: underline; text-decoration-color: var
 .lm-grip { display: grid; place-items: center; flex: none; width: 32px; height: 32px; margin: -6px -8px 0 0; border-radius: var(--radius-sm); color: var(--text-muted); }
 .lm-grip:is(:hover, [aria-pressed="true"]) { background: var(--surface-sunken); color: var(--text); }
 .lm-brief-switch { display: inline-flex; padding: 3px; border-radius: var(--radius-md); background: var(--surface-sunken); }
-.lm-brief-switch button { min-height: 28px; padding: 0 9px; border-radius: 9px; font-size: 12px; color: var(--text-muted); }
-.lm-brief-switch[data-size="lg"] button { min-height: 38px; padding: 0 14px; border-radius: 11px; font-size: 13px; }
-.lm-brief-switch button:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
-.lm-brief-switch button[aria-pressed="true"] { background: var(--surface); color: var(--text); font-weight: 600; }
+.lm-brief-switch :is(a, button) { display: inline-flex; align-items: center; justify-content: center; min-height: 28px; padding: 0 9px; border-radius: 9px; font-size: 12px; color: var(--text-muted); }
+.lm-brief-switch[data-size="lg"] :is(a, button) { min-height: 38px; padding: 0 14px; border-radius: 11px; font-size: 13px; }
+.lm-brief-switch :is(a, button):focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+.lm-brief-switch :is([aria-pressed="true"], [aria-current="page"]) { background: var(--surface); color: var(--text); font-weight: 600; }
 .lm-day-bar { display: flex; flex-direction: column; align-items: center; gap: 6px; width: 100%; border-radius: var(--radius-sm); font-size: 12px; color: var(--text-muted); }
 .lm-day-track { display: flex; align-items: flex-end; justify-content: center; width: 100%; height: 112px; }
 .lm-day-track i { width: min(24px, 70%); border-radius: 4px 4px 0 0; background: color-mix(in srgb, var(--viz-1) 60%, var(--surface)); }
@@ -279,7 +357,12 @@ button.lm-log-row:hover { text-decoration: underline; text-decoration-color: var
   .lm-band[data-kind="hero"] { --band-overlap: 54px; gap: 18px; }
   .lm-band[data-kind="hero"] h1.lm-band-title { font-size: 44px; }
   .lm-grip { width: 44px; height: 44px; margin: -12px -14px 0 0; }
-  .lm-brief-switch button, .lm-brief-switch[data-size="lg"] button { min-height: 44px; }
+  .lm-brief-switch :is(a, button), .lm-brief-switch[data-size="lg"] :is(a, button) { min-height: 44px; }
+  .lm-walk { margin-inline: -8px; padding: 16px 12px; border-radius: 24px; }
+  .lm-walk[data-full] { margin-bottom: -64px; }
+  .lm-walk-card { padding: 22px 20px; }
+  .lm-bar > .lm-done { order: 1; flex-basis: 100%; }
+  .lm-bar > .basis-full { order: 2; }
   .lm-item-main, .lm-item-actions { flex-basis: 100%; }
   .lm-fold { padding: 10px 18px; }
   .lm-need, .lm-brief-panel, .lm-chart { padding: 18px; }

@@ -23,6 +23,8 @@ export interface PlanJob {
   title: string;
   stage: string;
   owner: string | null;
+  /** The owner as stored, for the logo and the name. */
+  ownerRef: string | null;
   due: string | null;
   overdue: boolean;
   waits: string | null;

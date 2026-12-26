@@ -9,9 +9,6 @@ import { SendBackDialog } from './send-back-dialog';
 import { useSpaceAction } from './use-space-action';
 import { WalkPlayer } from './walk-player';
 
-const FOCUS =
-  'focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus)]';
-
 export function TaskWalkView({ space, task, canWrite }: { space: string; task: TaskDetail; canWrite: boolean }) {
   const router = useRouter();
   const run = useSpaceAction(space);
@@ -22,15 +19,15 @@ export function TaskWalkView({ space, task, canWrite }: { space: string; task: T
   const canAct = task.canFinish && canWrite;
 
   return (
-    <div className="mx-auto max-w-4xl space-y-6 font-sans">
-      <Link href={`/space/${space}/tasks/${encodeURIComponent(task.trail)}`} className={`inline-flex min-h-[32px] items-center gap-1.5 text-xs font-medium text-[var(--text-muted)] hover:text-[var(--link)] ${FOCUS}`}>
-        <ArrowLeft aria-hidden="true" className="h-3.5 w-3.5" />
+    <div data-full className="lm-walk font-sans">
+      <Link href={`/space/${space}/tasks/${encodeURIComponent(task.trail)}`} className="lm-glass lm-walk-back">
+        <ArrowLeft aria-hidden="true" className="size-4" />
         Back to the task
       </Link>
       {task.closed ? (
-        <section role="status" className="space-y-2 lm-soft p-5 md:p-6 text-sm text-[var(--text)] md:p-6">
-          <p className="text-xs font-medium text-[var(--text-muted)]">{task.closed.cantDo ? 'Sent back' : 'Finished'}</p>
-          <h1 className="font-heading text-xl font-bold break-words">{task.summary}</h1>
+        <section role="status" className="lm-soft lm-walk-card m-auto w-full max-w-[720px] space-y-2 text-base text-[var(--text)]">
+          <p className="text-[13px] font-medium text-[var(--text-muted)]">{task.closed.cantDo ? 'Sent back' : 'Finished'}</p>
+          <h1 className="lm-card-title">{task.summary}</h1>
           {task.closed.note && <p className="whitespace-pre-wrap text-[var(--text-muted)] break-words">{task.closed.note}</p>}
         </section>
       ) : (
@@ -60,7 +57,7 @@ export function TaskWalkView({ space, task, canWrite }: { space: string; task: T
             }}
             onCantFinish={() => setCantFinish(true)}
           />
-          {!canAct && <p className="text-sm text-[var(--text-muted)]">{task.canFinish ? 'Your role cannot change tasks in this space.' : `Only ${task.to === 'a teammate' ? 'the person it is for' : task.to} can tick these steps.`}</p>}
+          {!canAct && <p className="lm-glass mx-auto">{task.canFinish ? 'Your role cannot change tasks in this space.' : `Only ${task.to === 'a teammate' ? 'the person it is for' : task.to} can tick these steps.`}</p>}
         </>
       )}
       {cantFinish && <SendBackDialog task={task} run={run} onClose={() => setCantFinish(false)} />}

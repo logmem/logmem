@@ -1,6 +1,6 @@
 // Pure view model for the Next.js Agent Details route (/space/[space]/agents/[agent]).
 // Derives AgentStatus tasks and AgentTrace waterfall spans strictly from real LogMem data.
-import { shortName } from './inbox-model.mjs';
+import { shortName, whoLabel } from './inbox-model.mjs';
 
 const AGENT_ID_RE = /^[a-zA-Z0-9._-]{1,80}$/;
 
@@ -139,7 +139,7 @@ export function buildAgentDetail(rawView, rawJobs = [], now = Date.now()) {
       id: `handoff-${h.trail || i}`,
       label: String(h.summary || 'Pending handoff'),
       status: 'pending',
-      meta: h.by ? `from ${shortName(String(h.by))}` : 'handoff',
+      meta: h.by ? `from ${whoLabel(String(h.by))}` : 'handoff',
     })),
     ...ownedJobs
       .filter((j) => j.stage === 'active' || j.stage === 'blocked')
@@ -189,6 +189,7 @@ export function buildAgentDetail(rawView, rawJobs = [], now = Date.now()) {
     handoffs: handoffs.map((h, i) => ({
       id: String(h.trail || `h-${i}`),
       by: h.by ? shortName(String(h.by)) : 'unknown',
+      byRef: h.by ? String(h.by) : null,
       summary: String(h.summary || ''),
       ts: Number(h.ts || 0),
       where: h.job ? String(h.job) : null,

@@ -1,5 +1,5 @@
 // Pure view model for the Next.js Agents route (/space/[space]/agents).
-import { shortName } from './inbox-model.mjs';
+import { countWord, shortName } from './inbox-model.mjs';
 
 export function normalizeAgents(rawAgents = []) {
   if (!Array.isArray(rawAgents)) return [];
@@ -31,13 +31,48 @@ export function normalizeAgents(rawAgents = []) {
     .sort((a, b) => (b.lastTs || 0) - (a.lastTs || 0));
 }
 
+/** The three groups of the tiles and the filter bar. */
+export const presenceOf = (a) => (a.state === 'active' ? 'active' : a.state === 'idle' || a.state === 'recent' ? 'idle' : 'quiet');
+
+/** What one agent shows as its state: blocked first, then what it does. */
+export function agentStatus(a) {
+  if (a.blocked) return { state: 'blocked', label: 'Blocked' };
+  const state = presenceOf(a);
+  if (state === 'active') return { state, label: a.doing ? 'Working' : 'Waiting' };
+  return { state, label: state === 'idle' ? 'Idle' : 'Quiet' };
+}
+
+export const AGENT_FILTERS = [
+  ['all', 'All', () => true],
+  ['active', 'Active', (a) => presenceOf(a) === 'active'],
+  ['idle', 'Idle', (a) => presenceOf(a) === 'idle'],
+  ['quiet', 'Quiet', (a) => presenceOf(a) === 'quiet'],
+  ['blocked', 'Blocked', (a) => a.blocked],
+  ['no-now', 'No current work', (a) => !a.doing],
+];
+
+/** The agents that match the text and the chosen filter. */
+export function filterAgents(agents = [], { filter = 'all', query = '' } = {}) {
+  const q = query.trim().toLowerCase();
+  const match = AGENT_FILTERS.find(([id]) => id === filter)?.[2] ?? (() => true);
+  return agents.filter((a) => match(a) && (!q || [a.id, a.name, a.role, a.doing, a.recapSummary, a.surface].filter(Boolean).join(' ').toLowerCase().includes(q)));
+}
+
+/** The sentence under the title of Agents. */
+export function agentsSentence({ total, active }) {
+  if (!total) return 'Agents appear here when they write to this space.';
+  const some = active ? countWord(active) : 'None';
+  return `${some} of ${countWord(total).toLowerCase()} ${total === 1 ? 'agent' : 'agents'} wrote recently. This does not show whether an agent can be reached.`;
+}
+
 export function agentCounts(agents = []) {
   let active = 0;
   let idle = 0;
   let quiet = 0;
   for (const a of agents) {
-    if (a.state === 'active') active += 1;
-    else if (a.state === 'idle' || a.state === 'recent') idle += 1;
+    const p = presenceOf(a);
+    if (p === 'active') active += 1;
+    else if (p === 'idle') idle += 1;
     else quiet += 1;
   }
   return { total: agents.length, active, idle, quiet };

@@ -1,5 +1,5 @@
 // Pure view model for the Next.js Work route (/space/[space]/work).
-import { shortName } from './inbox-model.mjs';
+import { countWord, shortName } from './inbox-model.mjs';
 
 const STAGE_ORDER = ['blocked', 'active', 'open', 'done'];
 
@@ -57,4 +57,17 @@ export function filterJobsByStage(jobs = [], stage = 'all') {
     return jobs.filter((j) => !['active', 'blocked', 'done'].includes(j.stage));
   }
   return jobs.filter((j) => j.stage === stage);
+}
+
+/** The sentence under the title of Work. */
+export function workSentence({ all, active, blocked }) {
+  if (!all) return 'Each job has one owner, one stage and its own log.';
+  const moving = `${countWord(active)} ${active === 1 ? 'job is' : 'jobs are'} moving.`;
+  return blocked ? `${moving} ${countWord(blocked)} ${blocked === 1 ? 'is' : 'are'} blocked.` : `${moving} None is blocked.`;
+}
+
+/** Whole percent. It says 100 only when every job is done, and 0 only when none is. */
+export function donePercent(done, total) {
+  if (!total) return 0;
+  return done === total ? 100 : Math.min(99, Math.max(done ? 1 : 0, Math.round((done / total) * 100)));
 }
