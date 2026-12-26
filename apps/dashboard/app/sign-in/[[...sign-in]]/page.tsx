@@ -15,10 +15,10 @@ export default async function SignInPage({
 }) {
   const returnTo = safeRenewTarget((await searchParams).returnTo || '/select-space');
   return (
-    <main className="min-h-screen flex flex-col items-center justify-center gap-6 bg-[var(--bg)] text-[var(--text)] p-4">
+    <main className="lm-gate">
       <div className="text-center">
         <h1 className="flex justify-center"><Logo className="h-8 w-auto" /></h1>
-        <p className="text-sm text-[var(--text-muted)]">Shared memory for autonomous agent teams</p>
+        <p className="mt-2 text-[15px] text-[var(--text-muted)]">Shared memory for autonomous agent teams</p>
       </div>
       {/* Catch-all Clerk pages read the URL, so they sit in a Suspense boundary. */}
       <Suspense>
@@ -26,7 +26,7 @@ export default async function SignInPage({
           <SignIn routing="path" path="/sign-in" forceRedirectUrl={returnTo} signUpForceRedirectUrl={returnTo} />
         </AfterStart>
       </Suspense>
-      <p className="text-xs text-[var(--text-muted)]">
+      <p className="lm-glass px-5 py-3 text-center text-sm text-[var(--text)]">
         {returnTo === INVITE_PATH
           ? 'To accept your invitation, use the email address it was sent to.'
           : 'Need an invitation? Contact your workspace administrator.'}

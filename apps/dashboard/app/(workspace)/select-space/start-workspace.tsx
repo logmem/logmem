@@ -4,12 +4,11 @@
 import { useRouter } from 'next/navigation';
 import { useRef, useState, type FormEvent } from 'react';
 import { SignOutButton } from '@clerk/nextjs';
+import { ACTION_BUTTON, MAIN_BUTTON } from '../space/[space]/components/action-button';
 
 const FOCUS =
   'focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus)]';
-const FIELD = `min-h-[44px] w-full rounded-[var(--radius-md)] border border-[var(--border)] bg-[var(--surface)] px-3 text-sm text-[var(--text)] ${FOCUS}`;
-const PRIMARY = `inline-flex min-h-[44px] items-center rounded-[var(--radius-md)] bg-[var(--action)] px-4 text-sm font-semibold text-[var(--on-action)] hover:bg-[var(--action-hover)] disabled:opacity-50 ${FOCUS}`;
-const PANEL = 'space-y-3 rounded-[var(--radius-md)] border border-[var(--border)] bg-[var(--surface-sunken)] p-4';
+const PANEL = 'lm-tint space-y-3';
 
 const ERROR_TEXT: Record<string, string> = {
   signup_closed: 'Your email address is not invited to the beta yet.',
@@ -91,20 +90,20 @@ export function CreateWorkspaceForm({ onCancel, next }: { onCancel?: () => void;
   return (
     <form onSubmit={submit} aria-labelledby="create-workspace-h" className={PANEL}>
       <div>
-        <h2 id="create-workspace-h" className="text-sm font-semibold">Create a workspace</h2>
-        <p className="text-xs text-[var(--text-muted)]">A workspace holds your business or team. You can add more spaces later.</p>
+        <h2 id="create-workspace-h" className="font-heading">Create a workspace</h2>
+        <p className="mt-1 text-sm text-[var(--text-muted)]">A workspace holds your business or team. You can add more spaces later.</p>
       </div>
-      <label className="block space-y-1 text-xs font-medium">
+      <label className="lm-form-label">
         <span>Workspace name</span>
-        <input name="name" required maxLength={80} autoComplete="organization" className={FIELD} />
+        <input name="name" required maxLength={80} autoComplete="organization" className="lm-form-field" />
       </label>
-      <label className="block space-y-1 text-xs font-medium">
+      <label className="lm-form-label">
         <span>First space name</span>
-        <input name="firstSpaceName" required maxLength={80} defaultValue="Operations" autoComplete="off" className={FIELD} />
+        <input name="firstSpaceName" required maxLength={80} defaultValue="Operations" autoComplete="off" className="lm-form-field" />
       </label>
-      <label className="block space-y-1 text-xs font-medium">
+      <label className="lm-form-label">
         <span>Business type (optional)</span>
-        <select value={type} onChange={(e) => setType(e.target.value)} className={FIELD}>
+        <select value={type} onChange={(e) => setType(e.target.value)} className="lm-form-field">
           <option value="">Choose later</option>
           <option value="solo">Solo operator</option>
           <option value="development">Development</option>
@@ -114,16 +113,16 @@ export function CreateWorkspaceForm({ onCancel, next }: { onCancel?: () => void;
         </select>
       </label>
       {type && (
-        <label className="flex min-h-[44px] items-center gap-2 text-sm">
-          <input type="checkbox" name="withSample" className={`size-4 ${FOCUS}`} />
+        <label className="lm-form-check">
+          <input type="checkbox" name="withSample" />
           <span>Add labeled sample work for this business type. It arrives in the space in the first minutes.</span>
         </label>
       )}
-      {error && <p role="alert" className="text-sm text-[var(--danger)]">{error}</p>}
+      {error && <p role="alert" className="lm-note" data-tone="danger">{error}</p>}
       <div className="flex flex-wrap gap-2">
-        <button type="submit" disabled={busy} className={PRIMARY}>{busy ? 'Creating…' : 'Create workspace'}</button>
+        <button type="submit" disabled={busy} className={MAIN_BUTTON}>{busy ? 'Creating…' : 'Create workspace'}</button>
         {onCancel && (
-          <button type="button" disabled={busy} onClick={onCancel} className={`min-h-[44px] rounded-[var(--radius-md)] border border-[var(--border)] bg-[var(--surface)] px-4 text-sm ${FOCUS}`}>
+          <button type="button" disabled={busy} onClick={onCancel} className={ACTION_BUTTON}>
             Cancel
           </button>
         )}
@@ -136,10 +135,10 @@ export function PersonalSpaceCard({ next }: { next?: string }) {
   const { start, busy, error } = useStart(next);
   return (
     <div className={PANEL}>
-      <h2 className="text-sm font-semibold">You already have a personal space</h2>
+      <h2 className="font-heading">You already have a personal space</h2>
       <p className="text-sm text-[var(--text-muted)]">An app you connected earlier writes to it. Open it here to see that work.</p>
-      {error && <p role="alert" className="text-sm text-[var(--danger)]">{error}</p>}
-      <button type="button" disabled={busy} onClick={() => void start({ action: 'open-personal-space' })} className={PRIMARY}>
+      {error && <p role="alert" className="lm-note" data-tone="danger">{error}</p>}
+      <button type="button" disabled={busy} onClick={() => void start({ action: 'open-personal-space' })} className={MAIN_BUTTON}>
         {busy ? 'Opening…' : 'Open my personal space'}
       </button>
     </div>
@@ -149,13 +148,13 @@ export function PersonalSpaceCard({ next }: { next?: string }) {
 export function NotInvited({ email }: { email: string }) {
   return (
     <div className={PANEL}>
-      <h2 className="text-sm font-semibold">You cannot create a workspace yet</h2>
+      <h2 className="font-heading">You cannot create a workspace yet</h2>
       <p className="text-sm text-[var(--text-muted)]">
         LogMem is in a closed beta, and <strong className="break-all text-[var(--text)]">{email || 'this account'}</strong> is not
         invited yet. Join the waitlist, or ask a workspace owner to invite you to their workspace.
       </p>
       <div className="flex flex-wrap items-center gap-3">
-        <a href="https://logmem.si/#early-access" className={PRIMARY}>Join the waitlist</a>
+        <a href="https://logmem.si/#early-access" className={MAIN_BUTTON}>Join the waitlist</a>
         <SignOutButton redirectUrl="/sign-in">
           <button type="button" className={`min-h-[44px] text-sm text-[var(--link)] underline ${FOCUS}`}>Use another account</button>
         </SignOutButton>

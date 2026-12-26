@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { Fragment, useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
 import {
   Check,
   Copy,
@@ -16,6 +16,8 @@ import {
 } from 'lucide-react';
 import type { SpaceSettingsData } from '../../../../../lib/server/portability';
 import type { BillingOverviewData } from '../../../../../lib/server/billing';
+import { ROW_BUTTON } from '../../../../../components/ui/row-button';
+import { ACTION_BUTTON, MAIN_BUTTON } from './action-button';
 import { BillingTab } from './billing-tab';
 import {
   BUNDLE_MODES,
@@ -28,8 +30,6 @@ import {
   visiblePresets,
 } from '../../../../../lib/portability-model.mjs';
 
-const FOCUS =
-  'focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus)]';
 
 function arrayBufferToBase64(buf: ArrayBuffer): string {
   const bytes = new Uint8Array(buf);
@@ -573,72 +573,46 @@ export function SpaceSettingsView({
     destination === 'current' && conflictMode === 'overwrite' && (plan?.wouldOverwrite || 0) > 0;
 
   return (
-    <div className="lm-overlap space-y-6 font-sans">
-      <div
-        role="tablist"
-        aria-label="Space settings sections"
-        className="lm-bar"
-      >
-        <button
-          type="button"
-          role="tab"
-          aria-selected={tab === 'members'}
-          onClick={() => selectTab('members')}
-          className="lm-choice"
-        >
-          Members &amp; RBAC
-        </button>
-        <button
-          type="button"
-          role="tab"
-          aria-selected={tab === 'billing'}
-          onClick={() => selectTab('billing')}
-          className="lm-choice"
-        >
-          Plan &amp; Billing
-        </button>
-        {canExport ? (
-          <button
-            type="button"
-            role="tab"
-            aria-selected={tab === 'export'}
-            onClick={() => selectTab('export')}
-            className="lm-choice"
-          >
-            Export &amp; Handoff
+    <div className="lm-overlap space-y-3.5 font-sans">
+      <div className="lm-bar">
+        <div role="tablist" aria-label="Space settings sections" className="lm-brief-switch" data-size="lg">
+          <button type="button" role="tab" aria-selected={tab === 'members'} onClick={() => selectTab('members')}>
+            Members &amp; RBAC
           </button>
-        ) : null}
-        {canImport ? (
-          <button
-            type="button"
-            role="tab"
-            aria-selected={tab === 'import'}
-            onClick={() => selectTab('import')}
-            className="lm-choice"
-          >
-            Import
+          <button type="button" role="tab" aria-selected={tab === 'billing'} onClick={() => selectTab('billing')}>
+            Plan &amp; Billing
           </button>
-        ) : null}
+          {canExport ? (
+            <button type="button" role="tab" aria-selected={tab === 'export'} onClick={() => selectTab('export')}>
+              Export &amp; Handoff
+            </button>
+          ) : null}
+          {canImport ? (
+            <button type="button" role="tab" aria-selected={tab === 'import'} onClick={() => selectTab('import')}>
+              Import
+            </button>
+          ) : null}
+        </div>
       </div>
 
       {tab === 'billing' ? <BillingTab space={initial.spaceId} initial={billing} /> : null}
 
       {tab === 'members' ? (
-        <div className="space-y-4">
-          <section className="lm-soft p-5 md:p-6 space-y-3">
+        <div className="space-y-3.5">
+          <section className="lm-soft lm-brief-panel space-y-4">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div>
-                <p className="font-mono text-xs uppercase tracking-wider text-[var(--text-subtle)]">
-                  WORKSPACE · {initial.workspaceName}
+                <p className="text-[13px] text-[var(--text-muted)]">
+                  Workspace · {initial.workspaceName}
                 </p>
-                <h2 className="font-heading text-base font-semibold text-[var(--text)]">
+                <h2 className="font-heading text-[var(--text)]">
                   Access overview
                 </h2>
               </div>
               <div className="flex flex-wrap gap-2">
                 <Link
                   href={`/space/${initial.spaceId}/access`}
-                  className={`inline-flex min-h-[36px] items-center gap-1.5 rounded-[var(--radius-md)] border border-[var(--border)] bg-[var(--surface-sunken)] px-3 text-xs font-semibold text-[var(--text)] hover:border-[var(--border-strong)] ${FOCUS}`}
+                  className={ACTION_BUTTON}
                 >
                   <KeyRound className="h-3.5 w-3.5" aria-hidden="true" />
                   <span>Agent access ({initial.activeKeyCount} keys)</span>
@@ -647,7 +621,7 @@ export function SpaceSettingsView({
                   <button
                     type="button"
                     onClick={() => selectTab('export')}
-                    className={`inline-flex min-h-[36px] items-center gap-1.5 rounded-[var(--radius-md)] border border-[var(--border)] bg-[var(--surface)] px-3 text-xs font-semibold text-[var(--text)] hover:border-[var(--border-strong)] ${FOCUS}`}
+                    className={ACTION_BUTTON}
                   >
                     <Download className="h-3.5 w-3.5" aria-hidden="true" />
                     <span>Export space</span>
@@ -655,42 +629,42 @@ export function SpaceSettingsView({
                 ) : null}
               </div>
             </div>
-            <p className="text-xs text-[var(--text-muted)]">
+            <p className="text-sm text-[var(--text-muted)]">
               Your role: <strong className="text-[var(--text)]">{initial.viewerRole}</strong> · Active spaces:{' '}
               <span className="font-mono">{initial.quota.activeSpaces}/{initial.quota.maxSpaces}</span>
             </p>
           </section>
 
           {canManage ? (
-            <section className="lm-soft p-5 md:p-6 space-y-4">
+            <section className="lm-soft lm-brief-panel space-y-4">
               <div>
-                <h2 className="font-heading text-base font-semibold text-[var(--text)]">
+                <h2 className="font-heading text-[var(--text)]">
                   Invite a teammate or client
                 </h2>
-                <p className="text-xs text-[var(--text-muted)]">
+                <p className="text-sm text-[var(--text-muted)]">
                   They see only the spaces you grant. Pick a plain-English role preset. You get a link to copy. LogMem also emails it when email is set up.
                 </p>
               </div>
               <form onSubmit={handleInvite} className="grid gap-3 md:grid-cols-12">
-                <label className="space-y-1 md:col-span-5">
-                  <span className="block text-xs font-medium text-[var(--text-muted)]">Email</span>
+                <label className="lm-form-label md:col-span-5">
+                  <span>Email</span>
                   <input
                     type="email"
                     required
                     value={inviteEmail}
                     onChange={(e) => setInviteEmail(e.target.value)}
                     placeholder="client@company.com"
-                    className={`min-h-[40px] w-full rounded-[var(--radius-md)] border border-[var(--border)] bg-[var(--surface-sunken)] px-3 text-xs text-[var(--text)] ${FOCUS}`}
+                    className="lm-form-field"
                   />
                 </label>
-                <label className="space-y-1 md:col-span-5">
-                  <span className="block text-xs font-medium text-[var(--text-muted)]">
+                <label className="lm-form-label md:col-span-5">
+                  <span>
                     Role preset for {initial.spaceName}
                   </span>
                   <select
                     value={invitePreset}
                     onChange={(e) => setInvitePreset(e.target.value)}
-                    className={`min-h-[40px] w-full rounded-[var(--radius-md)] border border-[var(--border)] bg-[var(--surface-sunken)] px-3 text-xs text-[var(--text)] ${FOCUS}`}
+                    className="lm-form-field"
                   >
                     {presets.map((p) => (
                       <option key={p.id} value={p.id}>
@@ -703,15 +677,15 @@ export function SpaceSettingsView({
                   <button
                     type="submit"
                     disabled={inviting}
-                    className={`inline-flex min-h-[40px] w-full items-center justify-center gap-1.5 rounded-[var(--radius-md)] bg-[var(--action)] px-3 text-xs font-semibold text-[var(--on-action)] hover:bg-[var(--action-hover)] disabled:opacity-50 ${FOCUS}`}
+                    className={`${MAIN_BUTTON} w-full justify-center`}
                   >
                     <UserPlus className="h-3.5 w-3.5" aria-hidden="true" />
                     <span>{inviting ? 'Sending…' : 'Invite'}</span>
                   </button>
                 </div>
                 <fieldset className="space-y-2 md:col-span-12">
-                  <legend className="text-xs font-medium text-[var(--text-muted)]">Which spaces can they see?</legend>
-                  <label className="flex items-center gap-2 text-xs text-[var(--text)]">
+                  <legend className="text-[13px] font-medium text-[var(--text-muted)]">Which spaces can they see?</legend>
+                  <label className="lm-form-check">
                     <input
                       type="radio"
                       name="invite-scope"
@@ -721,9 +695,9 @@ export function SpaceSettingsView({
                     Only the spaces I tick
                   </label>
                   {inviteScope === 'selected' ? (
-                    <div className="flex flex-wrap gap-3 pl-6">
+                    <div className="flex flex-wrap gap-x-5 pl-7">
                       {workspaceSpaces.map((sp) => (
-                        <label key={sp.id} className="flex items-center gap-1.5 text-xs text-[var(--text-muted)]">
+                        <label key={sp.id} className="lm-form-check">
                           <input
                             type="checkbox"
                             checked={inviteSpaces.includes(sp.id)}
@@ -739,7 +713,7 @@ export function SpaceSettingsView({
                     </div>
                   ) : null}
                   {initial.viewerSeesAllSpaces ? (
-                    <label className="flex items-center gap-2 text-xs text-[var(--text)]">
+                    <label className="lm-form-check">
                       <input
                         type="radio"
                         name="invite-scope"
@@ -751,21 +725,21 @@ export function SpaceSettingsView({
                   ) : null}
                 </fieldset>
               </form>
-              <p className="text-xs text-[var(--text-muted)]">{presetById(invitePreset).description}</p>
+              <p className="text-[13px] text-[var(--text-muted)]">{presetById(invitePreset).description}</p>
               {inviteError ? (
-                <p role="alert" className="rounded-[var(--radius-md)] border border-[var(--danger)] bg-[var(--danger-subtle)] px-3 py-2 text-xs text-[var(--danger)]">
+                <p role="alert" className="lm-note" data-tone="danger">
                   {inviteError}
                 </p>
               ) : null}
               {inviteResult ? (
-                <div role="status" className={`space-y-2 rounded-[var(--radius-md)] border p-3 text-xs ${inviteResult.emailed ? 'border-[var(--success)] bg-[var(--success-subtle)]' : 'border-[var(--warning)] bg-[var(--warning-subtle)]'}`}>
+                <div role="status" className="lm-note space-y-2" data-tone={inviteResult.emailed ? 'success' : 'warning'}>
                   <p className="break-words font-medium text-[var(--text)]">{inviteResult.note}</p>
                   <div className="flex flex-wrap gap-2">
                     <input
                       readOnly
                       value={inviteResult.link}
                       aria-label="Invitation link"
-                      className="min-h-[36px] flex-1 rounded-[var(--radius-sm)] border border-[var(--border)] bg-[var(--surface)] px-2.5 font-mono text-xs text-[var(--text)]"
+                      className="lm-form-field flex-1 font-mono"
                     />
                     <button
                       type="button"
@@ -778,7 +752,7 @@ export function SpaceSettingsView({
                           // ignore
                         }
                       }}
-                      className={`inline-flex min-h-[36px] items-center gap-1.5 rounded-[var(--radius-sm)] border border-[var(--border)] bg-[var(--surface)] px-3 font-semibold text-[var(--text)] ${FOCUS}`}
+                      className={ACTION_BUTTON}
                     >
                       {copiedLink ? <Check className="h-3.5 w-3.5 text-[var(--success)]" /> : <Copy className="h-3.5 w-3.5" />}
                       <span>{copiedLink ? 'Copied' : 'Copy link'}</span>
@@ -788,163 +762,132 @@ export function SpaceSettingsView({
               ) : null}
             </section>
           ) : (
-            <div className="rounded-[var(--radius-md)] border border-[var(--border)] bg-[var(--surface-sunken)] p-4 text-xs text-[var(--text-muted)]">
+            <div className="lm-soft lm-brief-panel text-sm text-[var(--text-muted)]">
               Workspace owners and admins manage invitations, role changes, and space exports.
             </div>
           )}
 
-          <section className="lm-soft p-5 md:p-6 space-y-3">
-            <h2 className="font-heading text-base font-semibold text-[var(--text)]">
+          <section className="lm-soft lm-brief-panel space-y-4">
+            <h2 className="font-heading text-[var(--text)]">
               People with access ({members.length})
             </h2>
-            <div className="overflow-x-auto">
-              <table className="w-full text-left text-xs">
-                <thead className="border-b border-[var(--border)] text-[var(--text-subtle)]">
-                  <tr>
-                    <th className="py-2 pr-3 font-medium">Person</th>
-                    <th className="py-2 pr-3 font-medium">Workspace role</th>
-                    <th className="py-2 pr-3 font-medium">Space access</th>
-                    <th className="py-2 pr-3 font-medium">Decisions</th>
-                    {canManage ? <th className="py-2 text-right font-medium">Actions</th> : null}
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-[var(--border)]">
-                  {members.map((m) => (
-                    <Fragment key={m.userId}>
-                    <tr>
-                      <td className="py-2.5 pr-3 font-medium text-[var(--text)]">
-                        {m.label || m.userId}
-                        {m.userId === initial.viewerUserId ? (
-                          <span className="ml-2 rounded-[var(--radius-pill)] bg-[var(--brand-subtle)] px-2 py-0.5 text-xs font-semibold text-[var(--brand)]">
-                            You
-                          </span>
-                        ) : null}
-                      </td>
-                      <td className="py-2.5 pr-3 font-mono text-[var(--text-muted)]">{m.role}</td>
-                      <td className="py-2.5 pr-3 text-[var(--text-muted)]">
-                        {m.allSpaces ? 'Entire workspace' : m.spaceRole || '—'}
-                      </td>
-                      <td className="py-2.5 pr-3">
-                        {m.canApprove ? (
-                          <span className="rounded-[var(--radius-pill)] bg-[var(--success-subtle)] px-2 py-0.5 text-xs font-semibold text-[var(--success)]">
-                            Approver
-                          </span>
-                        ) : (
-                          <span className="text-[var(--text-subtle)]">Read-only</span>
-                        )}
-                      </td>
-                      {canManage ? (
-                        <td className="py-2.5 text-right">
-                          {m.userId !== initial.viewerUserId && m.role !== 'owner' ? (
-                            <span className="inline-flex gap-2">
-                            <button
-                              type="button"
-                              onClick={() => (editingUser === m.userId ? setEditingUser(null) : startEditAccess(m))}
-                              aria-expanded={editingUser === m.userId}
-                              className={`inline-flex min-h-[32px] items-center gap-1 rounded-[var(--radius-sm)] border border-[var(--border)] px-2.5 text-xs text-[var(--text-muted)] hover:border-[var(--brand)] hover:text-[var(--text)] ${FOCUS}`}
-                            >
-                              <ShieldCheck className="h-3 w-3" aria-hidden="true" />
-                              <span>Edit access</span>
-                            </button>
-                            <button
-                              type="button"
-                              onClick={() => handleRemoveMember(m.userId)}
-                              className={`inline-flex min-h-[32px] items-center gap-1 rounded-[var(--radius-sm)] border border-[var(--border)] px-2.5 text-xs text-[var(--text-muted)] hover:border-[var(--danger)] hover:text-[var(--danger)] ${FOCUS}`}
-                            >
-                              <Trash2 className="h-3 w-3" aria-hidden="true" />
-                              <span>Remove</span>
-                            </button>
-                            </span>
-                          ) : (
-                            <span className="text-[var(--text-subtle)]">—</span>
-                          )}
-                        </td>
-                      ) : null}
-                    </tr>
-                    {canManage && editingUser === m.userId ? (
-                      <tr>
-                        <td colSpan={5} className="pb-4">
-                          <div className="space-y-2 rounded-[var(--radius-md)] border border-[var(--border)] bg-[var(--surface-sunken)] p-3">
-                            <p className="text-xs font-semibold text-[var(--text)]">Spaces {m.label || m.userId} can see</p>
-                            <label className="flex items-center gap-2 text-xs text-[var(--text)]">
-                              <input
-                                type="checkbox"
-                                checked={editAll}
-                                disabled={!initial.viewerSeesAllSpaces && !m.allSpaces}
-                                onChange={(e) => setEditAll(e.target.checked)}
-                              />
-                              Entire workspace: every space, including spaces made later
-                            </label>
-                            <p className="text-xs text-[var(--text-muted)]">
-                              {editAll
-                                ? 'Untick to limit access to the spaces ticked below.'
-                                : 'Only the ticked spaces. Unticking a space removes access at once, and stops agent keys this person made for it.'}
-                            </p>
-                            <div className="flex flex-wrap gap-3">
-                              {workspaceSpaces.map((sp) => (
-                                <label key={sp.id} className="flex items-center gap-1.5 text-xs text-[var(--text-muted)]">
-                                  <input
-                                    type="checkbox"
-                                    checked={editSpaces.includes(sp.id)}
-                                    onChange={(e) =>
-                                      setEditSpaces((prev) =>
-                                        e.target.checked ? [...prev, sp.id] : prev.filter((x) => x !== sp.id),
-                                      )
-                                    }
-                                  />
-                                  {sp.name}
-                                </label>
-                              ))}
-                            </div>
-                            {accessError ? (
-                              <p role="alert" className="text-xs text-[var(--danger)]">{accessError}</p>
-                            ) : null}
-                            <div className="flex gap-2">
-                              <button
-                                type="button"
-                                disabled={savingAccess}
-                                onClick={() => handleSaveAccess(m)}
-                                className={`min-h-[32px] rounded-[var(--radius-sm)] bg-[var(--action)] px-3 text-xs font-semibold text-[var(--on-action)] disabled:opacity-50 ${FOCUS}`}
-                              >
-                                {savingAccess ? 'Saving…' : 'Save access'}
-                              </button>
-                              <button
-                                type="button"
-                                onClick={() => setEditingUser(null)}
-                                className={`min-h-[32px] rounded-[var(--radius-sm)] border border-[var(--border)] px-3 text-xs text-[var(--text-muted)] ${FOCUS}`}
-                              >
-                                Cancel
-                              </button>
-                            </div>
-                          </div>
-                        </td>
-                      </tr>
+            <ul className="lm-list">
+              {members.map((m) => (
+                <li key={m.userId} className="lm-item items-center">
+                  <div className="lm-item-main">
+                    <h3 className="lm-item-title">
+                      {m.label || m.userId}
+                      {m.userId === initial.viewerUserId ? <span className="lm-due ml-2" data-tone="info">You</span> : null}
+                    </h3>
+                    <p className="lm-item-meta">
+                      Workspace role: {m.role} · Space access: {m.allSpaces ? 'Entire workspace' : m.spaceRole || '—'}
+                    </p>
+                  </div>
+                  <div className="lm-item-actions">
+                    {/* This names the right to answer decisions, and nothing else. */}
+                    <span className="lm-due" data-tone={m.canApprove ? 'success' : undefined}>Decisions: {m.canApprove ? 'Approver' : 'Read-only'}</span>
+                    {canManage && m.userId !== initial.viewerUserId && m.role !== 'owner' ? (
+                      <>
+                        <button
+                          type="button"
+                          onClick={() => (editingUser === m.userId ? setEditingUser(null) : startEditAccess(m))}
+                          aria-expanded={editingUser === m.userId}
+                          aria-label={`Edit access of ${m.label || m.userId}`}
+                          className={ROW_BUTTON}
+                        >
+                          <ShieldCheck className="h-3.5 w-3.5" aria-hidden="true" />
+                          <span>Edit access</span>
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => handleRemoveMember(m.userId)}
+                          aria-label={`Remove ${m.label || m.userId}`}
+                          className={`${ROW_BUTTON} hover:text-[var(--danger)]`}
+                        >
+                          <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
+                          <span>Remove</span>
+                        </button>
+                      </>
                     ) : null}
-                    </Fragment>
-                  ))}
-                </tbody>
-              </table>
-            </div>
+                  </div>
+                  {canManage && editingUser === m.userId ? (
+                    <div className="lm-tint basis-full space-y-2">
+                    <p className="text-sm font-semibold text-[var(--text)]">Spaces {m.label || m.userId} can see</p>
+                    <label className="lm-form-check">
+                      <input
+                        type="checkbox"
+                        checked={editAll}
+                        disabled={!initial.viewerSeesAllSpaces && !m.allSpaces}
+                        onChange={(e) => setEditAll(e.target.checked)}
+                      />
+                      Entire workspace: every space, including spaces made later
+                    </label>
+                    <p className="text-[13px] text-[var(--text-muted)]">
+                      {editAll
+                        ? 'Untick to limit access to the spaces ticked below.'
+                        : 'Only the ticked spaces. Unticking a space removes access at once, and stops agent keys this person made for it.'}
+                    </p>
+                    <div className="flex flex-wrap gap-3">
+                      {workspaceSpaces.map((sp) => (
+                        <label key={sp.id} className="lm-form-check">
+                          <input
+                            type="checkbox"
+                            checked={editSpaces.includes(sp.id)}
+                            onChange={(e) =>
+                              setEditSpaces((prev) =>
+                                e.target.checked ? [...prev, sp.id] : prev.filter((x) => x !== sp.id),
+                              )
+                            }
+                          />
+                          {sp.name}
+                        </label>
+                      ))}
+                    </div>
+                    {accessError ? (
+                      <p role="alert" className="text-[13px] text-[var(--danger)]">{accessError}</p>
+                    ) : null}
+                    <div className="flex gap-2">
+                      <button
+                        type="button"
+                        disabled={savingAccess}
+                        onClick={() => handleSaveAccess(m)}
+                        className={ROW_BUTTON}
+                      >
+                        {savingAccess ? 'Saving…' : 'Save access'}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setEditingUser(null)}
+                        className={ROW_BUTTON}
+                      >
+                        Cancel
+                      </button>
+                    </div>
+                  </div>
+                  ) : null}
+                </li>
+              ))}
+            </ul>
 
             {canManage && invitations.length > 0 ? (
               <div className="space-y-2 border-t border-[var(--border)] pt-4">
-                <h3 className="text-xs font-semibold text-[var(--text)]">
+                <h3 className="text-base font-semibold text-[var(--text)]">
                   Pending invitations ({invitations.length})
                 </h3>
-                <ul className="space-y-2">
+                <ul className="lm-list">
                   {invitations.map((inv) => (
                     <li
                       key={inv.id}
-                      className="flex flex-wrap items-center justify-between gap-2 rounded-[var(--radius-md)] border border-[var(--border)] bg-[var(--surface-sunken)] px-3 py-2 text-xs"
+                      className="lm-item items-center"
                     >
-                      <span className="font-mono text-[var(--text)]">
+                      <span className="lm-item-main text-sm text-[var(--text)] [overflow-wrap:anywhere]">
                         {inv.id.slice(0, 12)} · {inv.role} · {inv.allSpaces ? 'Entire workspace' : `${inv.spaceCount || 1} space(s)`}
                         {inv.canApprove ? ' · Approver' : ''}
                       </span>
                       <button
                         type="button"
                         onClick={() => handleRevokeInvite(inv.id)}
-                        className={`min-h-[32px] rounded-[var(--radius-sm)] border border-[var(--border)] bg-[var(--surface)] px-2.5 text-xs font-medium text-[var(--text-muted)] hover:border-[var(--danger)] hover:text-[var(--danger)] ${FOCUS}`}
+                        className={`${ROW_BUTTON} hover:text-[var(--danger)]`}
                       >
                         Revoke
                       </button>
@@ -955,35 +898,35 @@ export function SpaceSettingsView({
             ) : null}
           </section>
 
-          <details className="rounded-[var(--radius-md)] border border-[var(--border)] bg-[var(--surface-sunken)] p-4 text-xs">
-            <summary className="cursor-pointer font-semibold text-[var(--text)]">
+          <details className="lm-soft lm-brief-panel">
+            <summary className="lm-summary">
               Role permissions matrix (built-in RBAC)
             </summary>
             <div className="mt-3 overflow-x-auto">
-              <table className="w-full text-left">
-                <thead className="border-b border-[var(--border)] text-[var(--text-subtle)]">
+              <table className="lm-grid-table">
+                <thead>
                   <tr>
-                    <th className="py-1.5 pr-3">Capability</th>
-                    <th className="py-1.5 pr-3">Owner</th>
-                    <th className="py-1.5 pr-3">Admin</th>
-                    <th className="py-1.5 pr-3">Client Approver</th>
-                    <th className="py-1.5 pr-3">Team Editor</th>
-                    <th className="py-1.5">Client Viewer</th>
+                    <th>Capability</th>
+                    <th>Owner</th>
+                    <th>Admin</th>
+                    <th>Client Approver</th>
+                    <th>Team Editor</th>
+                    <th>Client Viewer</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-[var(--border)]">
+                <tbody>
                   {RBAC_CHEATSHEET.map((r) => {
                     const fmt = (v: boolean | string) => (v === true ? '✓' : v === false ? '—' : v);
                     return (
                       <tr key={r.capability}>
-                        <th scope="row" className="py-2 pr-3 font-medium text-[var(--text)]">
+                        <th scope="row" className="font-medium text-[var(--text)]">
                           {r.capability}
                         </th>
-                        <td className="py-2 pr-3">{fmt(r.owner)}</td>
-                        <td className="py-2 pr-3">{fmt(r.admin)}</td>
-                        <td className="py-2 pr-3">{fmt(r.approver)}</td>
-                        <td className="py-2 pr-3">{fmt(r.editor)}</td>
-                        <td className="py-2">{fmt(r.viewer)}</td>
+                        <td>{fmt(r.owner)}</td>
+                        <td>{fmt(r.admin)}</td>
+                        <td>{fmt(r.approver)}</td>
+                        <td>{fmt(r.editor)}</td>
+                        <td>{fmt(r.viewer)}</td>
                       </tr>
                     );
                   })}
@@ -995,18 +938,18 @@ export function SpaceSettingsView({
       ) : null}
 
       {tab === 'export' && canExport ? (
-        <div className="space-y-4">
-          <section className="lm-soft p-5 md:p-6 space-y-4">
+        <div className="space-y-3.5">
+          <section className="lm-soft lm-brief-panel space-y-4">
             <div className="flex flex-wrap items-start justify-between gap-2">
               <div>
-                <p className="font-mono text-xs uppercase tracking-wider text-[var(--text-subtle)]">
-                  STEP 1 · PACKAGE MODE
+                <p className="text-[13px] text-[var(--text-muted)]">
+                  Step 1 · Package mode
                 </p>
-                <h2 className="font-heading text-base font-semibold text-[var(--text)]">
+                <h2 className="font-heading text-[var(--text)]">
                   Choose what to include
                 </h2>
               </div>
-              <span className="rounded-[var(--radius-pill)] bg-[var(--brand-subtle)] px-2.5 py-1 font-mono text-xs font-semibold text-[var(--brand)]">
+              <span className="lm-due" data-tone="info">
                 {initial.spaceName}
               </span>
             </div>
@@ -1024,39 +967,35 @@ export function SpaceSettingsView({
                       setExportMode(m.id as 'blueprint' | 'full');
                       setLastExport(null);
                     }}
-                    className={`flex flex-col gap-2 rounded-[var(--radius-md)] border p-4 text-left transition-colors ${FOCUS} ${
-                      selected
-                        ? 'border-[var(--brand)] bg-[var(--brand-subtle)]'
-                        : 'border-[var(--border)] bg-[var(--surface-sunken)] hover:border-[var(--border-strong)]'
-                    }`}
+                    className="lm-pick"
                   >
                     <div className="flex items-center justify-between gap-2">
                       <span className="text-sm font-semibold text-[var(--text)]">{m.title}</span>
-                      <span className="rounded-[var(--radius-pill)] border border-[var(--border)] bg-[var(--surface)] px-2 py-0.5 text-xs text-[var(--text-muted)]">
+                      <span className="lm-due">
                         {m.badge}
                       </span>
                     </div>
-                    <p className="text-xs leading-relaxed text-[var(--text-muted)]">{m.summary}</p>
-                    <span className="text-xs text-[var(--text-subtle)]">Best for: {m.bestFor}</span>
+                    <p className="text-[13px] leading-relaxed text-[var(--text-muted)]">{m.summary}</p>
+                    <span className="text-[13px] text-[var(--text-subtle)]">Best for: {m.bestFor}</span>
                   </button>
                 );
               })}
             </div>
           </section>
 
-          <section className="lm-soft p-5 md:p-6 space-y-4">
+          <section className="lm-soft lm-brief-panel space-y-4">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div>
-                <p className="font-mono text-xs uppercase tracking-wider text-[var(--text-subtle)]">
-                  STEP 2 · PREFLIGHT MANIFEST
+                <p className="text-[13px] text-[var(--text-muted)]">
+                  Step 2 · Preflight manifest
                 </p>
-                <h2 className="font-heading text-base font-semibold text-[var(--text)]">Ready to pack</h2>
+                <h2 className="font-heading text-[var(--text)]">Ready to pack</h2>
               </div>
               <button
                 type="button"
                 disabled={loadingPreflight}
                 onClick={() => loadPreflight(exportMode)}
-                className={`inline-flex min-h-[36px] items-center gap-1.5 rounded-[var(--radius-md)] border border-[var(--border)] bg-[var(--surface)] px-3 text-xs font-medium text-[var(--text-muted)] hover:text-[var(--text)] ${FOCUS}`}
+                className={ACTION_BUTTON}
               >
                 <RefreshCw className={`h-3.5 w-3.5 ${loadingPreflight ? 'animate-spin' : ''}`} aria-hidden="true" />
                 <span>Refresh counts</span>
@@ -1064,7 +1003,7 @@ export function SpaceSettingsView({
             </div>
 
             {loadingPreflight ? (
-              <p className="text-xs text-[var(--text-muted)]">Scanning space keys…</p>
+              <p className="text-[13px] text-[var(--text-muted)]">Scanning space keys…</p>
             ) : preflight?.manifest ? (
               <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 md:grid-cols-6">
                 {[
@@ -1077,16 +1016,16 @@ export function SpaceSettingsView({
                 ].map(([label, val]) => (
                   <div
                     key={String(label)}
-                    className="rounded-[var(--radius-md)] border border-[var(--border)] bg-[var(--surface-sunken)] px-3 py-2.5"
+                    className="lm-tint"
                   >
-                    <div className="font-mono text-base font-bold text-[var(--text)]">{val}</div>
-                    <div className="text-xs text-[var(--text-muted)]">{label}</div>
+                    <div className="lm-fact">{val}</div>
+                    <div className="text-[13px] text-[var(--text-muted)]">{label}</div>
                   </div>
                 ))}
               </div>
             ) : null}
 
-            <label className="flex min-h-[40px] cursor-pointer items-center gap-2.5 rounded-[var(--radius-md)] border border-[var(--border)] bg-[var(--surface-sunken)] px-3.5 py-2 text-xs text-[var(--text)]">
+            <label className="lm-tint lm-form-check">
               <input
                 type="checkbox"
                 checked={clientSafe}
@@ -1100,7 +1039,7 @@ export function SpaceSettingsView({
 
             <ul
               aria-label="Security guarantees"
-              className="space-y-1.5 rounded-[var(--radius-md)] border border-[var(--border)] bg-[var(--surface-sunken)] p-3.5 text-xs text-[var(--text-muted)]"
+              className="space-y-1.5 lm-tint text-[var(--text-muted)]"
             >
               {SECURITY_GUARANTEES.map((g) => (
                 <li key={g} className="flex items-start gap-2">
@@ -1111,7 +1050,7 @@ export function SpaceSettingsView({
             </ul>
 
             {exportError ? (
-              <p role="alert" className="rounded-[var(--radius-md)] border border-[var(--danger)] bg-[var(--danger-subtle)] px-3 py-2 text-xs text-[var(--danger)]">
+              <p role="alert" className="lm-note" data-tone="danger">
                 {exportError}
               </p>
             ) : null}
@@ -1120,7 +1059,7 @@ export function SpaceSettingsView({
               type="button"
               disabled={exporting || loadingPreflight}
               onClick={handleExport}
-              className={`inline-flex min-h-[42px] items-center gap-2 rounded-[var(--radius-md)] bg-[var(--action)] px-4 text-xs font-semibold text-[var(--on-action)] hover:bg-[var(--action-hover)] disabled:opacity-50 ${FOCUS}`}
+              className={MAIN_BUTTON}
             >
               <Download className="h-4 w-4" aria-hidden="true" />
               <span>
@@ -1131,7 +1070,7 @@ export function SpaceSettingsView({
             </button>
 
             {lastExport ? (
-              <div role="status" className="space-y-2 rounded-[var(--radius-md)] border border-[var(--success)] bg-[var(--success-subtle)] p-3.5 text-xs">
+              <div role="status" className="lm-note space-y-2" data-tone="success">
                 <p className="font-semibold text-[var(--text)]">
                   Bundle downloaded: <code className="font-mono">{lastExport.filename}</code>
                 </p>
@@ -1152,7 +1091,7 @@ export function SpaceSettingsView({
                         // ignore
                       }
                     }}
-                    className={`inline-flex min-h-[32px] items-center gap-1 rounded-[var(--radius-sm)] border border-[var(--border)] bg-[var(--surface)] px-2.5 font-semibold text-[var(--text)] ${FOCUS}`}
+                    className={ROW_BUTTON}
                   >
                     {copiedHash ? <Check className="h-3.5 w-3.5 text-[var(--success)]" /> : <Copy className="h-3.5 w-3.5" />}
                     <span>{copiedHash ? 'Copied' : 'Copy SHA-256'}</span>
@@ -1163,21 +1102,21 @@ export function SpaceSettingsView({
           </section>
 
           {initial.permissions.canTransfer ? (
-            <section className="lm-soft p-5 md:p-6 space-y-4">
+            <section className="lm-soft lm-brief-panel space-y-4">
               <div>
-                <p className="font-mono text-xs uppercase tracking-wider text-[var(--text-subtle)]">
-                  CLIENT DELIVERY · OWNER ONLY
+                <p className="text-[13px] text-[var(--text-muted)]">
+                  Client delivery · Owner only
                 </p>
-                <h2 className="font-heading text-base font-semibold text-[var(--text)]">
+                <h2 className="font-heading text-[var(--text)]">
                   1-Click Client Claim Link
                 </h2>
-                <p className="text-xs text-[var(--text-muted)]">
+                <p className="text-sm text-[var(--text-muted)]">
                   Generate a single-use signed link so a client can import this {exportMode === 'blueprint' ? 'Blueprint' : 'Full + Traces'} space directly into their own LogMem workspace with zero file downloads.
                 </p>
               </div>
               <form onSubmit={handleCreateClaim} className="grid gap-3 md:grid-cols-12">
-                <label className="space-y-1 md:col-span-6">
-                  <span className="block text-xs font-medium text-[var(--text-muted)]">
+                <label className="lm-form-label md:col-span-6">
+                  <span>
                     Lock to recipient email (optional)
                   </span>
                   <input
@@ -1185,15 +1124,15 @@ export function SpaceSettingsView({
                     value={claimEmail}
                     onChange={(e) => setClaimEmail(e.target.value)}
                     placeholder="client@company.com"
-                    className={`min-h-[40px] w-full rounded-[var(--radius-md)] border border-[var(--border)] bg-[var(--surface-sunken)] px-3 text-xs text-[var(--text)] ${FOCUS}`}
+                    className="lm-form-field"
                   />
                 </label>
-                <label className="space-y-1 md:col-span-3">
-                  <span className="block text-xs font-medium text-[var(--text-muted)]">Expires in</span>
+                <label className="lm-form-label md:col-span-3">
+                  <span>Expires in</span>
                   <select
                     value={claimTtl}
                     onChange={(e) => setClaimTtl(Number(e.target.value))}
-                    className={`min-h-[40px] w-full rounded-[var(--radius-md)] border border-[var(--border)] bg-[var(--surface-sunken)] px-3 text-xs text-[var(--text)] ${FOCUS}`}
+                    className="lm-form-field"
                   >
                     <option value={7}>7 days</option>
                     <option value={14}>14 days</option>
@@ -1204,13 +1143,13 @@ export function SpaceSettingsView({
                   <button
                     type="submit"
                     disabled={creatingClaim}
-                    className={`min-h-[40px] w-full rounded-[var(--radius-md)] bg-[var(--action)] px-3 text-xs font-semibold text-[var(--on-action)] hover:bg-[var(--action-hover)] disabled:opacity-50 ${FOCUS}`}
+                    className={`${ACTION_BUTTON} w-full justify-center`}
                   >
                     {creatingClaim ? 'Creating…' : 'Create claim link'}
                   </button>
                 </div>
               </form>
-              <label className="inline-flex cursor-pointer items-center gap-2 text-xs text-[var(--text-muted)]">
+              <label className="lm-form-check">
                 <input
                   type="checkbox"
                   checked={claimClientSafe}
@@ -1219,12 +1158,12 @@ export function SpaceSettingsView({
                 <span>Apply client-safe filter (strip internal channels &amp; notes)</span>
               </label>
               {claimError ? (
-                <p role="alert" className="rounded-[var(--radius-md)] border border-[var(--danger)] bg-[var(--danger-subtle)] px-3 py-2 text-xs text-[var(--danger)]">
+                <p role="alert" className="lm-note" data-tone="danger">
                   {claimError}
                 </p>
               ) : null}
               {freshClaim ? (
-                <div role="status" className="space-y-2 rounded-[var(--radius-md)] border border-[var(--success)] bg-[var(--success-subtle)] p-3 text-xs">
+                <div role="status" className="lm-note space-y-2" data-tone="success">
                   <p className="font-semibold text-[var(--text)]">
                     Claim link created (single-use · SHA-256 <code className="font-mono">{shortHash(freshClaim.checksum, 12)}</code>). Copy now — the raw token is shown once.
                   </p>
@@ -1233,7 +1172,7 @@ export function SpaceSettingsView({
                       readOnly
                       value={freshClaim.url}
                       aria-label="Client claim link"
-                      className="min-h-[36px] flex-1 rounded-[var(--radius-sm)] border border-[var(--border)] bg-[var(--surface)] px-2.5 font-mono text-xs text-[var(--text)]"
+                      className="lm-form-field flex-1 font-mono"
                     />
                     <button
                       type="button"
@@ -1246,7 +1185,7 @@ export function SpaceSettingsView({
                           // ignore
                         }
                       }}
-                      className={`inline-flex min-h-[36px] items-center gap-1.5 rounded-[var(--radius-sm)] border border-[var(--border)] bg-[var(--surface)] px-3 font-semibold text-[var(--text)] ${FOCUS}`}
+                      className={ACTION_BUTTON}
                     >
                       {copiedClaim ? <Check className="h-3.5 w-3.5 text-[var(--success)]" /> : <Copy className="h-3.5 w-3.5" />}
                       <span>{copiedClaim ? 'Copied' : 'Copy link'}</span>
@@ -1256,31 +1195,31 @@ export function SpaceSettingsView({
               ) : null}
               {claims.length > 0 ? (
                 <div className="overflow-x-auto border-t border-[var(--border)] pt-3">
-                  <table className="w-full text-left text-xs">
-                    <thead className="border-b border-[var(--border)] text-[var(--text-subtle)]">
+                  <table className="lm-grid-table">
+                    <thead>
                       <tr>
-                        <th className="py-1.5 pr-3">Status</th>
-                        <th className="py-1.5 pr-3">Mode</th>
-                        <th className="py-1.5 pr-3">Lock</th>
-                        <th className="py-1.5 pr-3">Checksum</th>
-                        <th className="py-1.5 text-right">Action</th>
+                        <th>Status</th>
+                        <th>Mode</th>
+                        <th>Lock</th>
+                        <th>Checksum</th>
+                        <th className="text-right">Action</th>
                       </tr>
                     </thead>
-                    <tbody className="divide-y divide-[var(--border)]">
+                    <tbody>
                       {claims.map((c) => (
                         <tr key={c.id}>
-                          <td className="py-2 pr-3 font-mono text-[var(--text)]">{c.status}</td>
-                          <td className="py-2 pr-3 text-[var(--text-muted)]">
+                          <td className="font-mono text-[var(--text)]">{c.status}</td>
+                          <td className="text-[var(--text-muted)]">
                             {c.mode}{c.clientSafe ? ' · client-safe' : ''}
                           </td>
-                          <td className="py-2 pr-3 text-[var(--text-muted)]">{c.recipientEmailMask || 'Any email'}</td>
-                          <td className="py-2 pr-3 font-mono text-[var(--text-subtle)]">{shortHash(c.checksum, 10)}</td>
-                          <td className="py-2 text-right">
+                          <td className="text-[var(--text-muted)]">{c.recipientEmailMask || 'Any email'}</td>
+                          <td className="font-mono text-[var(--text-subtle)]">{shortHash(c.checksum, 10)}</td>
+                          <td className="text-right">
                             {c.status === 'pending' ? (
                               <button
                                 type="button"
                                 onClick={() => handleRevokeClaim(c.id)}
-                                className={`min-h-[30px] rounded-[var(--radius-sm)] border border-[var(--border)] px-2.5 text-xs text-[var(--text-muted)] hover:border-[var(--danger)] hover:text-[var(--danger)] ${FOCUS}`}
+                                className={`${ROW_BUTTON} hover:text-[var(--danger)]`}
                               >
                                 Revoke
                               </button>
@@ -1297,64 +1236,64 @@ export function SpaceSettingsView({
             </section>
           ) : null}
 
-          <section className="lm-soft p-5 md:p-6 space-y-3">
-            <h2 className="font-heading text-base font-semibold text-[var(--text)]">
+          <section className="lm-soft lm-brief-panel space-y-4">
+            <h2 className="font-heading text-[var(--text)]">
               Export &amp; import audit trail
             </h2>
             {auditHistory.length > 0 ? (
               <div className="overflow-x-auto">
-                <table className="w-full text-left text-xs">
-                  <thead className="border-b border-[var(--border)] text-[var(--text-subtle)]">
+                <table className="lm-grid-table">
+                  <thead>
                     <tr>
-                      <th className="py-2 pr-3">Event</th>
-                      <th className="py-2 pr-3">Mode</th>
-                      <th className="py-2 pr-3">Checksum</th>
-                      <th className="py-2 pr-3">Details</th>
-                      <th className="py-2">When</th>
+                      <th>Event</th>
+                      <th>Mode</th>
+                      <th>Checksum</th>
+                      <th>Details</th>
+                      <th>When</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-[var(--border)]">
+                  <tbody>
                     {auditHistory.map((row, idx) => (
                       <tr key={`${row.at}-${idx}`}>
-                        <td className="py-2 pr-3 font-medium text-[var(--text)]">
+                        <td className="font-medium text-[var(--text)]">
                           {row.kind === 'space-exported' ? 'Exported' : 'Imported'}
                         </td>
-                        <td className="py-2 pr-3 text-[var(--text-muted)]">{row.mode || 'full'}</td>
-                        <td className="py-2 pr-3 font-mono text-[var(--text-muted)]">
+                        <td className="text-[var(--text-muted)]">{row.mode || 'full'}</td>
+                        <td className="font-mono text-[var(--text-muted)]">
                           {shortHash(row.checksum || '', 12)}
                         </td>
-                        <td className="py-2 pr-3 text-[var(--text-muted)]">
+                        <td className="text-[var(--text-muted)]">
                           {row.kind === 'space-exported'
                             ? formatBytes(row.sizeBytes || 0)
                             : `${row.created || 0} keys from ${row.sourceSpace || 'bundle'}`}
                         </td>
-                        <td className="py-2 text-[var(--text-subtle)]">{formatWhen(row.at)}</td>
+                        <td className="text-[var(--text-subtle)]">{formatWhen(row.at)}</td>
                       </tr>
                     ))}
                   </tbody>
                 </table>
               </div>
             ) : (
-              <p className="text-xs text-[var(--text-muted)]">No exports or imports recorded for this space yet.</p>
+              <p className="text-sm text-[var(--text-muted)]">No exports or imports recorded for this space yet.</p>
             )}
           </section>
         </div>
       ) : null}
 
       {tab === 'import' && canImport ? (
-        <div className="space-y-4">
-          <section className="lm-soft p-5 md:p-6 space-y-4">
+        <div className="space-y-3.5">
+          <section className="lm-soft lm-brief-panel space-y-4">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div>
-                <p className="font-mono text-xs uppercase tracking-wider text-[var(--text-subtle)]">
-                  STEP 1 · UPLOAD &amp; VERIFY
+                <p className="text-[13px] text-[var(--text-muted)]">
+                  Step 1 · Upload &amp; verify
                 </p>
-                <h2 className="font-heading text-base font-semibold text-[var(--text)]">
+                <h2 className="font-heading text-[var(--text)]">
                   Select a LogMem space bundle
                 </h2>
               </div>
               {plan ? (
-                <span className="rounded-[var(--radius-pill)] bg-[var(--success-subtle)] px-2.5 py-1 text-xs font-semibold text-[var(--success)]">
+                <span className="lm-due" data-tone="success">
                   ✓ Checksum verified
                 </span>
               ) : null}
@@ -1366,7 +1305,7 @@ export function SpaceSettingsView({
                 e.preventDefault();
                 onPickFile(e.dataTransfer?.files?.[0]);
               }}
-              className="flex min-h-[112px] cursor-pointer flex-col items-center justify-center gap-1.5 rounded-[var(--radius-md)] border border-dashed border-[var(--border-strong)] bg-[var(--surface-sunken)] p-5 text-center transition-colors hover:border-[var(--brand)]"
+              className="flex min-h-[112px] cursor-pointer flex-col items-center justify-center gap-1.5 rounded-[var(--radius-lg)] border border-dashed border-[var(--border-strong)] bg-[var(--surface-sunken)] p-5 text-center transition-colors hover:border-[var(--brand)] focus-within:outline focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-[var(--focus)]"
             >
               <input
                 type="file"
@@ -1375,39 +1314,39 @@ export function SpaceSettingsView({
                 onChange={(e) => onPickFile(e.target.files?.[0])}
               />
               <Upload className="h-5 w-5 text-[var(--brand)]" aria-hidden="true" />
-              <span className="text-xs font-semibold text-[var(--text)]">
+              <span className="text-[13px] font-semibold text-[var(--text)]">
                 {fileName || 'Drop a .logmem.json.gz or .json bundle here, or click to browse'}
               </span>
-              <span className="text-xs text-[var(--text-muted)]">
+              <span className="text-[13px] text-[var(--text-muted)]">
                 Supports v1 and v2 bundles up to 15 MB. SHA-256 verified before any write.
               </span>
             </label>
 
-            {planning ? <p className="text-xs text-[var(--text-muted)]">Verifying SHA-256 checksum and planning import…</p> : null}
+            {planning ? <p className="text-[13px] text-[var(--text-muted)]">Verifying SHA-256 checksum and planning import…</p> : null}
             {importError ? (
-              <p role="alert" className="rounded-[var(--radius-md)] border border-[var(--danger)] bg-[var(--danger-subtle)] px-3 py-2 text-xs text-[var(--danger)]">
+              <p role="alert" className="lm-note" data-tone="danger">
                 {importError}
               </p>
             ) : null}
           </section>
 
           {plan ? (
-            <section className="lm-soft p-5 md:p-6 space-y-4">
+            <section className="lm-soft lm-brief-panel space-y-4">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div>
-                  <p className="font-mono text-xs uppercase tracking-wider text-[var(--text-subtle)]">
-                    STEP 2 · DRY-RUN PREVIEW
+                  <p className="text-[13px] text-[var(--text-muted)]">
+                    Step 2 · Dry-run preview
                   </p>
-                  <h2 className="font-heading text-base font-semibold text-[var(--text)]">
+                  <h2 className="font-heading text-[var(--text)]">
                     Inspect before writing
                   </h2>
                 </div>
-                <span className="rounded-[var(--radius-pill)] border border-[var(--border)] bg-[var(--surface-sunken)] px-2.5 py-1 font-mono text-xs text-[var(--text-muted)]">
+                <span className="lm-due font-mono">
                   {plan.mode || 'full'} · {shortHash(plan.checksum, 12)}
                 </span>
               </div>
 
-              <p className="text-xs text-[var(--text-muted)]">
+              <p className="text-sm text-[var(--text-muted)]">
                 Source: <strong className="text-[var(--text)]">{plan.sourceSpaceName || plan.sourceSpace}</strong> · Format:{' '}
                 <code className="font-mono">{plan.format}</code>
               </p>
@@ -1423,25 +1362,25 @@ export function SpaceSettingsView({
                   ].map(([label, val]) => (
                     <div
                       key={String(label)}
-                      className="rounded-[var(--radius-md)] border border-[var(--border)] bg-[var(--surface-sunken)] px-3 py-2"
+                      className="lm-tint"
                     >
-                      <div className="font-mono text-base font-bold text-[var(--text)]">{val}</div>
-                      <div className="text-xs text-[var(--text-muted)]">{label}</div>
+                      <div className="lm-fact">{val}</div>
+                      <div className="text-[13px] text-[var(--text-muted)]">{label}</div>
                     </div>
                   ))}
                 </div>
               ) : null}
 
               {plan.manifest?.sampleAgents?.length || plan.manifest?.samplePlans?.length ? (
-                <details className="rounded-[var(--radius-md)] border border-[var(--border)] bg-[var(--surface-sunken)] p-3 text-xs">
-                  <summary className="cursor-pointer font-semibold text-[var(--text)]">
+                <details className="lm-tint">
+                  <summary className="lm-summary">
                     Peek inside bundle ({plan.manifest.sampleAgents?.length || 0} sample agents,{' '}
                     {plan.manifest.samplePlans?.length || 0} sample plans)
                   </summary>
                   <div className="mt-3 grid gap-4 sm:grid-cols-2">
                     {plan.manifest.sampleAgents?.length ? (
                       <div>
-                        <p className="mb-1.5 font-mono text-xs uppercase tracking-wider text-[var(--text-subtle)]">
+                        <p className="mb-1.5 text-[13px] text-[var(--text-muted)]">
                           Agents
                         </p>
                         <ul className="space-y-1">
@@ -1456,7 +1395,7 @@ export function SpaceSettingsView({
                     ) : null}
                     {plan.manifest.samplePlans?.length ? (
                       <div>
-                        <p className="mb-1.5 font-mono text-xs uppercase tracking-wider text-[var(--text-subtle)]">
+                        <p className="mb-1.5 text-[13px] text-[var(--text-muted)]">
                           Plans
                         </p>
                         <ul className="space-y-1">
@@ -1473,7 +1412,7 @@ export function SpaceSettingsView({
               ) : null}
 
               <div className="flex flex-wrap gap-3">
-                <label className="inline-flex min-h-[40px] cursor-pointer items-center gap-2 rounded-[var(--radius-md)] border border-[var(--border)] bg-[var(--surface-sunken)] px-3 text-xs font-medium text-[var(--text)]">
+                <label className="lm-tint lm-form-check">
                   <input
                     type="radio"
                     name="dest"
@@ -1485,7 +1424,7 @@ export function SpaceSettingsView({
                   />
                   <span>Create a new space (recommended)</span>
                 </label>
-                <label className="inline-flex min-h-[40px] cursor-pointer items-center gap-2 rounded-[var(--radius-md)] border border-[var(--border)] bg-[var(--surface-sunken)] px-3 text-xs font-medium text-[var(--text)]">
+                <label className="lm-tint lm-form-check">
                   <input
                     type="radio"
                     name="dest"
@@ -1501,7 +1440,7 @@ export function SpaceSettingsView({
 
               {destination === 'new' ? (
                 <div className="space-y-1.5">
-                  <label className="block text-xs font-medium text-[var(--text-muted)]" htmlFor="new-space-name">
+                  <label className="block text-[13px] font-medium text-[var(--text-muted)]" htmlFor="new-space-name">
                     New space name
                   </label>
                   <input
@@ -1509,17 +1448,17 @@ export function SpaceSettingsView({
                     maxLength={80}
                     value={newSpaceName}
                     onChange={(e) => setNewSpaceName(e.target.value)}
-                    className={`min-h-[40px] w-full max-w-md rounded-[var(--radius-md)] border border-[var(--border)] bg-[var(--surface-sunken)] px-3 text-xs text-[var(--text)] ${FOCUS}`}
+                    className="lm-form-field max-w-md"
                   />
                   {plan.quota ? (
-                    <p className="text-xs text-[var(--text-muted)]">
+                    <p className="text-[13px] text-[var(--text-muted)]">
                       Workspace space quota: {plan.quota.activeSpaces} / {plan.quota.maxSpaces} active spaces.
                     </p>
                   ) : null}
                 </div>
               ) : (
                 <div className="space-y-3">
-                  <div className="flex flex-wrap gap-4 text-xs text-[var(--text-muted)]">
+                  <div className="flex flex-wrap gap-4 text-[13px] text-[var(--text-muted)]">
                     <span>
                       Would create: <strong className="font-mono text-[var(--text)]">{plan.wouldCreate}</strong>
                     </span>
@@ -1531,7 +1470,7 @@ export function SpaceSettingsView({
                     </span>
                   </div>
                   <div className="flex flex-wrap gap-3">
-                    <label className="inline-flex min-h-[38px] cursor-pointer items-center gap-2 rounded-[var(--radius-md)] border border-[var(--border)] bg-[var(--surface-sunken)] px-3 text-xs">
+                    <label className="lm-tint lm-form-check">
                       <input
                         type="radio"
                         name="conflict-mode"
@@ -1543,7 +1482,7 @@ export function SpaceSettingsView({
                       />
                       <span>Skip existing keys (safe)</span>
                     </label>
-                    <label className="inline-flex min-h-[38px] cursor-pointer items-center gap-2 rounded-[var(--radius-md)] border border-[var(--border)] bg-[var(--surface-sunken)] px-3 text-xs">
+                    <label className="lm-tint lm-form-check">
                       <input
                         type="radio"
                         name="conflict-mode"
@@ -1557,14 +1496,14 @@ export function SpaceSettingsView({
                     </label>
                   </div>
                   {needsConfirm ? (
-                    <label className="block space-y-1 text-xs">
+                    <label className="lm-form-label">
                       <span className="text-[var(--text-muted)]">
                         Type <code className="font-mono text-[var(--text)]">{shortHash(plan.checksum, 12)}</code> to confirm overwrite
                       </span>
                       <input
                         value={confirmHash}
                         onChange={(e) => setConfirmHash(e.target.value)}
-                        className={`min-h-[38px] w-full max-w-xs rounded-[var(--radius-md)] border border-[var(--border)] bg-[var(--surface-sunken)] px-3 font-mono text-xs text-[var(--text)] ${FOCUS}`}
+                        className="lm-form-field max-w-xs font-mono"
                       />
                     </label>
                   ) : null}
@@ -1572,7 +1511,7 @@ export function SpaceSettingsView({
               )}
 
               {noQuota ? (
-                <p role="alert" className="rounded-[var(--radius-md)] border border-[var(--warning)] bg-[var(--warning-subtle)] px-3 py-2 text-xs text-[var(--text)]">
+                <p role="alert" className="lm-note" data-tone="warning">
                   Workspace is at its active space limit ({plan.quota.activeSpaces}/{plan.quota.maxSpaces}). Archive a space or merge into an existing space.
                 </p>
               ) : null}
@@ -1582,7 +1521,7 @@ export function SpaceSettingsView({
                   type="button"
                   disabled={applying || planning || noQuota}
                   onClick={handleImportApply}
-                  className={`inline-flex min-h-[42px] items-center gap-2 rounded-[var(--radius-md)] bg-[var(--action)] px-4 text-xs font-semibold text-[var(--on-action)] hover:bg-[var(--action-hover)] disabled:opacity-50 ${FOCUS}`}
+                  className={MAIN_BUTTON}
                 >
                   <Upload className="h-4 w-4" aria-hidden="true" />
                   <span>
@@ -1604,7 +1543,7 @@ export function SpaceSettingsView({
                     setImportError('');
                     setConfirmHash('');
                   }}
-                  className={`inline-flex min-h-[42px] items-center rounded-[var(--radius-md)] border border-[var(--border)] bg-[var(--surface)] px-3.5 text-xs font-medium text-[var(--text-muted)] hover:text-[var(--text)] ${FOCUS}`}
+                  className={ACTION_BUTTON}
                 >
                   Choose different file
                 </button>
@@ -1613,7 +1552,7 @@ export function SpaceSettingsView({
           ) : null}
 
           {importDone ? (
-            <div role="status" className="rounded-[var(--radius-md)] border border-[var(--success)] bg-[var(--success-subtle)] p-4 text-xs text-[var(--text)]">
+            <div role="status" className="lm-note" data-tone="success">
               <strong>Import complete.</strong> Created {importDone.written?.created || 0} keys
               {importDone.written?.overwritten ? `, updated ${importDone.written.overwritten}` : ''}. Connect fresh agent keys in{' '}
               <Link href={`/space/${importDone.spaceRecord?.id || initial.spaceId}/access`} className="font-semibold underline">

@@ -2,6 +2,8 @@
 
 import { useEffect, useRef } from 'react';
 import Link from 'next/link';
+import { Gate } from '../components/ui/gate';
+import { ACTION_BUTTON, MAIN_BUTTON } from './(workspace)/space/[space]/components/action-button';
 
 // Error boundary for the whole dashboard. lib/server/auth.ts throws on a Clerk,
 // storage or configuration failure so that a failure is never shown as
@@ -16,26 +18,24 @@ export default function DashboardError({ error, retry }: { error: Error & { dige
     return () => clearTimeout(timer);
   }, []);
   return (
-    <main className="min-h-screen flex items-center justify-center bg-[var(--bg)] text-[var(--text)] p-4">
-      <div role="alert" className="w-full max-w-lg p-8 lm-soft">
-        <h1 className="text-xl mb-2">LogMem could not load this page</h1>
-        <p className="text-sm text-[var(--text-muted)] mb-6">
-          Your sign-in and your access did not change. The service did not answer. Try again in a moment.
-          {error.digest ? ` Reference: ${error.digest}.` : ''}
-        </p>
-        <div className="flex flex-wrap gap-3">
-          <button
-            type="button"
-            onClick={() => retry()}
-            className="inline-flex min-h-[44px] items-center px-3 text-xs font-medium rounded bg-[var(--action)] text-[var(--on-action)] hover:bg-[var(--action-hover)]"
-          >
-            Try again
-          </button>
-          <Link href="/select-space" className="inline-flex min-h-[44px] items-center px-3 text-xs font-medium underline">
-            Back to your spaces
-          </Link>
-        </div>
+    <Gate alert>
+      <h1 className="font-heading">LogMem could not load this page</h1>
+      <p className="lm-gate-text">
+        Your sign-in and your access did not change. The service did not answer. Try again in a moment.
+        {error.digest ? ` Reference: ${error.digest}.` : ''}
+      </p>
+      <div className="flex flex-wrap gap-3">
+        <button
+          type="button"
+          onClick={() => retry()}
+          className={MAIN_BUTTON}
+        >
+          Try again
+        </button>
+        <Link href="/select-space" className={ACTION_BUTTON}>
+          Back to your spaces
+        </Link>
       </div>
-    </main>
+    </Gate>
   );
 }

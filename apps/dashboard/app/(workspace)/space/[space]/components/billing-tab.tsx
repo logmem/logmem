@@ -3,12 +3,12 @@
 import Link from 'next/link';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { useEffect, useRef, useState } from 'react';
-import { ArrowUpRight, Check, CreditCard, ShieldCheck, Sparkles } from 'lucide-react';
+import { ArrowUpRight, Check, ShieldCheck } from 'lucide-react';
 import type { BillingOverviewData } from '../../../../../lib/server/billing';
+import { ROW_BUTTON } from '../../../../../components/ui/row-button';
+import { ACTION_BUTTON, MAIN_BUTTON } from './action-button';
 import { chosenUpgrade, isCheckoutPlan, planPrice } from '../../../../../lib/upgrade-model.mjs';
 
-const FOCUS =
-  'focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus)]';
 
 function fmtLimit(n: number | null | undefined, unit = ''): string {
   if (n === null || n === undefined) return 'Unlimited';
@@ -21,17 +21,11 @@ function fmtPrice(usd: number | null | undefined): string {
   return `$${usd}/mo`;
 }
 
-function statusTone(status: string): string {
-  if (status === 'comped' || status === 'active') {
-    return 'border-[var(--success)] bg-[var(--success-subtle)] text-[var(--success)]';
-  }
-  if (status === 'trialing') {
-    return 'border-[var(--brand)] bg-[var(--brand-subtle)] text-[var(--brand)]';
-  }
-  if (status === 'past_due' || status === 'canceled') {
-    return 'border-[var(--danger)] bg-[var(--danger-subtle)] text-[var(--danger)]';
-  }
-  return 'border-[var(--border)] bg-[var(--surface-sunken)] text-[var(--text-muted)]';
+function statusTone(status: string): string | undefined {
+  if (status === 'comped' || status === 'active') return 'success';
+  if (status === 'trialing') return 'info';
+  if (status === 'past_due' || status === 'canceled') return 'danger';
+  return undefined;
 }
 
 function meterBarTone(state: string): string {
@@ -57,29 +51,29 @@ function UsageMeter({
     limit && limit > 0 ? Math.min(100, Math.round((used / limit) * 100)) : 0;
 
   return (
-    <div className="rounded-[var(--radius-md)] border border-[var(--border)] bg-[var(--surface-sunken)] p-3.5 space-y-2">
-      <div className="flex items-center justify-between gap-2 text-xs">
+    <div className="lm-tint space-y-2">
+      <div className="flex items-center justify-between gap-2 text-[13px]">
         <span className="font-semibold text-[var(--text)]">{label}</span>
-        <span className="font-mono text-[var(--text-muted)]">
+        <span className="tabular-nums text-[var(--text-muted)]">
           {used.toLocaleString()} / {limit === null ? 'Unlimited' : limit.toLocaleString()}
         </span>
       </div>
       {limit !== null ? (
-        <div className="h-2 w-full overflow-hidden rounded-full bg-[var(--surface)] border border-[var(--border)]">
+        <div className="h-2 w-full overflow-hidden rounded-full bg-[var(--border)]">
           <div
             className={`h-full transition-all ${meterBarTone(state)}`}
             style={{ width: `${pct}%` }}
           />
         </div>
       ) : (
-        <div className="text-xs text-[var(--text-subtle)]">No hard cap on this tier.</div>
+        <div className="text-[13px] text-[var(--text-muted)]">No hard cap on this tier.</div>
       )}
       {state === 'grace' && graceLimit ? (
-        <p className="text-xs font-medium text-[var(--warning)]">
+        <p className="text-[13px] font-medium text-[var(--warning)]">
           In 10% grace buffer (hard stop at {graceLimit.toLocaleString()}).
         </p>
       ) : state === 'exceeded' ? (
-        <p className="text-xs font-medium text-[var(--danger)]">
+        <p className="text-[13px] font-medium text-[var(--danger)]">
           Monthly hard cap reached. Upgrade plan or request a limit increase.
         </p>
       ) : null}
@@ -240,19 +234,19 @@ export function BillingTab({
 
   if (!ws || !plan || !usage || !billing) {
     return (
-      <section className="lm-soft p-5 md:p-6 flex flex-wrap items-center justify-between gap-3">
+      <section className="lm-soft lm-brief-panel flex flex-wrap items-center justify-between gap-3">
         <div className="space-y-1">
-          <h2 className="font-heading text-sm font-semibold text-[var(--text)]">
+          <h2 className="font-heading text-[var(--text)]">
             Fleet Admin Space
           </h2>
-          <p className="text-xs text-[var(--text-muted)]">
+          <p className="mt-1 text-sm text-[var(--text-muted)]">
             This is a deploy-level Fleet Admin space. Manage customer workspace subscriptions, plans, and limits in the Admin Billing Console.
           </p>
         </div>
         {data.isDeployAdmin ? (
           <Link
             href="/admin/billing"
-            className={`inline-flex min-h-[38px] items-center gap-1.5 rounded-[var(--radius-md)] border border-[var(--brand)] bg-[var(--brand-subtle)] px-3.5 text-xs font-semibold text-[var(--brand)] hover:opacity-90 ${FOCUS}`}
+            className={ACTION_BUTTON}
           >
             <ShieldCheck className="h-3.5 w-3.5" aria-hidden="true" />
             <span>Admin Billing Console</span>
@@ -264,7 +258,7 @@ export function BillingTab({
   }
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-3.5">
       {bought ? (
         <p role="status" className="lm-soft px-5 py-4 md:px-6 text-sm text-[var(--text)]">
           {waiting
@@ -273,13 +267,13 @@ export function BillingTab({
         </p>
       ) : null}
       {upgrade && upgradePlan ? (
-        <section aria-labelledby="upgrade-h" className="flex flex-wrap items-center justify-between gap-3 rounded-[var(--radius-md)] border border-[var(--brand)] bg-[var(--brand-subtle)] p-5">
+        <section aria-labelledby="upgrade-h" className="lm-soft lm-brief-panel lm-lit flex flex-wrap items-center justify-between gap-4">
           <div>
-            <h2 id="upgrade-h" className="font-heading text-base font-semibold text-[var(--text)]">
+            <h2 id="upgrade-h" className="font-heading text-[var(--text)]">
               {upgradePlan.name} plan for {ws.name}
             </h2>
             <p className="text-sm text-[var(--text)]">{planPrice(upgradePlan, upgrade.interval)}</p>
-            <p className="text-xs text-[var(--text-muted)]">
+            <p className="mt-1 text-sm text-[var(--text-muted)]">
               {canManage ? (paying ? 'This workspace already pays for a plan, so the LogMem team makes the change.' : 'You pay on the Square checkout page. Nothing is charged before that.') : 'Only a workspace owner or admin can check out. Ask one of them to open this page.'}
             </p>
           </div>
@@ -289,7 +283,7 @@ export function BillingTab({
                 type="button"
                 disabled={busy}
                 onClick={() => openCheckout(upgrade.plan, upgrade.interval)}
-                className={`min-h-[44px] rounded-[var(--radius-md)] bg-[var(--action)] px-4 text-sm font-semibold text-[var(--on-action)] hover:bg-[var(--action-hover)] disabled:opacity-50 ${FOCUS}`}
+                className={MAIN_BUTTON}
               >
                 {openingPlan === upgrade.plan ? 'Opening checkout…' : paying ? 'Request this plan' : 'Continue to checkout'}
               </button>
@@ -297,7 +291,7 @@ export function BillingTab({
             <button
               type="button"
               onClick={closeUpgrade}
-              className={`min-h-[44px] rounded-[var(--radius-md)] border border-[var(--border)] bg-[var(--surface)] px-4 text-sm text-[var(--text)] ${FOCUS}`}
+              className={ACTION_BUTTON}
             >
               Not now
             </button>
@@ -306,26 +300,26 @@ export function BillingTab({
       ) : null}
 
       {/* Current Subscription Summary */}
-      <section className="lm-soft p-5 md:p-6 space-y-4">
+      <section className="lm-soft lm-brief-panel space-y-4">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div className="space-y-1">
-            <p className="font-mono text-xs uppercase tracking-wider text-[var(--text-subtle)]">
-              SUBSCRIPTION &amp; PLAN · {ws.name}
+            <p className="mt-1 text-sm text-[var(--text-muted)]">
+              Subscription &amp; plan · {ws.name}
             </p>
             <div className="flex flex-wrap items-center gap-2.5">
-              <h2 className="font-heading text-lg font-semibold text-[var(--text)]">
+              <h2 className="font-heading text-[var(--text)]">
                 {plan.name} Plan
               </h2>
-              <span className="rounded-full border border-[var(--border-strong)] bg-[var(--surface-sunken)] px-2.5 py-0.5 font-mono text-xs font-semibold text-[var(--text)]">
+              <span className="lm-due tabular-nums">
                 {fmtPrice(plan.priceUsdMonth)}
               </span>
               <span
-                className={`rounded-full border px-2.5 py-0.5 text-xs font-semibold uppercase tracking-wide ${statusTone(billing.status)}`}
+                className="lm-due capitalize" data-tone={statusTone(billing.status)}
               >
                 {billing.status.replace('_', ' ')}
               </span>
             </div>
-            <p className="text-xs text-[var(--text-muted)]">
+            <p className="mt-1 text-sm text-[var(--text-muted)]">
               Retention: <strong>{plan.historyDays ? `${plan.historyDays} days` : 'Unlimited'}</strong>
               {plan.legacyAmnesty ? ' · Legacy workspace space allowance active (10 spaces).' : ''}
               {billing.note ? ` · ${billing.note}` : ''}
@@ -335,7 +329,7 @@ export function BillingTab({
           {data.isDeployAdmin ? (
             <Link
               href="/admin/billing"
-              className={`inline-flex min-h-[38px] items-center gap-1.5 rounded-[var(--radius-md)] border border-[var(--brand)] bg-[var(--brand-subtle)] px-3.5 text-xs font-semibold text-[var(--brand)] hover:opacity-90 ${FOCUS}`}
+              className={ACTION_BUTTON}
             >
               <ShieldCheck className="h-3.5 w-3.5" aria-hidden="true" />
               <span>Admin Billing Console</span>
@@ -379,32 +373,28 @@ export function BillingTab({
         <div
           ref={feedbackRef}
           role="status"
-          className={`scroll-mb-24 rounded-[var(--radius-md)] border px-4 py-3 text-xs font-medium ${
-            feedback.kind === 'ok'
-              ? 'border-[var(--success)] bg-[var(--success-subtle)] text-[var(--success)]'
-              : 'border-[var(--danger)] bg-[var(--danger-subtle)] text-[var(--danger)]'
-          }`}
+          className="lm-note scroll-mb-24" data-tone={feedback.kind === 'ok' ? 'success' : 'danger'}
         >
           {feedback.text}
         </div>
       ) : null}
 
       {/* Plan Comparison Grid */}
-      <section className="lm-soft p-5 md:p-6 space-y-4">
+      <section className="lm-soft lm-brief-panel space-y-4">
         <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <h3 className="font-heading text-base font-semibold text-[var(--text)]">
+          <h2 className="font-heading text-[var(--text)]">
             Available Plans &amp; Limits
-          </h3>
-          <p className="text-xs text-[var(--text-muted)]">
+          </h2>
+          <p className="mt-1 text-sm text-[var(--text-muted)]">
             All plans include unlimited reads. Refusing plans include a 10% grace buffer before writes pause.
           </p>
         </div>
         {canManage ? (
-          <fieldset className="flex gap-3 text-xs text-[var(--text)]">
+          <fieldset className="flex gap-4">
             <legend className="sr-only">How often to pay</legend>
             {(['monthly', 'annual'] as const).map((every) => (
-              <label key={every} className="flex min-h-[44px] items-center gap-1.5">
+              <label key={every} className="lm-form-check">
                 <input type="radio" name="billing-interval" checked={payEvery === every} onChange={() => setPayEvery(every)} />
                 {every === 'monthly' ? 'Monthly' : 'Yearly'}
               </label>
@@ -419,22 +409,18 @@ export function BillingTab({
             return (
               <div
                 key={tier.id}
-                className={`flex flex-col justify-between rounded-[var(--radius-md)] border p-4 space-y-3 ${
-                  isCurrent
-                    ? 'border-[var(--brand)] bg-[var(--brand-subtle)]'
-                    : 'border-[var(--border)] bg-[var(--surface-sunken)]'
-                }`}
+                className="lm-pick justify-between gap-4" data-current={isCurrent || undefined}
               >
                 <div className="space-y-2">
                   <div className="flex items-center justify-between gap-2">
-                    <span className="font-heading text-sm font-semibold text-[var(--text)]">
+                    <span className="lm-card-title">
                       {tier.name}
                     </span>
-                    <span className="font-mono text-xs font-semibold text-[var(--text)]">
+                    <span className="text-right text-[13px] font-semibold tabular-nums text-[var(--text)]">
                       {isCheckoutPlan(tier.id) ? planPrice(tier, payEvery) : fmtPrice(tier.priceUsdMonth)}
                     </span>
                   </div>
-                  <ul className="space-y-1 text-xs text-[var(--text-muted)]">
+                  <ul className="space-y-1 text-[13px] text-[var(--text-muted)]">
                     <li>Spaces: <strong>{fmtLimit(tier.spaces)}</strong></li>
                     <li>Agents: <strong>{fmtLimit(tier.agents)}</strong></li>
                     <li>Adds / mo: <strong>{fmtLimit(tier.limits.add)}</strong></li>
@@ -444,7 +430,7 @@ export function BillingTab({
                 </div>
 
                 {isCurrent ? (
-                  <span className="inline-flex min-h-[34px] items-center justify-center gap-1.5 rounded-[var(--radius-sm)] border border-[var(--brand)] bg-[var(--surface)] px-3 text-xs font-semibold text-[var(--brand)]">
+                  <span className="inline-flex min-h-[44px] items-center justify-center gap-1.5 text-[13px] font-semibold text-[var(--brand)] md:min-h-[38px]">
                     <Check className="h-3.5 w-3.5" aria-hidden="true" />
                     <span>Current plan</span>
                   </span>
@@ -453,9 +439,8 @@ export function BillingTab({
                     type="button"
                     disabled={busy}
                     onClick={() => (isCheckoutPlan(tier.id) ? openCheckout(tier.id, payEvery) : requestUpgrade(tier.id))}
-                    className={`inline-flex min-h-[34px] items-center justify-center gap-1.5 rounded-[var(--radius-sm)] border border-[var(--border-strong)] bg-[var(--surface)] px-3 text-xs font-semibold text-[var(--text)] hover:border-[var(--brand)] ${FOCUS}`}
+                    className={`${ROW_BUTTON} justify-center`}
                   >
-                    <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
                     <span>
                       {requestingPlan === tier.id ? 'Requesting…' : openingPlan === tier.id ? 'Opening checkout…' : `${isCheckoutPlan(tier.id) && !paying ? 'Change to' : 'Request'} ${tier.name}`}
                     </span>
@@ -469,28 +454,27 @@ export function BillingTab({
 
       {/* Billing Contact & Audit */}
       {canManage ? (
-        <section className="lm-soft p-5 md:p-6 space-y-3">
+        <section className="lm-soft lm-brief-panel space-y-4">
           <div className="flex items-center gap-2">
-            <CreditCard className="h-4 w-4 text-[var(--text-muted)]" aria-hidden="true" />
-            <h3 className="font-heading text-sm font-semibold text-[var(--text)]">
+            <h2 className="font-heading text-[var(--text)]">
               Billing Contact
-            </h3>
+            </h2>
           </div>
           <form onSubmit={saveContact} className="flex flex-wrap items-end gap-3">
-            <label className="flex-1 min-w-[220px] space-y-1 text-xs">
-              <span className="font-medium text-[var(--text-muted)]">Invoice &amp; limit alerts email</span>
+            <label className="lm-form-label min-w-[220px] flex-1">
+              <span>Invoice &amp; limit alerts email</span>
               <input
                 type="email"
                 value={billingEmail}
                 onChange={(e) => setBillingEmail(e.target.value)}
                 placeholder="billing@company.com"
-                className={`w-full rounded-[var(--radius-sm)] border border-[var(--border)] bg-[var(--surface-sunken)] px-3 py-2 text-xs text-[var(--text)] ${FOCUS}`}
+                className="lm-form-field"
               />
             </label>
             <button
               type="submit"
               disabled={savingEmail}
-              className={`min-h-[36px] rounded-[var(--radius-sm)] border border-[var(--action)] bg-[var(--action)] px-4 text-xs font-semibold text-[var(--on-action)] hover:bg-[var(--action-hover)] ${FOCUS}`}
+              className={ACTION_BUTTON}
             >
               {savingEmail ? 'Saving…' : 'Save billing email'}
             </button>
@@ -498,19 +482,19 @@ export function BillingTab({
 
           {data.auditHistory?.length ? (
             <div className="pt-2 border-t border-[var(--border)] space-y-1.5">
-              <p className="font-mono text-xs uppercase tracking-wider text-[var(--text-subtle)]">
+              <h3 className="text-base font-semibold text-[var(--text)]">
                 Recent Billing Events
-              </p>
-              <ul className="space-y-1 text-xs text-[var(--text-muted)]">
+              </h3>
+              <ul className="space-y-2 text-[13px] text-[var(--text-muted)]">
                 {data.auditHistory.slice(0, 5).map((ev: any, idx: number) => (
-                  <li key={`${ev.at}-${idx}`} className="flex items-center justify-between gap-2">
-                    <span>
+                  <li key={`${ev.at}-${idx}`} className="flex items-start justify-between gap-3">
+                    <span className="min-w-0 [overflow-wrap:anywhere]">
                       <strong className="text-[var(--text)]">{ev.action}</strong>
                       {ev.toPlan ? ` → ${ev.toPlan}` : ''}
                       {ev.after?.plan ? ` → ${ev.after.plan} (${ev.after.billingStatus})` : ''}
                       {ev.email ? ` (${ev.email})` : ''}
                     </span>
-                    <span className="font-mono text-xs text-[var(--text-subtle)]">
+                    <span className="shrink-0 tabular-nums">
                       {ev.at ? new Date(ev.at).toLocaleDateString() : ''}
                     </span>
                   </li>

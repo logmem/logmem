@@ -13,7 +13,7 @@ export default async function AccessPage({ params }: { params: Promise<{ space: 
   const { flags, snippets, unavailable, apps, keys, keyAccess, canDisconnect, ownAppsOnly, now } = await getAccessData(space);
 
   return (
-    <div className="space-y-6 font-sans">
+    <div className="space-y-3.5 font-sans">
       <PageHeader
         title="Agent access"
         subtitle="The keys and apps that can use this space."
@@ -35,13 +35,11 @@ export default async function AccessPage({ params }: { params: Promise<{ space: 
       ) : (
         <section
           aria-labelledby="access-flags-h"
-          className="overflow-hidden lm-soft"
+          className="lm-soft lm-brief-panel"
         >
-          <div className="border-b border-[var(--border)] bg-[var(--surface-sunken)] px-4 py-2.5">
-            <h2 id="access-flags-h" className="font-heading text-sm font-semibold text-[var(--text)]">
-              Environment &amp; storage flags (read only)
-            </h2>
-          </div>
+          <h2 id="access-flags-h" className="mb-2 font-heading text-[var(--text)]">
+            Environment &amp; storage flags (read only)
+          </h2>
           {flags.map((f) => (
             <ReadOnlyFlag
               key={f.id}

@@ -5,6 +5,8 @@ import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 import { Plus, Upload } from 'lucide-react';
 import { CreateWorkspaceForm, NotInvited, PersonalSpaceCard } from './start-workspace';
+import { Gate } from '../../../components/ui/gate';
+import { ACTION_BUTTON, MAIN_BUTTON } from '../space/[space]/components/action-button';
 import { shortHash } from '../../../lib/portability-model.mjs';
 
 export interface SelectableSpace {
@@ -22,8 +24,6 @@ export interface SelectableWorkspace {
   role: string;
 }
 
-const FOCUS =
-  'focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus)]';
 
 function arrayBufferToBase64(buf: ArrayBuffer): string {
   const bytes = new Uint8Array(buf);
@@ -174,11 +174,11 @@ export function SelectSpaceClient({
   }
 
   return (
-    <div className="w-full max-w-xl lm-soft p-6 space-y-5">
-      <div className="flex flex-wrap items-start justify-between gap-3">
+    <Gate wide>
+      <div className="space-y-4">
         <div>
-          <h1 className="font-heading text-xl font-bold text-[var(--text)]">Select a space</h1>
-          <p className="mt-1 text-xs text-[var(--text-muted)]">
+          <h1 className="font-heading">Select a space</h1>
+          <p className="lm-gate-text mt-2">
             {spaces.length === 0
               ? creatableWorkspaces.length > 0
                 ? 'Create a space or import a portable LogMem bundle to get started.'
@@ -191,7 +191,7 @@ export function SelectSpaceClient({
             <button
               type="button"
               onClick={() => setPanel('workspace')}
-              className={`inline-flex min-h-[38px] items-center gap-1.5 rounded-[var(--radius-md)] border border-[var(--border)] bg-[var(--surface-sunken)] px-3 text-xs font-semibold text-[var(--text)] hover:border-[var(--border-strong)] ${FOCUS}`}
+              className={ACTION_BUTTON}
             >
               <Plus className="h-3.5 w-3.5" aria-hidden="true" />
               <span>New workspace</span>
@@ -201,7 +201,7 @@ export function SelectSpaceClient({
             <button
               type="button"
               onClick={() => setPanel((p) => (p === 'create' ? 'none' : 'create'))}
-              className={`inline-flex min-h-[38px] items-center gap-1.5 rounded-[var(--radius-md)] border border-[var(--border)] bg-[var(--surface-sunken)] px-3 text-xs font-semibold text-[var(--text)] hover:border-[var(--border-strong)] ${FOCUS}`}
+              className={ACTION_BUTTON}
             >
               <Plus className="h-3.5 w-3.5" aria-hidden="true" />
               <span>New space</span>
@@ -211,7 +211,7 @@ export function SelectSpaceClient({
             <button
               type="button"
               onClick={() => setPanel((p) => (p === 'import' ? 'none' : 'import'))}
-              className={`inline-flex min-h-[38px] items-center gap-1.5 rounded-[var(--radius-md)] bg-[var(--action)] px-3 text-xs font-semibold text-[var(--on-action)] hover:bg-[var(--action-hover)] ${FOCUS}`}
+              className={ACTION_BUTTON}
             >
               <Upload className="h-3.5 w-3.5" aria-hidden="true" />
               <span>Import space</span>
@@ -227,15 +227,15 @@ export function SelectSpaceClient({
       {panel === 'create' && creatableWorkspaces.length > 0 ? (
         <form
           onSubmit={onCreateSpace}
-          className="space-y-3 rounded-[var(--radius-md)] border border-[var(--border)] bg-[var(--surface-sunken)] p-4"
+          className="space-y-3 lm-tint"
         >
-          <p className="text-xs font-semibold text-[var(--text)]">Create a blank space</p>
+          <h2 className="font-heading">Create a blank space</h2>
           {creatableWorkspaces.length > 1 ? (
             <select
               value={targetWs}
               onChange={(e) => setTargetWs(e.target.value)}
               aria-label="Workspace"
-              className={`min-h-[38px] w-full rounded-[var(--radius-md)] border border-[var(--border)] bg-[var(--surface)] px-3 text-xs text-[var(--text)] ${FOCUS}`}
+              className="lm-form-field"
             >
               {creatableWorkspaces.map((w) => (
                 <option key={w.id} value={w.id}>
@@ -250,10 +250,10 @@ export function SelectSpaceClient({
             value={newName}
             onChange={(e) => setNewName(e.target.value)}
             placeholder="e.g. Client Onboarding or Q4 Launch"
-            className={`min-h-[40px] w-full rounded-[var(--radius-md)] border border-[var(--border)] bg-[var(--surface)] px-3 text-xs text-[var(--text)] ${FOCUS}`}
+            className="lm-form-field"
           />
           {createErr ? (
-            <p role="alert" className="text-xs text-[var(--danger)]">
+            <p role="alert" className="text-[13px] text-[var(--danger)]">
               {createErr}
             </p>
           ) : null}
@@ -261,14 +261,14 @@ export function SelectSpaceClient({
             <button
               type="submit"
               disabled={creating}
-              className={`min-h-[38px] rounded-[var(--radius-md)] bg-[var(--action)] px-3.5 text-xs font-semibold text-[var(--on-action)] disabled:opacity-50 ${FOCUS}`}
+              className={MAIN_BUTTON}
             >
               {creating ? 'Creating…' : 'Create space'}
             </button>
             <button
               type="button"
               onClick={() => setPanel('none')}
-              className={`min-h-[38px] rounded-[var(--radius-md)] border border-[var(--border)] bg-[var(--surface)] px-3 text-xs text-[var(--text-muted)] ${FOCUS}`}
+              className={ACTION_BUTTON}
             >
               Cancel
             </button>
@@ -277,11 +277,11 @@ export function SelectSpaceClient({
       ) : null}
 
       {panel === 'import' && manageableWorkspaces.length > 0 ? (
-        <div className="space-y-3 rounded-[var(--radius-md)] border border-[var(--border)] bg-[var(--surface-sunken)] p-4">
+        <div className="space-y-3 lm-tint">
           <div className="flex items-center justify-between gap-2">
-            <p className="text-xs font-semibold text-[var(--text)]">Import a portable LogMem bundle</p>
+            <h2 className="font-heading">Import a portable LogMem bundle</h2>
             {plan ? (
-              <span className="rounded-[var(--radius-pill)] bg-[var(--success-subtle)] px-2 py-0.5 text-xs font-semibold text-[var(--success)]">
+              <span className="lm-due" data-tone="success">
                 ✓ Verified
               </span>
             ) : null}
@@ -291,7 +291,7 @@ export function SelectSpaceClient({
               value={targetWs}
               onChange={(e) => setTargetWs(e.target.value)}
               aria-label="Target workspace"
-              className={`min-h-[38px] w-full rounded-[var(--radius-md)] border border-[var(--border)] bg-[var(--surface)] px-3 text-xs text-[var(--text)] ${FOCUS}`}
+              className="lm-form-field"
             >
               {manageableWorkspaces.map((w) => (
                 <option key={w.id} value={w.id}>
@@ -306,7 +306,7 @@ export function SelectSpaceClient({
               e.preventDefault();
               onPickFile(e.dataTransfer?.files?.[0]);
             }}
-            className="flex min-h-[88px] cursor-pointer flex-col items-center justify-center gap-1 rounded-[var(--radius-md)] border border-dashed border-[var(--border-strong)] bg-[var(--surface)] p-4 text-center hover:border-[var(--brand)]"
+            className="flex min-h-[88px] cursor-pointer flex-col items-center justify-center gap-1 rounded-[var(--radius-lg)] border border-dashed border-[var(--border-strong)] bg-[var(--surface)] p-4 text-center hover:border-[var(--brand)] focus-within:outline focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-[var(--focus)]"
           >
             <input
               type="file"
@@ -314,21 +314,21 @@ export function SelectSpaceClient({
               className="sr-only"
               onChange={(e) => onPickFile(e.target.files?.[0])}
             />
-            <span className="text-xs font-medium text-[var(--text)]">
+            <span className="text-[13px] font-medium text-[var(--text)]">
               {fileName || 'Drop .logmem.json.gz or .json here, or click to select'}
             </span>
-            <span className="text-xs text-[var(--text-muted)]">
+            <span className="text-[13px] text-[var(--text-muted)]">
               SHA-256 verified · zero agent keys transferred
             </span>
           </label>
-          {planning ? <p className="text-xs text-[var(--text-muted)]">Inspecting bundle…</p> : null}
+          {planning ? <p className="text-[13px] text-[var(--text-muted)]">Inspecting bundle…</p> : null}
           {importErr ? (
-            <p role="alert" className="text-xs text-[var(--danger)]">
+            <p role="alert" className="text-[13px] text-[var(--danger)]">
               {importErr}
             </p>
           ) : null}
           {plan ? (
-            <div className="space-y-3 border-t border-[var(--border)] pt-3 text-xs">
+            <div className="space-y-3 border-t border-[var(--border)] pt-3 text-[13px]">
               <p className="text-[var(--text-muted)]">
                 <strong className="text-[var(--text)]">{plan.manifest?.agents || 0} agents</strong> ·{' '}
                 {plan.manifest?.plans || 0} plans · {plan.manifest?.jobs || 0} jobs ·{' '}
@@ -339,10 +339,10 @@ export function SelectSpaceClient({
                 value={importName}
                 onChange={(e) => setImportName(e.target.value)}
                 aria-label="New space name"
-                className={`min-h-[38px] w-full rounded-[var(--radius-md)] border border-[var(--border)] bg-[var(--surface)] px-3 text-xs text-[var(--text)] ${FOCUS}`}
+                className="lm-form-field"
               />
               {plan.quota && !plan.quota.hasQuota ? (
-                <p role="alert" className="text-xs text-[var(--warning)]">
+                <p role="alert" className="text-[13px] text-[var(--warning)]">
                   Space limit reached ({plan.quota.activeSpaces}/{plan.quota.maxSpaces}).
                 </p>
               ) : null}
@@ -351,7 +351,7 @@ export function SelectSpaceClient({
                   type="button"
                   disabled={applying || (plan.quota && !plan.quota.hasQuota)}
                   onClick={onApplyImport}
-                  className={`min-h-[38px] rounded-[var(--radius-md)] bg-[var(--action)] px-3.5 text-xs font-semibold text-[var(--on-action)] disabled:opacity-50 ${FOCUS}`}
+                  className={MAIN_BUTTON}
                 >
                   {applying ? 'Importing…' : `Create "${importName || 'Imported space'}" & import`}
                 </button>
@@ -361,7 +361,7 @@ export function SelectSpaceClient({
                     setPlan(null);
                     setFileName('');
                   }}
-                  className={`min-h-[38px] rounded-[var(--radius-md)] border border-[var(--border)] bg-[var(--surface)] px-3 text-xs text-[var(--text-muted)] ${FOCUS}`}
+                  className={ACTION_BUTTON}
                 >
                   Reset
                 </button>
@@ -385,18 +385,18 @@ export function SelectSpaceClient({
             <li key={s.id}>
               <Link
                 href={`/space/${s.id}/today`}
-                className={`flex min-h-[52px] items-center justify-between gap-3 rounded-[var(--radius-md)] border border-[var(--border)] bg-[var(--surface-sunken)] px-4 py-3 text-sm transition-colors hover:border-[var(--brand)] ${FOCUS}`}
+                className="lm-gate-row"
               >
                 <div className="min-w-0">
-                  <div className="truncate font-semibold text-[var(--text)]">{s.name}</div>
-                  <div className="truncate text-xs text-[var(--text-muted)]">{s.workspaceName}</div>
+                  <div className="truncate text-[15px] font-semibold text-[var(--text)]">{s.name}</div>
+                  <div className="truncate text-[13px] text-[var(--text-muted)]">{s.workspaceName}</div>
                 </div>
                 <div className="flex shrink-0 items-center gap-1.5">
-                  <span className="rounded-[var(--radius-pill)] border border-[var(--border)] bg-[var(--surface)] px-2.5 py-0.5 font-mono text-xs text-[var(--text-muted)]">
+                  <span className="lm-due">
                     {s.role}
                   </span>
                   {s.canApprove ? (
-                    <span className="rounded-[var(--radius-pill)] bg-[var(--brand-subtle)] px-2 py-0.5 text-xs font-semibold text-[var(--brand)]">
+                    <span className="lm-due" data-tone="info">
                       Approver
                     </span>
                   ) : null}
@@ -406,6 +406,6 @@ export function SelectSpaceClient({
           ))}
         </ul>
       )}
-    </div>
+    </Gate>
   );
 }

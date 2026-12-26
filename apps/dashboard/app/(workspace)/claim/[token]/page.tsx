@@ -3,6 +3,8 @@ import Link from 'next/link';
 import { customerRedis } from '../../../../../../src/http/jail.mjs';
 import { inspectSpaceClaim } from '../../../../../../src/http/space-claims.mjs';
 import { listMySpaces, requireSession } from '../../../../lib/server/auth';
+import { Gate } from '../../../../components/ui/gate';
+import { MAIN_BUTTON } from '../../space/[space]/components/action-button';
 import { ClaimSpaceClient } from './claim-client';
 
 export const dynamic = 'force-dynamic';
@@ -33,8 +35,7 @@ export default async function ClaimSpacePage({
     .map((w: any) => ({ id: w.id, name: w.name, role: w.role }));
 
   return (
-    <main className="flex min-h-screen items-center justify-center bg-[var(--bg)] p-4 text-[var(--text)] font-sans antialiased">
-      {preview ? (
+    preview ? (
         <ClaimSpaceClient
           token={token}
           preview={preview}
@@ -42,24 +43,23 @@ export default async function ClaimSpacePage({
           signedInEmail={session.email || ''}
         />
       ) : (
-        <div className="w-full max-w-lg lm-soft p-6 space-y-4">
-          <h1 className="font-heading text-xl font-bold text-[var(--text)]">
+        <Gate>
+          <h1 className="font-heading">
             Claim link unavailable
           </h1>
-          <p role="alert" className="text-sm text-[var(--text-muted)]">
+          <p role="alert" className="lm-gate-text">
             {errorMsg}
           </p>
-          <p className="text-xs text-[var(--text-subtle)]">
+          <p className="text-[13px] text-[var(--text-muted)]">
             Signed in as <strong>{session.email || session.userId}</strong>. Claim links work once and expire automatically.
           </p>
           <Link
             href="/select-space"
-            className="inline-flex min-h-[40px] items-center rounded-[var(--radius-md)] bg-[var(--action)] px-4 text-xs font-semibold text-[var(--on-action)]"
+            className={`${MAIN_BUTTON} self-start`}
           >
             Go to my spaces
           </Link>
-        </div>
-      )}
-    </main>
+        </Gate>
+      )
   );
 }

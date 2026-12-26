@@ -39,8 +39,6 @@ export default async function SelectSpacePage({
   if (spaces.length === 1 && !initialMode && !options.hasPersonalSpace) redirect(spacePath(spaces[0].id, 'today'));
 
   return (
-    <main className="flex min-h-screen items-center justify-center bg-[var(--bg)] p-4 text-[var(--text)] font-sans antialiased">
-      <SelectSpaceClient workspaces={wsList} spaces={spaces} initialMode={initialMode} email={session.email || ''} {...options} />
-    </main>
+    <SelectSpaceClient workspaces={wsList} spaces={spaces} initialMode={initialMode} email={session.email || ''} {...options} />
   );
 }

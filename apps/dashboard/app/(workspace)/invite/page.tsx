@@ -4,6 +4,7 @@ import { customerRedis } from '../../../../../src/http/jail.mjs';
 import { requireSession } from '../../../lib/server/auth';
 import { readInvitation } from '../../../lib/server/invitation.mjs';
 import { INVITE_COOKIE, INVITE_PATH } from '../../../lib/server/routes.mjs';
+import { Gate } from '../../../components/ui/gate';
 import { InviteCard, InviteProblem, NoInvitation } from './invite-client';
 
 export const dynamic = 'force-dynamic';
@@ -12,11 +13,9 @@ export const metadata = { title: 'Your invitation · LogMem' };
 export default async function InvitePage() {
   const token = (await cookies()).get(INVITE_COOKIE)?.value;
   return (
-    <main className="flex min-h-screen items-center justify-center bg-[var(--bg)] p-4 font-sans text-[var(--text)] antialiased">
-      <div className="w-full max-w-lg space-y-4 lm-soft p-6">
-        {token ? <OpenInvitation token={token} /> : <NoInvitation />}
-      </div>
-    </main>
+    <Gate>
+      {token ? <OpenInvitation token={token} /> : <NoInvitation />}
+    </Gate>
   );
 }
 
