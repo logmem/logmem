@@ -1,11 +1,11 @@
 import { getSecret } from "../lib/secrets.mjs";
-import { listManagedApps, revokeManagedApp } from '../../api/oauth/_lib/storage.mjs';
+import { listManagedApps } from '../../api/oauth/_lib/storage.mjs';
 // One customer boundary shared by every browser data route.
 import {resolveViewer} from './viewer.mjs';
 import {customerRequest,requestUrl,requireIntent,jsonBody,customerError} from './customer-http.mjs';
 import {WorkspaceError,authorizeSpace} from './workspaces.mjs';
 import {createWorkspaceAgentKey,listWorkspaceAgentKeys,revokeWorkspaceAgentKey} from './workspace-agent-keys.mjs';
-import {visibleApps} from './space-access.mjs';
+import {disconnectSpaceApp,visibleApps} from './space-access.mjs';
 import {buildView,needsView} from './view.mjs';
 import {webStore} from './web-store.mjs';
 import {isSuspendedSafe} from './admin-roles.mjs';
@@ -58,7 +58,7 @@ export function createCustomerDashboard(deps={}) {return async(req,res)=>{
   if(manager) {
    const redis=deps.redis||await import('./jail.mjs').then(m=>m.customerRedis(env));
    const input={...b,userId:v.userId,workspaceId:v.workspaceId,spaceId:v.spaceId};
-   if(b.action==='disconnect'&&b.fid){const apps=await listManagedApps(v.workspace.tenantId);if(!visibleApps(apps,v).some(a=>a.fid===b.fid))throw new WorkspaceError('not_found',404);await v.revalidate();return result({disconnected:!!await revokeManagedApp(v.workspace.tenantId,b.fid)});}
+   if(b.action==='disconnect'&&b.fid)return result(await disconnectSpaceApp(v,b.fid));
    if(b.action==='revoke'||b.action==='disconnect')return result(await revokeWorkspaceAgentKey({...input,id:b.id||b.fid},{redis}));
    return result(await createWorkspaceAgentKey(input,{redis}));
   }
