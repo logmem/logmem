@@ -146,7 +146,7 @@ export const RelativeTimeZoneLabel = ({
 }: HTMLAttributes<HTMLDivElement>) => (
   <div
     className={cn(
-      'inline-flex h-5 items-center justify-center rounded-[var(--radius-sm)] border border-[var(--border)] bg-[var(--surface-sunken)] px-1.5 font-mono text-[11px] font-medium text-[var(--text-muted)]',
+      'inline-flex h-5 items-center justify-center rounded-[var(--radius-sm)] border border-[var(--border)] bg-[var(--surface-sunken)] px-1.5 font-mono text-xs font-medium text-[var(--text-muted)]',
       className,
     )}
     {...props}

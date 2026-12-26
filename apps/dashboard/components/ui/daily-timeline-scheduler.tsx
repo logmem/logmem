@@ -192,7 +192,7 @@ export function DailyTimelineScheduler({
                   </select>
                   <button
                     type="submit"
-                    className="rounded-[var(--radius-sm)] bg-[var(--brand)] px-3 py-1.5 text-xs font-medium text-[var(--on-brand)] hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus)]"
+                    className="rounded-[var(--radius-sm)] bg-[var(--action)] px-3 py-1.5 text-xs font-medium text-[var(--on-action)] hover:bg-[var(--action-hover)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus)]"
                   >
                     {editingId ? 'Update' : 'Save'}
                   </button>
@@ -213,7 +213,7 @@ export function DailyTimelineScheduler({
                         </span>
                         <span className="truncate font-medium text-[var(--text)]">{ev.title}</span>
                         {ev.meta ? (
-                          <span className="hidden truncate font-mono text-[11px] text-[var(--text-subtle)] sm:inline">
+                          <span className="hidden truncate font-mono text-xs text-[var(--text-subtle)] sm:inline">
                             · {ev.meta}
                           </span>
                         ) : null}

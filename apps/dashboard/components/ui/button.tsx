@@ -5,7 +5,7 @@ export type ButtonVariant = 'default' | 'destructive' | 'outline' | 'secondary' 
 export type ButtonSize = 'default' | 'sm' | 'lg' | 'icon';
 
 const VARIANT_CLASSES: Record<ButtonVariant, string> = {
-  default: 'bg-[var(--brand)] text-[var(--on-brand)] hover:bg-[var(--brand-hover)]',
+  default: 'bg-[var(--action)] text-[var(--on-action)] hover:bg-[var(--action-hover)]',
   destructive: 'bg-[var(--danger)] text-[var(--text-inverse)] hover:opacity-90',
   outline:
     'border border-[var(--border-strong)] bg-[var(--surface)] text-[var(--text)] hover:bg-[var(--surface-sunken)]',

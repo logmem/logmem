@@ -16,10 +16,10 @@ export default function DashboardError({ error, retry }: { error: Error & { dige
     return () => clearTimeout(timer);
   }, []);
   return (
-    <main className="min-h-screen flex items-center justify-center bg-[var(--color-bg)] text-[var(--color-fg)] p-4">
-      <div role="alert" className="w-full max-w-lg p-8 border border-[var(--color-border)] rounded-lg bg-[var(--color-surface)] shadow-sm">
-        <h1 className="text-xl font-serif font-bold text-[var(--color-brand)] mb-2">LogMem could not load this page</h1>
-        <p className="text-sm text-[var(--color-muted)] mb-6">
+    <main className="min-h-screen flex items-center justify-center bg-[var(--bg)] text-[var(--text)] p-4">
+      <div role="alert" className="w-full max-w-lg p-8 border border-[var(--border)] rounded-lg bg-[var(--surface)] shadow-sm">
+        <h1 className="text-xl mb-2">LogMem could not load this page</h1>
+        <p className="text-sm text-[var(--text-muted)] mb-6">
           Your sign-in and your access did not change. The service did not answer. Try again in a moment.
           {error.digest ? ` Reference: ${error.digest}.` : ''}
         </p>
@@ -27,7 +27,7 @@ export default function DashboardError({ error, retry }: { error: Error & { dige
           <button
             type="button"
             onClick={() => retry()}
-            className="inline-flex min-h-[44px] items-center px-3 text-xs font-medium rounded bg-[var(--color-button-primary-bg)] text-[var(--color-button-primary-fg)] hover:opacity-90"
+            className="inline-flex min-h-[44px] items-center px-3 text-xs font-medium rounded bg-[var(--action)] text-[var(--on-action)] hover:bg-[var(--action-hover)]"
           >
             Try again
           </button>

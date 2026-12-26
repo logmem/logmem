@@ -149,7 +149,7 @@ export function ScheduleTimelineView({
             <div className="flex w-full max-w-[210px] items-center gap-3">
               <label
                 htmlFor="schedule-zoom-slider"
-                className="shrink-0 font-mono text-[11px] font-medium tabular-nums text-[var(--text-subtle)]"
+                className="shrink-0 font-mono text-xs font-medium tabular-nums text-[var(--text-subtle)]"
               >
                 Zoom {Math.round((100 / percentageInView) * 100)}%
               </label>
@@ -204,7 +204,7 @@ export function ScheduleTimelineView({
                           >
                             {typed.label}
                           </Link>
-                          <div className="flex items-center gap-1 truncate font-mono text-[10px] text-[var(--text-subtle)]">
+                          <div className="flex items-center gap-1 truncate font-mono text-xs text-[var(--text-subtle)]">
                             <Terminal aria-hidden="true" className="size-2.5 shrink-0" />
                             <span className="truncate">{typed.surface}</span>
                           </div>

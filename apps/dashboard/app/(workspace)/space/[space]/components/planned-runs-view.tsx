@@ -72,13 +72,13 @@ function total(c: PlannedRunCounts) {
 
 function CountChips({ counts, compact = false }: { counts: PlannedRunCounts; compact?: boolean }) {
   const shown = STATUS_ORDER.filter((s) => counts[s] > 0);
-  if (shown.length === 0) return <span className="font-mono text-[11px] text-[var(--text-subtle)]">none</span>;
+  if (shown.length === 0) return <span className="font-mono text-xs text-[var(--text-subtle)]">none</span>;
   return (
     <span className="inline-flex flex-wrap items-center gap-1.5">
       {shown.map((s) => (
         <span
           key={s}
-          className="inline-flex items-center gap-1 font-mono text-[11px] tabular-nums text-[var(--text-muted)]"
+          className="inline-flex items-center gap-1 font-mono text-xs tabular-nums text-[var(--text-muted)]"
           title={`${counts[s]} ${STATUS_META[s].label.toLowerCase()}`}
         >
           <span aria-hidden className={cn('inline-block size-2 rounded-full', STATUS_META[s].dot)} />
@@ -144,15 +144,15 @@ export function PlannedRunsView({ data }: { data: PlannedRunsData }) {
               </button>
             ))}
           </div>
-          <span className="inline-flex items-center gap-1.5 rounded-[var(--radius-pill)] border border-[var(--border)] px-2 py-0.5 font-mono text-[11px] text-[var(--text-muted)]">
+          <span className="inline-flex items-center gap-1.5 rounded-[var(--radius-pill)] border border-[var(--border)] px-2 py-0.5 font-mono text-xs text-[var(--text-muted)]">
             <Lock className="size-3" aria-hidden />
             Read only
           </span>
-          <span className="font-mono text-[11px] text-[var(--text-subtle)]">Times in ET (America/New_York)</span>
+          <span className="font-mono text-xs text-[var(--text-subtle)]">Times in ET (America/New_York)</span>
         </div>
         <ul className="flex flex-wrap items-center gap-3" aria-label="Legend">
           {STATUS_ORDER.map((s) => (
-            <li key={s} className="inline-flex items-center gap-1.5 text-[11px] text-[var(--text-muted)]">
+            <li key={s} className="inline-flex items-center gap-1.5 text-xs text-[var(--text-muted)]">
               <span aria-hidden className={cn('inline-block size-2.5 rounded-full', STATUS_META[s].dot)} />
               {STATUS_META[s].label}
             </li>
@@ -189,7 +189,7 @@ export function PlannedRunsView({ data }: { data: PlannedRunsData }) {
               </span>
               {d.isToday ? (
                 <>
-                  <span className="hidden rounded-[var(--radius-pill)] bg-[var(--brand)] px-1.5 font-mono text-[10px] text-[var(--on-brand)] sm:inline">
+                  <span className="hidden rounded-[var(--radius-pill)] bg-[var(--brand)] px-1.5 font-mono text-xs text-[var(--on-brand)] sm:inline">
                     today
                   </span>
                   <span aria-label="today" className="inline-block size-1.5 rounded-full bg-[var(--brand)] sm:hidden" />
@@ -199,7 +199,7 @@ export function PlannedRunsView({ data }: { data: PlannedRunsData }) {
             <span className="hidden sm:inline">
               <CountChips counts={d.counts} compact />
             </span>
-            <span className="font-mono text-[10px] text-[var(--text-subtle)] sm:hidden">{total(d.counts)}</span>
+            <span className="font-mono text-xs text-[var(--text-subtle)] sm:hidden">{total(d.counts)}</span>
           </button>
         ))}
       </div>
@@ -212,7 +212,7 @@ export function PlannedRunsView({ data }: { data: PlannedRunsData }) {
                 <h3 className="text-sm font-semibold text-[var(--text)]">
                   {WEEKDAY_LONG[day.weekday]}, {MONTH_SHORT[day.month - 1]} {day.day}
                 </h3>
-                <span className="font-mono text-[11px] text-[var(--text-subtle)]">
+                <span className="font-mono text-xs text-[var(--text-subtle)]">
                   {hourLabel(startHour)} to {hourLabel(endHour)}
                   {day.outsideWindow > 0 ? ` · ${day.outsideWindow} more outside this window` : ''}
                 </span>
@@ -226,7 +226,7 @@ export function PlannedRunsView({ data }: { data: PlannedRunsData }) {
                       {hours.map((h) => (
                         <span
                           key={h}
-                          className="absolute -translate-x-1/2 font-mono text-[10px] text-[var(--text-subtle)]"
+                          className="absolute -translate-x-1/2 font-mono text-xs text-[var(--text-subtle)]"
                           style={{ left: `${pct(h * 60)}%`, top: 4 }}
                         >
                           {h === endHour ? '' : hourLabel(h)}
@@ -246,7 +246,7 @@ export function PlannedRunsView({ data }: { data: PlannedRunsData }) {
                           <span className="truncate text-xs font-semibold text-[var(--text)]">{row.label}</span>
                           <CountChips counts={day.byRow[row.id]} compact />
                           {idle.length > 0 && blocks.length > 0 ? (
-                            <span className="truncate text-[10px] text-[var(--text-subtle)]" title={idle.map((r) => r.note ?? r.title).join(' ')}>
+                            <span className="truncate text-xs text-[var(--text-subtle)]" title={idle.map((r) => r.note ?? r.title).join(' ')}>
                               {idle.map((r) => `${r.title}: owner open`).join(' · ')}
                             </span>
                           ) : null}
@@ -305,14 +305,14 @@ export function PlannedRunsView({ data }: { data: PlannedRunsData }) {
                             .map((b) => (
                               <span
                                 key={`${b.trail}-label`}
-                                className="absolute top-0.5 z-20 ml-5 rounded-[var(--radius-sm)] bg-[var(--brand-subtle)] px-1 font-mono text-[10px] font-semibold text-[var(--text)]"
+                                className="absolute top-0.5 z-20 ml-5 rounded-[var(--radius-sm)] bg-[var(--brand-subtle)] px-1 font-mono text-xs font-semibold text-[var(--text)]"
                                 style={{ left: `${pct(b.minuteOfDay)}%` }}
                               >
                                 {clock(b.time)} digest
                               </span>
                             ))}
                           {blocks.length === 0 ? (
-                            <span className="absolute inset-y-0 left-3 flex items-center text-[11px] text-[var(--text-subtle)]">
+                            <span className="absolute inset-y-0 left-3 flex items-center text-xs text-[var(--text-subtle)]">
                               {idle.length > 0 ? idle.map((r) => `${r.title}: no times, owner open`).join(' · ') : 'Nothing planned this day.'}
                             </span>
                           ) : null}
@@ -366,7 +366,7 @@ export function PlannedRunsView({ data }: { data: PlannedRunsData }) {
             </div>
           )}
 
-          <p className="text-[11px] text-[var(--text-subtle)]">
+          <p className="text-xs text-[var(--text-subtle)]">
             A time counts as ran only when an entry with trail <code className="font-mono">ID-YYYYMMDD-HHMM</code> exists.
             Proposed and paused runs show as planned, never missed.
             {data.coverage.complete
@@ -389,7 +389,7 @@ export function PlannedRunsView({ data }: { data: PlannedRunsData }) {
               <AlertTriangle className="size-4 text-[var(--warning)]" aria-hidden />
               Urgent triggers ({data.urgentTriggers.length})
             </h3>
-            <p className="mb-2 text-[11px] text-[var(--text-muted)]">
+            <p className="mb-2 text-xs text-[var(--text-muted)]">
               Only these reach Mikey outside the 8:30 AM digest. Quiet hours are 11 PM to 8 AM ET.
             </p>
             <ol className="list-decimal space-y-1 pl-4 text-xs text-[var(--text)]">
@@ -411,7 +411,7 @@ export function PlannedRunsView({ data }: { data: PlannedRunsData }) {
                     <span className="font-semibold text-[var(--text)]">{item.label}</span>
                     <span
                       className={cn(
-                        'rounded-[var(--radius-pill)] px-1.5 font-mono text-[10px]',
+                        'rounded-[var(--radius-pill)] px-1.5 font-mono text-xs',
                         item.state === 'open'
                           ? 'bg-[var(--warning-subtle)] text-[var(--text)]'
                           : 'bg-[var(--success-subtle)] text-[var(--text)]',
@@ -438,7 +438,7 @@ function RunDetail({ run, block }: { run: PlannedRunDef; block: PlannedRunBlock 
       <div className="mb-2 flex items-start justify-between gap-2">
         <div className="min-w-0">
           <h3 className="text-sm font-semibold text-[var(--text)]">{run.title}</h3>
-          <p className="font-mono text-[11px] text-[var(--text-subtle)]">
+          <p className="font-mono text-xs text-[var(--text-subtle)]">
             {run.owner ? run.owner.replace(/^agent:/, '') : 'owner open'} · {run.kind === 'box' ? 'box script' : 'agent run'} ·{' '}
             {run.status}
           </p>
@@ -458,7 +458,7 @@ function RunDetail({ run, block }: { run: PlannedRunDef; block: PlannedRunBlock 
 
       {/* Cadence, shown read only */}
       <fieldset disabled aria-describedby={`cadence-${run.id}`} className="mb-3 space-y-2">
-        <legend className="mb-1 text-[11px] font-semibold uppercase tracking-wide text-[var(--text-muted)]">Cadence</legend>
+        <legend className="mb-1 text-xs font-semibold uppercase tracking-wide text-[var(--text-muted)]">Cadence</legend>
         {picker ? (
           <>
             <div className="inline-flex rounded-[var(--radius-sm)] border border-[var(--border)] bg-[var(--surface-sunken)] p-0.5">
@@ -488,7 +488,7 @@ function RunDetail({ run, block }: { run: PlannedRunDef; block: PlannedRunBlock 
                   className="cursor-not-allowed rounded-[var(--radius-sm)] border border-[var(--border)] bg-[var(--surface-sunken)] px-1.5 py-0.5 font-mono text-xs text-[var(--text)]"
                 />
               </label>
-              <span className="font-mono text-[11px] text-[var(--text-subtle)]">America/New_York</span>
+              <span className="font-mono text-xs text-[var(--text-subtle)]">America/New_York</span>
             </div>
             {picker.frequency !== 'daily' ? (
               <div className="flex flex-wrap gap-1">
@@ -496,7 +496,7 @@ function RunDetail({ run, block }: { run: PlannedRunDef; block: PlannedRunBlock 
                   <span
                     key={d}
                     className={cn(
-                      'cursor-not-allowed rounded-[var(--radius-pill)] border px-1.5 font-mono text-[10px]',
+                      'cursor-not-allowed rounded-[var(--radius-pill)] border px-1.5 font-mono text-xs',
                       picker.days.includes(i)
                         ? 'border-[var(--brand)] bg-[var(--brand-subtle)] text-[var(--text)]'
                         : 'border-[var(--border)] text-[var(--text-subtle)]',
@@ -531,7 +531,7 @@ function RunDetail({ run, block }: { run: PlannedRunDef; block: PlannedRunBlock 
         ) : null}
       </dl>
       {run.note ? <p className="mt-2 text-xs text-[var(--text-muted)]">{run.note}</p> : null}
-      <p className="mt-3 border-t border-[var(--border)] pt-2 text-[11px] text-[var(--text-subtle)]">
+      <p className="mt-3 border-t border-[var(--border)] pt-2 text-xs text-[var(--text-subtle)]">
         Read only. Edits come when the runner works.
       </p>
     </section>

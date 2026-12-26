@@ -229,7 +229,7 @@ export const TraceSpanRow = React.memo(function TraceSpanRow({
           {span.label}
         </span>
         {span.attempt != null && span.attempt > 1 && (
-          <span className="shrink-0 rounded-[var(--radius-sm)] border border-[var(--border)] px-1 font-mono text-[10px] leading-4 tabular-nums text-[var(--text-muted)]">
+          <span className="shrink-0 rounded-[var(--radius-sm)] border border-[var(--border)] px-1 font-mono text-xs leading-4 tabular-nums text-[var(--text-muted)]">
             ×{span.attempt}
           </span>
         )}
@@ -263,14 +263,14 @@ export const TraceSpanRow = React.memo(function TraceSpanRow({
         {span.status === 'cached' && <Zap aria-hidden="true" className="size-3.5 shrink-0 text-[var(--text-muted)]" />}
         <span
           data-part="meta"
-          className="hidden truncate font-mono text-[11px] tabular-nums text-[var(--text-muted)] @md/trace:inline"
+          className="hidden truncate font-mono text-xs tabular-nums text-[var(--text-muted)] @md/trace:inline"
         >
           {metaText(span, 1, showTokens)}
         </span>
         <span
           data-part="dur"
           className={cn(
-            'shrink-0 font-mono text-[11px] tabular-nums',
+            'shrink-0 font-mono text-xs tabular-nums',
             span.status === 'error' ? 'text-[var(--danger)]' : 'text-[var(--text-subtle)]',
           )}
         >
@@ -591,7 +591,7 @@ export function AgentTrace({
         </span>
         <span
           ref={statusRef}
-          className="ml-auto shrink-0 rounded-[var(--radius-pill)] border border-[var(--border)] px-2 py-0.5 font-mono text-[11px] leading-4 text-[var(--text-muted)]"
+          className="ml-auto shrink-0 rounded-[var(--radius-pill)] border border-[var(--border)] px-2 py-0.5 font-mono text-xs leading-4 text-[var(--text-muted)]"
         >
           Completed
         </span>
@@ -617,7 +617,7 @@ export function AgentTrace({
               {ticks.map((t) => (
                 <span
                   key={t}
-                  className="absolute top-2 -translate-x-1/2 font-mono text-[10px] leading-none tabular-nums text-[var(--text-subtle)]"
+                  className="absolute top-2 -translate-x-1/2 font-mono text-xs leading-none tabular-nums text-[var(--text-subtle)]"
                   style={{ left: `${(t / total) * 100}%` }}
                 >
                   {formatTick(t)}
@@ -724,7 +724,7 @@ export function AgentTrace({
 
           <span
             ref={clockRef}
-            className="w-[7.5rem] shrink-0 text-right font-mono text-[11px] tabular-nums text-[var(--text-muted)]"
+            className="w-[7.5rem] shrink-0 text-right font-mono text-xs tabular-nums text-[var(--text-muted)]"
           />
         </div>
       )}

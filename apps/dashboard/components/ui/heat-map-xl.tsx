@@ -76,11 +76,11 @@ function AgentHeaderChip({ name }: { name: string }) {
         <img
           src={resolveLobeIconSrc(name)}
           alt=""
-          className="h-[18px] w-[18px] shrink-0 rounded-[5px] border border-[var(--border)] bg-[var(--surface-raised)] p-0.5 object-contain dark:bg-[var(--text)]"
+          className="h-[18px] w-[18px] shrink-0 rounded-[5px] border border-[var(--border)] bg-[var(--surface-raised)] p-0.5 object-contain lm-logo-tile"
           onError={() => setFailed(true)}
         />
       ) : (
-        <span className="inline-flex h-4 w-4 shrink-0 items-center justify-center rounded-[4px] bg-[var(--surface-sunken)] font-mono text-[9px] font-semibold uppercase text-[var(--text-muted)]">
+        <span className="inline-flex h-4 w-4 shrink-0 items-center justify-center rounded-[4px] bg-[var(--surface-sunken)] font-mono text-xs font-semibold uppercase text-[var(--text-muted)]">
           {name.slice(0, 2)}
         </span>
       )}
@@ -151,7 +151,7 @@ export function HeatMapXL({
             <caption className="sr-only">Open handoffs by sender and receiver</caption>
             <thead>
               <tr>
-                <th className="px-1.5 py-1 text-left font-mono text-[11px] font-medium text-[var(--text-subtle)]">
+                <th className="px-1.5 py-1 text-left font-mono text-xs font-medium text-[var(--text-subtle)]">
                   From \ To
                 </th>
                 {agents.map((name) => (
@@ -205,7 +205,7 @@ export function HeatMapXL({
                           <strong className="text-sm font-bold leading-none tabular-nums">
                             {cell.count}
                           </strong>
-                          <span className="text-[10px] leading-none opacity-85">{cell.label}</span>
+                          <span className="text-xs leading-none opacity-85">{cell.label}</span>
                         </button>
                       </td>
                     );
@@ -221,14 +221,14 @@ export function HeatMapXL({
           aria-label="Heat intensity scale"
           className="flex flex-row items-center justify-center gap-2 sm:flex-col"
         >
-          <span className="font-mono text-[11px] text-[var(--text-subtle)] tabular-nums">
+          <span className="font-mono text-xs text-[var(--text-subtle)] tabular-nums">
             {maxCount}
           </span>
           <span
             aria-hidden="true"
             className="h-3 flex-1 rounded-full border border-[var(--border)] bg-gradient-to-r from-[var(--brand-subtle)] via-[var(--warning)] to-[var(--danger)] sm:h-auto sm:w-3.5 sm:max-h-[150px] sm:bg-gradient-to-t"
           />
-          <span className="font-mono text-[11px] text-[var(--text-subtle)] tabular-nums">0</span>
+          <span className="font-mono text-xs text-[var(--text-subtle)] tabular-nums">0</span>
         </aside>
       </div>
 

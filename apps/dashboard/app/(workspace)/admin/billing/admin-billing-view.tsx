@@ -268,7 +268,7 @@ export function AdminBillingView({ initial }: { initial: AdminBillingData }) {
         {/* Workspaces Table */}
         <section className="overflow-x-auto rounded-[var(--radius-md)] border border-[var(--border)] bg-[var(--surface)]">
           <table className="w-full text-left text-xs">
-            <thead className="border-b border-[var(--border)] bg-[var(--surface-sunken)] text-[11px] uppercase tracking-wider text-[var(--text-subtle)]">
+            <thead className="border-b border-[var(--border)] bg-[var(--surface-sunken)] text-xs uppercase tracking-wider text-[var(--text-subtle)]">
               <tr>
                 <th className="px-4 py-3">Workspace / Owner</th>
                 <th className="px-3 py-3">Plan</th>
@@ -290,19 +290,19 @@ export function AdminBillingView({ initial }: { initial: AdminBillingData }) {
                   >
                     <td className="px-4 py-3">
                       <div className="font-semibold text-[var(--text)]">{w.name}</div>
-                      <div className="font-mono text-[11px] text-[var(--text-subtle)]">
+                      <div className="font-mono text-xs text-[var(--text-subtle)]">
                         {w.workspaceId} · {w.ownerIds[0] || 'no owner'}
                       </div>
                     </td>
                     <td className="px-3 py-3 font-semibold text-[var(--text)]">
                       {w.planName}
                       {Object.keys(w.limitOverrides || {}).length > 0 ? (
-                        <span className="ml-1 text-[10px] font-mono text-[var(--brand)]">*</span>
+                        <span className="ml-1 text-xs font-mono text-[var(--brand)]">*</span>
                       ) : null}
                     </td>
                     <td className="px-3 py-3">
                       <span
-                        className={`inline-block rounded-full border px-2 py-0.5 text-[10px] font-semibold uppercase ${statusBadge(w.billingStatus)}`}
+                        className={`inline-block rounded-full border px-2 py-0.5 text-xs font-semibold uppercase ${statusBadge(w.billingStatus)}`}
                       >
                         {w.billingStatus.replace('_', ' ')}
                       </span>
@@ -334,13 +334,13 @@ export function AdminBillingView({ initial }: { initial: AdminBillingData }) {
             <form onSubmit={saveChanges} className="space-y-4">
               <div className="flex items-start justify-between gap-2">
                 <div>
-                  <p className="font-mono text-[11px] uppercase tracking-wider text-[var(--text-subtle)]">
+                  <p className="font-mono text-xs uppercase tracking-wider text-[var(--text-subtle)]">
                     MANAGE WORKSPACE
                   </p>
                   <h2 className="font-heading text-base font-semibold text-[var(--text)]">
                     {selected.name}
                   </h2>
-                  <p className="font-mono text-[11px] text-[var(--text-muted)]">
+                  <p className="font-mono text-xs text-[var(--text-muted)]">
                     {selected.workspaceId} · {selected.ownerIds.join(', ') || 'No active owner'}
                   </p>
                 </div>
@@ -434,16 +434,16 @@ export function AdminBillingView({ initial }: { initial: AdminBillingData }) {
                   <button
                     type="button"
                     onClick={clearAllOverrides}
-                    className="text-[11px] font-medium text-[var(--text-muted)] underline hover:text-[var(--text)]"
+                    className="text-xs font-medium text-[var(--text-muted)] underline hover:text-[var(--text)]"
                   >
                     Reset to plan defaults
                   </button>
                 </div>
-                <p className="text-[11px] text-[var(--text-subtle)]">
+                <p className="text-xs text-[var(--text-subtle)]">
                   Leave blank for plan default, or enter a number or &ldquo;unlimited&rdquo;.
                 </p>
                 <div className="grid grid-cols-2 gap-2">
-                  <label className="space-y-1 text-[11px]">
+                  <label className="space-y-1 text-xs">
                     <span className="text-[var(--text-muted)]">Spaces</span>
                     <input
                       type="text"
@@ -453,7 +453,7 @@ export function AdminBillingView({ initial }: { initial: AdminBillingData }) {
                       className={`w-full rounded-[var(--radius-sm)] border border-[var(--border)] bg-[var(--surface)] px-2 py-1.5 font-mono text-xs text-[var(--text)] ${FOCUS}`}
                     />
                   </label>
-                  <label className="space-y-1 text-[11px]">
+                  <label className="space-y-1 text-xs">
                     <span className="text-[var(--text-muted)]">Agents</span>
                     <input
                       type="text"
@@ -463,7 +463,7 @@ export function AdminBillingView({ initial }: { initial: AdminBillingData }) {
                       className={`w-full rounded-[var(--radius-sm)] border border-[var(--border)] bg-[var(--surface)] px-2 py-1.5 font-mono text-xs text-[var(--text)] ${FOCUS}`}
                     />
                   </label>
-                  <label className="space-y-1 text-[11px]">
+                  <label className="space-y-1 text-xs">
                     <span className="text-[var(--text-muted)]">Adds / mo</span>
                     <input
                       type="text"
@@ -473,7 +473,7 @@ export function AdminBillingView({ initial }: { initial: AdminBillingData }) {
                       className={`w-full rounded-[var(--radius-sm)] border border-[var(--border)] bg-[var(--surface)] px-2 py-1.5 font-mono text-xs text-[var(--text)] ${FOCUS}`}
                     />
                   </label>
-                  <label className="space-y-1 text-[11px]">
+                  <label className="space-y-1 text-xs">
                     <span className="text-[var(--text-muted)]">Recalls / mo</span>
                     <input
                       type="text"
@@ -489,7 +489,7 @@ export function AdminBillingView({ initial }: { initial: AdminBillingData }) {
               <button
                 type="submit"
                 disabled={saving}
-                className={`w-full min-h-[38px] rounded-[var(--radius-sm)] border border-[var(--brand)] bg-[var(--brand)] px-4 text-xs font-semibold text-[var(--surface)] hover:opacity-90 ${FOCUS}`}
+                className={`w-full min-h-[38px] rounded-[var(--radius-sm)] border border-[var(--action)] bg-[var(--action)] px-4 text-xs font-semibold text-[var(--on-action)] hover:bg-[var(--action-hover)] ${FOCUS}`}
               >
                 {saving ? 'Saving changes…' : 'Save plan & limits'}
               </button>
@@ -518,7 +518,7 @@ export function AdminBillingView({ initial }: { initial: AdminBillingData }) {
                   {ev.toPlan ? ` → requested ${ev.toPlan}` : ''}
                   {ev.note ? ` · "${ev.note}"` : ''}
                 </div>
-                <div className="font-mono text-[11px] text-[var(--text-subtle)]">
+                <div className="font-mono text-xs text-[var(--text-subtle)]">
                   {ev.actor} · {ev.at ? new Date(ev.at).toLocaleString() : ''}
                 </div>
               </div>

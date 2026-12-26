@@ -105,7 +105,7 @@ export function DecisionDrawer({ isOpen, onClose, decision }: DecisionDrawerProp
                 <div className="flex items-center justify-between gap-2">
                   <span className="text-xs font-semibold text-[var(--text-muted)]">Proposed action</span>
                   <span
-                    className={`rounded-[var(--radius-pill)] px-2 py-0.5 font-mono text-[11px] font-medium ${
+                    className={`rounded-[var(--radius-pill)] px-2 py-0.5 font-mono text-xs font-medium ${
                       decision.reversible
                         ? 'bg-[var(--info-subtle)] text-[var(--info)]'
                         : 'bg-[var(--danger-subtle)] text-[var(--danger)]'

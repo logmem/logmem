@@ -9,7 +9,7 @@ import { firstOpen } from '../../../../../lib/walkthrough-model.mjs';
 
 const FOCUS =
   'focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus)]';
-const MAIN = `min-h-[44px] rounded-[var(--radius-md)] bg-[var(--brand)] px-4 text-sm font-semibold text-[var(--on-brand)] hover:opacity-90 disabled:opacity-50 ${FOCUS}`;
+const MAIN = `min-h-[44px] rounded-[var(--radius-md)] bg-[var(--action)] px-4 text-sm font-semibold text-[var(--on-action)] hover:bg-[var(--action-hover)] disabled:opacity-50 ${FOCUS}`;
 const SECOND = `min-h-[44px] rounded-[var(--radius-md)] border border-[var(--border)] px-4 text-sm font-medium text-[var(--text)] hover:border-[var(--border-strong)] disabled:opacity-50 ${FOCUS}`;
 const LABEL = 'block text-xs font-medium text-[var(--text-muted)]';
 
@@ -72,7 +72,7 @@ export function WalkPlayer({ title, steps, doneWhen, reply: startReply, replyTo,
           {steps.map((s, i) => (
             <li key={i}>
               <button type="button" aria-current={i === at ? 'step' : undefined} disabled={busy} onClick={() => go(i)} className={`flex min-h-[36px] w-full items-start gap-2 rounded-[var(--radius-sm)] px-2 py-1.5 text-left text-sm ${i === at ? 'bg-[var(--brand-subtle)] font-semibold text-[var(--text)]' : 'text-[var(--text-muted)] hover:bg-[var(--surface-sunken)]'} ${FOCUS}`}>
-                <span aria-hidden="true" className={`mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full border text-[11px] ${s.done ? 'border-[var(--success)] text-[var(--success)]' : 'border-[var(--border-strong)]'}`}>
+                <span aria-hidden="true" className={`mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full border text-xs ${s.done ? 'border-[var(--success)] text-[var(--success)]' : 'border-[var(--border-strong)]'}`}>
                   {s.done ? <Check className="h-3 w-3" /> : i + 1}
                 </span>
                 <span className="min-w-0 break-words">{s.title}{s.done && <span className="sr-only"> (done)</span>}</span>

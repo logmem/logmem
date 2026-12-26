@@ -177,7 +177,7 @@ export function SelectSpaceClient({
     <div className="w-full max-w-xl rounded-[var(--radius-md)] border border-[var(--border)] bg-[var(--surface)] p-6 shadow-sm space-y-5">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <h1 className="font-heading text-xl font-bold text-[var(--brand)]">Select a space</h1>
+          <h1 className="font-heading text-xl font-bold text-[var(--text)]">Select a space</h1>
           <p className="mt-1 text-xs text-[var(--text-muted)]">
             {spaces.length === 0
               ? creatableWorkspaces.length > 0
@@ -211,7 +211,7 @@ export function SelectSpaceClient({
             <button
               type="button"
               onClick={() => setPanel((p) => (p === 'import' ? 'none' : 'import'))}
-              className={`inline-flex min-h-[38px] items-center gap-1.5 rounded-[var(--radius-md)] bg-[var(--brand)] px-3 text-xs font-semibold text-[var(--surface)] hover:opacity-90 ${FOCUS}`}
+              className={`inline-flex min-h-[38px] items-center gap-1.5 rounded-[var(--radius-md)] bg-[var(--action)] px-3 text-xs font-semibold text-[var(--on-action)] hover:bg-[var(--action-hover)] ${FOCUS}`}
             >
               <Upload className="h-3.5 w-3.5" aria-hidden="true" />
               <span>Import space</span>
@@ -261,7 +261,7 @@ export function SelectSpaceClient({
             <button
               type="submit"
               disabled={creating}
-              className={`min-h-[38px] rounded-[var(--radius-md)] bg-[var(--brand)] px-3.5 text-xs font-semibold text-[var(--surface)] disabled:opacity-50 ${FOCUS}`}
+              className={`min-h-[38px] rounded-[var(--radius-md)] bg-[var(--action)] px-3.5 text-xs font-semibold text-[var(--on-action)] disabled:opacity-50 ${FOCUS}`}
             >
               {creating ? 'Creating…' : 'Create space'}
             </button>
@@ -281,7 +281,7 @@ export function SelectSpaceClient({
           <div className="flex items-center justify-between gap-2">
             <p className="text-xs font-semibold text-[var(--text)]">Import a portable LogMem bundle</p>
             {plan ? (
-              <span className="rounded-[var(--radius-pill)] bg-[var(--success-subtle)] px-2 py-0.5 text-[11px] font-semibold text-[var(--success)]">
+              <span className="rounded-[var(--radius-pill)] bg-[var(--success-subtle)] px-2 py-0.5 text-xs font-semibold text-[var(--success)]">
                 ✓ Verified
               </span>
             ) : null}
@@ -317,7 +317,7 @@ export function SelectSpaceClient({
             <span className="text-xs font-medium text-[var(--text)]">
               {fileName || 'Drop .logmem.json.gz or .json here, or click to select'}
             </span>
-            <span className="text-[11px] text-[var(--text-muted)]">
+            <span className="text-xs text-[var(--text-muted)]">
               SHA-256 verified · zero agent keys transferred
             </span>
           </label>
@@ -351,7 +351,7 @@ export function SelectSpaceClient({
                   type="button"
                   disabled={applying || (plan.quota && !plan.quota.hasQuota)}
                   onClick={onApplyImport}
-                  className={`min-h-[38px] rounded-[var(--radius-md)] bg-[var(--brand)] px-3.5 text-xs font-semibold text-[var(--surface)] disabled:opacity-50 ${FOCUS}`}
+                  className={`min-h-[38px] rounded-[var(--radius-md)] bg-[var(--action)] px-3.5 text-xs font-semibold text-[var(--on-action)] disabled:opacity-50 ${FOCUS}`}
                 >
                   {applying ? 'Importing…' : `Create "${importName || 'Imported space'}" & import`}
                 </button>
@@ -392,11 +392,11 @@ export function SelectSpaceClient({
                   <div className="truncate text-xs text-[var(--text-muted)]">{s.workspaceName}</div>
                 </div>
                 <div className="flex shrink-0 items-center gap-1.5">
-                  <span className="rounded-[var(--radius-pill)] border border-[var(--border)] bg-[var(--surface)] px-2.5 py-0.5 font-mono text-[11px] text-[var(--text-muted)]">
+                  <span className="rounded-[var(--radius-pill)] border border-[var(--border)] bg-[var(--surface)] px-2.5 py-0.5 font-mono text-xs text-[var(--text-muted)]">
                     {s.role}
                   </span>
                   {s.canApprove ? (
-                    <span className="rounded-[var(--radius-pill)] bg-[var(--brand-subtle)] px-2 py-0.5 text-[10px] font-semibold text-[var(--brand)]">
+                    <span className="rounded-[var(--radius-pill)] bg-[var(--brand-subtle)] px-2 py-0.5 text-xs font-semibold text-[var(--brand)]">
                       Approver
                     </span>
                   ) : null}

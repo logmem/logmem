@@ -17,7 +17,7 @@ import { WalkPlayer } from './walk-player';
 const FOCUS =
   'focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus)]';
 const INPUT = `min-h-[44px] w-full rounded-[var(--radius-md)] border border-[var(--border)] bg-[var(--bg)] px-3 py-2 text-sm text-[var(--text)] placeholder:text-[var(--text-subtle)] ${FOCUS}`;
-const MAIN = `min-h-[44px] rounded-[var(--radius-md)] bg-[var(--brand)] px-4 text-sm font-semibold text-[var(--on-brand)] hover:opacity-90 disabled:opacity-50 ${FOCUS}`;
+const MAIN = `min-h-[44px] rounded-[var(--radius-md)] bg-[var(--action)] px-4 text-sm font-semibold text-[var(--on-action)] hover:bg-[var(--action-hover)] disabled:opacity-50 ${FOCUS}`;
 const SECOND = `inline-flex min-h-[44px] items-center rounded-[var(--radius-md)] border border-[var(--border)] px-4 text-sm font-medium text-[var(--text)] hover:border-[var(--border-strong)] disabled:opacity-50 ${FOCUS}`;
 
 function Field({ id, label, help, value, max, onChange, rows, placeholder, required }: { id: string; label: string; help?: string; value: string; max: number; onChange: (v: string) => void; rows?: number; placeholder?: string; required?: boolean }) {

@@ -64,8 +64,8 @@ export function ActivityView({ entries, now }: { entries: ActivityEntry[]; now: 
           <div className="space-y-2">
             <div className="flex flex-wrap items-center gap-2">
               {e.kind ? <KindChip kind={e.kind} /> : null}
-              {e.where ? <span className="font-mono text-[11px] text-[var(--text)]">{e.where}</span> : null}
-              {e.via ? <span className="font-mono text-[11px] text-[var(--text-subtle)]">via {e.via}</span> : null}
+              {e.where ? <span className="font-mono text-xs text-[var(--text)]">{e.where}</span> : null}
+              {e.via ? <span className="font-mono text-xs text-[var(--text-subtle)]">via {e.via}</span> : null}
             </div>
             <div className="flex flex-wrap items-center gap-2">
               {e.trail ? <CopyId id={e.trail} label="Copy trail" /> : null}

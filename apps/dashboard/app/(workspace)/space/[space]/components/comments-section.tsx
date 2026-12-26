@@ -96,7 +96,7 @@ function CommentForm({ target, run, onSaved }: { target: Comments['target']; run
       />
       {error && <p role="alert" className="text-sm text-[var(--danger)]">{error}</p>}
       <div className="flex flex-wrap items-center gap-3">
-        <button type="submit" disabled={busy || !text.trim()} className={`min-h-[44px] rounded-[var(--radius-md)] bg-[var(--brand)] px-4 text-sm font-semibold text-[var(--on-brand)] hover:opacity-90 disabled:opacity-50 ${FOCUS}`}>
+        <button type="submit" disabled={busy || !text.trim()} className={`min-h-[44px] rounded-[var(--radius-md)] bg-[var(--action)] px-4 text-sm font-semibold text-[var(--on-action)] hover:bg-[var(--action-hover)] disabled:opacity-50 ${FOCUS}`}>
           {busy ? 'Saving…' : 'Add comment'}
         </button>
         <p className="text-xs text-[var(--text-muted)]">Everyone in this space can read it on the log. It does not {NOT_DONE[target.type]}.</p>

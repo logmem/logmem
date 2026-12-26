@@ -42,7 +42,7 @@ export default async function KnowledgePage({ params }: { params: Promise<{ spac
                   >
                     {c.board ? 'Fleet truth' : `#${c.id}`}
                   </Link>
-                  {c.board && <span className="rounded-full bg-[var(--brand-subtle)] px-2 py-0.5 text-[11px] font-medium text-[var(--brand)]">Board</span>}
+                  {c.board && <span className="rounded-full bg-[var(--brand-subtle)] px-2 py-0.5 text-xs font-medium text-[var(--brand)]">Board</span>}
                 </h3>
                 <p className="line-clamp-2 text-sm text-[var(--text)] break-words">{c.summary ?? 'No entries yet.'}</p>
                 {c.at > 0 && (

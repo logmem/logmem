@@ -572,14 +572,14 @@ export function InboxView({
             Inbox
           </h1>
           <span className="hidden items-center gap-1 font-mono text-xs text-[var(--text-subtle)] sm:inline-flex">
-            <kbd className="rounded border border-[var(--border)] bg-[var(--surface)] px-1.5 py-0.5 text-[11px]">j</kbd>
-            <kbd className="rounded border border-[var(--border)] bg-[var(--surface)] px-1.5 py-0.5 text-[11px]">k</kbd>
+            <kbd className="rounded border border-[var(--border)] bg-[var(--surface)] px-1.5 py-0.5 text-xs">j</kbd>
+            <kbd className="rounded border border-[var(--border)] bg-[var(--surface)] px-1.5 py-0.5 text-xs">k</kbd>
             move ·
-            <kbd className="rounded border border-[var(--border)] bg-[var(--surface)] px-1.5 py-0.5 text-[11px]">a</kbd>
+            <kbd className="rounded border border-[var(--border)] bg-[var(--surface)] px-1.5 py-0.5 text-xs">a</kbd>
             act ·
-            <kbd className="rounded border border-[var(--border)] bg-[var(--surface)] px-1.5 py-0.5 text-[11px]">c</kbd>
+            <kbd className="rounded border border-[var(--border)] bg-[var(--surface)] px-1.5 py-0.5 text-xs">c</kbd>
             comment ·
-            <kbd className="rounded border border-[var(--border)] bg-[var(--surface)] px-1.5 py-0.5 text-[11px]">/</kbd>
+            <kbd className="rounded border border-[var(--border)] bg-[var(--surface)] px-1.5 py-0.5 text-xs">/</kbd>
             filter
           </span>
         </div>
@@ -801,7 +801,7 @@ export function InboxView({
                     />
                     <span className="font-semibold">{c.name}</span>
                     {c.job ? <span className="break-words text-[var(--text-muted)]">{c.job}</span> : null}
-                    <span className="font-mono text-[11px] text-[var(--text-subtle)]">
+                    <span className="font-mono text-xs text-[var(--text-subtle)]">
                       {c.lastWrite}
                     </span>
                   </Link>
@@ -910,7 +910,7 @@ export function InboxView({
                     </button>
                     <div className="flex flex-wrap items-center gap-2 text-xs">
                       <span
-                        className={`rounded-full px-2 py-0.5 font-mono text-[11px] font-medium ${
+                        className={`rounded-full px-2 py-0.5 font-mono text-xs font-medium ${
                           kind === 'overdue'
                             ? 'bg-[var(--danger-subtle)] text-[var(--danger)]'
                             : 'bg-[var(--warning-subtle)] text-[var(--warning)]'
@@ -922,7 +922,7 @@ export function InboxView({
                         opened {relativeTime(r.created_at, now)}
                       </span>
                       {r.where && (
-                        <span className="rounded-full border border-[var(--border)] bg-[var(--surface-sunken)] px-2 py-0.5 font-mono text-[11px] text-[var(--text-muted)] break-all">
+                        <span className="rounded-full border border-[var(--border)] bg-[var(--surface-sunken)] px-2 py-0.5 font-mono text-xs text-[var(--text-muted)] break-all">
                           {r.where.replace(/^job:/, '')}
                         </span>
                       )}
@@ -958,14 +958,14 @@ export function InboxView({
               >
                 <div className="min-w-0 flex-1 space-y-1">
                   <div className="flex flex-wrap items-center gap-2">
-                    <span className="rounded-full bg-[var(--brand-subtle)] px-2 py-0.5 text-[11px] font-medium text-[var(--brand)]">
+                    <span className="rounded-full bg-[var(--brand-subtle)] px-2 py-0.5 text-xs font-medium text-[var(--brand)]">
                       Task
                     </span>
                     <span className="text-sm font-medium text-[var(--text)] break-words">
                       {t.summary}
                     </span>
                     {t.due && (
-                      <span className="rounded-full bg-[var(--warning-subtle)] px-2 py-0.5 font-mono text-[11px] font-medium text-[var(--warning)]">
+                      <span className="rounded-full bg-[var(--warning-subtle)] px-2 py-0.5 font-mono text-xs font-medium text-[var(--warning)]">
                         due {t.due}
                       </span>
                     )}
@@ -978,7 +978,7 @@ export function InboxView({
                       </span>
                     )}
                     {t.job && (
-                      <span className="rounded-full border border-[var(--border)] bg-[var(--surface-sunken)] px-2 py-0.5 font-mono text-[11px]">
+                      <span className="rounded-full border border-[var(--border)] bg-[var(--surface-sunken)] px-2 py-0.5 font-mono text-xs">
                         {t.job}
                       </span>
                     )}
@@ -989,7 +989,7 @@ export function InboxView({
                     data-kb-primary="true"
                     prefetch={false}
                     href={`/space/${space}/tasks/${encodeURIComponent(t.trail)}`}
-                    className={`inline-flex min-h-[34px] items-center rounded-[var(--radius-md)] bg-[var(--brand)] px-3 text-xs font-semibold text-[var(--on-brand)] hover:opacity-90 ${FOCUS}`}
+                    className={`inline-flex min-h-[34px] items-center rounded-[var(--radius-md)] bg-[var(--action)] px-3 text-xs font-semibold text-[var(--on-action)] hover:bg-[var(--action-hover)] ${FOCUS}`}
                   >
                     Open task
                   </Link>
@@ -1045,7 +1045,7 @@ export function InboxView({
                 onClick={() =>
                   startAcknowledge(selectedReviewBatch.length > 0 ? selectedReviewBatch : visibleReviews)
                 }
-                className={`inline-flex min-h-[36px] items-center gap-1.5 rounded-[var(--radius-md)] bg-[var(--brand)] px-3 text-xs font-semibold text-[var(--on-brand)] hover:opacity-90 ${FOCUS}`}
+                className={`inline-flex min-h-[36px] items-center gap-1.5 rounded-[var(--radius-md)] bg-[var(--action)] px-3 text-xs font-semibold text-[var(--on-action)] hover:bg-[var(--action-hover)] ${FOCUS}`}
               >
                 <CheckCheck className="h-3.5 w-3.5" aria-hidden="true" />
                 {selectedReviewBatch.length > 0
@@ -1091,7 +1091,7 @@ export function InboxView({
                     >
                       {item.summary}
                     </Link>
-                    <span className="rounded-full bg-[var(--warning-subtle)] px-2 py-0.5 text-[11px] font-medium text-[var(--warning)]">
+                    <span className="rounded-full bg-[var(--warning-subtle)] px-2 py-0.5 text-xs font-medium text-[var(--warning)]">
                       Needs review
                     </span>
                   </div>
@@ -1099,7 +1099,7 @@ export function InboxView({
                   <div className="flex flex-wrap items-center gap-2 text-xs text-[var(--text-muted)]">
                     {item.owner && <span>owner {shortName(item.owner)}</span>}
                     {item.plan && (
-                      <span className="shrink-0 break-all rounded-full border border-[var(--border)] bg-[var(--surface-sunken)] px-2 py-0.5 font-mono text-[11px]">
+                      <span className="shrink-0 break-all rounded-full border border-[var(--border)] bg-[var(--surface-sunken)] px-2 py-0.5 font-mono text-xs">
                         {item.plan}
                       </span>
                     )}
@@ -1118,7 +1118,7 @@ export function InboxView({
                         data-kb-primary="true"
                         disabled={savingJobs.has(item.job)}
                         onClick={() => startAcknowledge([item])}
-                        className={`inline-flex min-h-[34px] items-center rounded-[var(--radius-md)] bg-[var(--brand)] px-3 text-xs font-semibold text-[var(--on-brand)] hover:opacity-90 disabled:opacity-50 ${FOCUS}`}
+                        className={`inline-flex min-h-[34px] items-center rounded-[var(--radius-md)] bg-[var(--action)] px-3 text-xs font-semibold text-[var(--on-action)] hover:bg-[var(--action-hover)] disabled:opacity-50 ${FOCUS}`}
                       >
                         Confirm done
                       </button>
@@ -1166,7 +1166,7 @@ export function InboxView({
               {agentQueueAll.length}
             </span>
             {counts.overdue > 0 && (
-              <span className="inline-flex items-center gap-1 rounded-full bg-[var(--danger-subtle)] px-2 py-0.5 font-mono text-[11px] font-semibold text-[var(--danger)]">
+              <span className="inline-flex items-center gap-1 rounded-full bg-[var(--danger-subtle)] px-2 py-0.5 font-mono text-xs font-semibold text-[var(--danger)]">
                 <AlertTriangle className="h-3 w-3" aria-hidden="true" />
                 {counts.overdue} overdue
               </span>
@@ -1271,7 +1271,7 @@ export function InboxView({
                         </button>
                         <div className="flex flex-wrap items-center gap-2 text-xs">
                           <span
-                            className={`rounded-full px-2 py-0.5 font-mono text-[11px] font-medium ${
+                            className={`rounded-full px-2 py-0.5 font-mono text-xs font-medium ${
                               kind === 'overdue'
                                 ? 'bg-[var(--danger-subtle)] text-[var(--danger)]'
                                 : 'bg-[var(--surface-sunken)] text-[var(--text-muted)]'
@@ -1445,7 +1445,7 @@ export function InboxView({
                 {filteredArchive.slice(0, 40).map((entry) => (
                   <li key={entry.id} className="flex flex-wrap items-start gap-2.5 p-3">
                     <span
-                      className={`mt-0.5 rounded-full px-2 py-0.5 text-[11px] font-medium ${
+                      className={`mt-0.5 rounded-full px-2 py-0.5 text-xs font-medium ${
                         entry.kind === 'done'
                           ? 'bg-[var(--success-subtle)] text-[var(--success)]'
                           : entry.kind === 'decided'
@@ -1466,7 +1466,7 @@ export function InboxView({
                         </span>
                         {entry.unverified && <strong title="LogMem could not verify that a person made this decision." className="font-semibold text-[var(--warning)]">Unverified</strong>}
                         {entry.where && (
-                          <span className="rounded-full border border-[var(--border)] bg-[var(--surface-sunken)] px-2 py-0.5 font-mono text-[11px] break-all">
+                          <span className="rounded-full border border-[var(--border)] bg-[var(--surface-sunken)] px-2 py-0.5 font-mono text-xs break-all">
                             {entry.where.replace(/^job:/, '')}
                           </span>
                         )}
@@ -1705,7 +1705,7 @@ function Inspector({
           <button
             type="button"
             onClick={() => onCopy(buildPrompt(item))}
-            className={`inline-flex min-h-[44px] flex-1 items-center justify-center gap-2 rounded-[var(--radius-md)] bg-[var(--brand)] px-4 text-sm font-semibold text-[var(--on-brand)] hover:opacity-90 ${FOCUS}`}
+            className={`inline-flex min-h-[44px] flex-1 items-center justify-center gap-2 rounded-[var(--radius-md)] bg-[var(--action)] px-4 text-sm font-semibold text-[var(--on-action)] hover:bg-[var(--action-hover)] ${FOCUS}`}
           >
             <Copy className="h-4 w-4" aria-hidden="true" />
             Copy prompt

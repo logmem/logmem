@@ -109,7 +109,7 @@ function ActivityRow({
           <span className="text-[var(--text)]">{row.title}</span>
         </span>
         {row.meta ? (
-          <span className="mt-0.5 block truncate font-mono text-[11px] text-[var(--text-subtle)]">
+          <span className="mt-0.5 block truncate font-mono text-xs text-[var(--text-subtle)]">
             {row.meta}
           </span>
         ) : null}
@@ -307,7 +307,7 @@ export function ActivityTimeline({
                 <span className="font-heading text-xs font-semibold uppercase tracking-wide text-[var(--text)]">
                   {group.label}
                 </span>
-                <span className="font-mono text-[11px] tabular-nums text-[var(--text-subtle)]">
+                <span className="font-mono text-xs tabular-nums text-[var(--text-subtle)]">
                   {group.rows.length} {group.rows.length === 1 ? 'update' : 'updates'}
                 </span>
               </div>

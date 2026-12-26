@@ -132,7 +132,7 @@ export default async function SchedulePage({ params }: { params: Promise<{ space
                       {s.agent}
                     </Link>
                     <span className="font-mono text-xs text-[var(--text-subtle)]">via {s.surface}</span>
-                    <span className="rounded-[var(--radius-pill)] bg-[var(--surface-sunken)] px-2 py-0.5 font-mono text-[11px] text-[var(--text-muted)]">
+                    <span className="rounded-[var(--radius-pill)] bg-[var(--surface-sunken)] px-2 py-0.5 font-mono text-xs text-[var(--text-muted)]">
                       {s.statusLabel}
                     </span>
                   </div>

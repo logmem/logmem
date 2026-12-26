@@ -97,7 +97,7 @@ export function GenerationStats({
       data-slot="generation-stats"
       aria-busy={live || undefined}
       className={cn(
-        'flex flex-wrap items-center gap-x-2 gap-y-1 font-mono text-[11px] text-[var(--text-subtle)]',
+        'flex flex-wrap items-center gap-x-2 gap-y-1 font-mono text-xs text-[var(--text-subtle)]',
         className,
       )}
       {...props}

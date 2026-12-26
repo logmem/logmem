@@ -258,7 +258,7 @@ export function TimelineHeader({ className, columnLabel = 'Agent' }: TimelineHea
         <div
           ref={columnRef}
           data-slot="timeline-header-column"
-          className="sticky left-0 z-20 flex w-[var(--timeline-column-width)] shrink-0 items-center border-r border-[var(--border)] bg-[var(--surface-sunken)] px-3 font-mono text-[11px] font-semibold uppercase tracking-wide text-[var(--text-subtle)]"
+          className="sticky left-0 z-20 flex w-[var(--timeline-column-width)] shrink-0 items-center border-r border-[var(--border)] bg-[var(--surface-sunken)] px-3 font-mono text-xs font-semibold uppercase tracking-wide text-[var(--text-subtle)]"
         >
           {columnLabel}
         </div>
@@ -267,7 +267,7 @@ export function TimelineHeader({ className, columnLabel = 'Agent' }: TimelineHea
             <div
               key={marker.hour}
               data-slot="timeline-hour-marker"
-              className="absolute inset-y-0 flex items-center pl-1.5 font-mono text-[11px] tabular-nums text-[var(--text-subtle)]"
+              className="absolute inset-y-0 flex items-center pl-1.5 font-mono text-xs tabular-nums text-[var(--text-subtle)]"
               style={{ left: `${marker.position}px` }}
             >
               {marker.label}
@@ -449,7 +449,7 @@ export function TimelineSlotContent({ className, ...props }: React.ComponentProp
   return (
     <div
       data-slot="timeline-slot-content"
-      className={cn('truncate font-mono text-[11px] tabular-nums text-[var(--text-muted)]', className)}
+      className={cn('truncate font-mono text-xs tabular-nums text-[var(--text-muted)]', className)}
       {...props}
     />
   );
@@ -468,7 +468,7 @@ export function TimelineMouseIndicator({ mouseX, time }: { mouseX: number; time:
       style={{ left: `${mouseX}px` }}
     >
       <div className="absolute inset-y-0 left-0 w-px bg-[var(--brand)] opacity-60" />
-      <div className="absolute top-1 left-1/2 -translate-x-1/2 whitespace-nowrap rounded-[var(--radius-sm)] bg-[var(--brand)] px-1.5 py-0.5 font-mono text-[10px] font-semibold tabular-nums text-[var(--on-brand)] shadow-sm">
+      <div className="absolute top-1 left-1/2 -translate-x-1/2 whitespace-nowrap rounded-[var(--radius-sm)] bg-[var(--brand)] px-1.5 py-0.5 font-mono text-xs font-semibold tabular-nums text-[var(--on-brand)] shadow-sm">
         {time}
       </div>
     </div>
@@ -512,7 +512,7 @@ export function TimelineCurrentTime({
       )}
       style={{ left: `${position}px` }}
     >
-      <div className="absolute top-0.5 left-1/2 -translate-x-1/2 whitespace-nowrap rounded-[var(--radius-sm)] border border-[var(--border)] bg-[var(--surface-raised)] px-1.5 py-0.5 font-mono text-[10px] font-semibold tabular-nums text-[var(--text)] shadow-sm">
+      <div className="absolute top-0.5 left-1/2 -translate-x-1/2 whitespace-nowrap rounded-[var(--radius-sm)] border border-[var(--border)] bg-[var(--surface-raised)] px-1.5 py-0.5 font-mono text-xs font-semibold tabular-nums text-[var(--text)] shadow-sm">
         {nowLabel} {minutesToTime(currentMinutes)}
       </div>
     </div>

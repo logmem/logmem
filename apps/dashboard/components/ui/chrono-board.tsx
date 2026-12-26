@@ -95,14 +95,14 @@ export function DisplayCard({
           <div className="flex flex-wrap items-center gap-2">
             <span
               className={cn(
-                'rounded-[var(--radius-pill)] px-2 py-0.5 font-mono text-[11px] font-medium',
+                'rounded-[var(--radius-pill)] px-2 py-0.5 font-mono text-xs font-medium',
                 TONE_BADGE[tone],
               )}
             >
               {status}
             </span>
             {meta ? (
-              <span className="font-mono text-[11px] text-[var(--text-subtle)]">{meta}</span>
+              <span className="font-mono text-xs text-[var(--text-subtle)]">{meta}</span>
             ) : null}
           </div>
           {actions ? <div className="flex items-center gap-1.5">{actions}</div> : null}

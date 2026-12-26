@@ -72,7 +72,7 @@ export function TruthBoardView({ board, now }: { board: TruthBoard | null; now: 
                   <li key={`${f.claim}:${i}`} className="flex flex-wrap items-start justify-between gap-3 px-4 py-3">
                     <div className="min-w-0 flex-1 basis-56 space-y-1">
                       <p className="text-sm text-[var(--text)] break-words">
-                        <span title={STATUS[f.status].tip} className={`mr-2 inline-block rounded-full px-2 py-0.5 text-[11px] font-medium ${STATUS[f.status].tone}`}>
+                        <span title={STATUS[f.status].tip} className={`mr-2 inline-block rounded-full px-2 py-0.5 text-xs font-medium ${STATUS[f.status].tone}`}>
                           {f.label ? `Unknown tag: ${f.label}` : STATUS[f.status].label}
                         </span>
                         {f.claim}

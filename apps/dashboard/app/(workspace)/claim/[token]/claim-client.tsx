@@ -64,7 +64,7 @@ export function ClaimSpaceClient({
   return (
     <div className="w-full max-w-xl rounded-[var(--radius-md)] border border-[var(--border)] bg-[var(--surface)] p-6 shadow-sm space-y-5">
       <div className="space-y-1.5">
-        <span className="inline-flex items-center gap-1.5 rounded-[var(--radius-pill)] bg-[var(--success-subtle)] px-2.5 py-0.5 text-[11px] font-semibold text-[var(--success)]">
+        <span className="inline-flex items-center gap-1.5 rounded-[var(--radius-pill)] bg-[var(--success-subtle)] px-2.5 py-0.5 text-xs font-semibold text-[var(--success)]">
           <CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" />
           <span>SHA-256 verified · {preview.mode === 'blueprint' ? 'Blueprint' : 'Full Space + Traces'}</span>
         </span>
@@ -92,7 +92,7 @@ export function ClaimSpaceClient({
             className="rounded-[var(--radius-md)] border border-[var(--border)] bg-[var(--surface-sunken)] px-3 py-2"
           >
             <div className="font-mono text-base font-bold text-[var(--text)]">{val}</div>
-            <div className="text-[11px] text-[var(--text-muted)]">{label}</div>
+            <div className="text-xs text-[var(--text-muted)]">{label}</div>
           </div>
         ))}
       </div>
@@ -105,7 +105,7 @@ export function ClaimSpaceClient({
           <div className="mt-3 grid gap-3 sm:grid-cols-2">
             {m.sampleAgents?.length ? (
               <div>
-                <p className="mb-1 font-mono text-[10px] uppercase tracking-wider text-[var(--text-subtle)]">Agents</p>
+                <p className="mb-1 font-mono text-xs uppercase tracking-wider text-[var(--text-subtle)]">Agents</p>
                 <ul className="space-y-1">
                   {m.sampleAgents.map((a: any) => (
                     <li key={a.id}>
@@ -118,7 +118,7 @@ export function ClaimSpaceClient({
             ) : null}
             {m.samplePlans?.length ? (
               <div>
-                <p className="mb-1 font-mono text-[10px] uppercase tracking-wider text-[var(--text-subtle)]">Plans</p>
+                <p className="mb-1 font-mono text-xs uppercase tracking-wider text-[var(--text-subtle)]">Plans</p>
                 <ul className="space-y-1">
                   {m.samplePlans.map((p: any) => (
                     <li key={p.id} className="font-medium">
@@ -185,7 +185,7 @@ export function ClaimSpaceClient({
             <button
               type="submit"
               disabled={claiming}
-              className={`min-h-[42px] rounded-[var(--radius-md)] bg-[var(--brand)] px-4 text-xs font-semibold text-[var(--surface)] hover:opacity-90 disabled:opacity-50 ${FOCUS}`}
+              className={`min-h-[42px] rounded-[var(--radius-md)] bg-[var(--action)] px-4 text-xs font-semibold text-[var(--on-action)] hover:bg-[var(--action-hover)] disabled:opacity-50 ${FOCUS}`}
             >
               {claiming ? 'Claiming space…' : 'Claim into my workspace'}
             </button>
@@ -197,7 +197,7 @@ export function ClaimSpaceClient({
             </Link>
           </div>
           {signedInEmail ? (
-            <p className="text-[11px] text-[var(--text-subtle)]">Signed in as {signedInEmail}.</p>
+            <p className="text-xs text-[var(--text-subtle)]">Signed in as {signedInEmail}.</p>
           ) : null}
         </form>
       )}

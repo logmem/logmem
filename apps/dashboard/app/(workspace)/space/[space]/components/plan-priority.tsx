@@ -14,7 +14,7 @@ const TONE: Record<string, string> = {
 
 export function PriorityBadge({ status, label }: { status: string; label: string }) {
   return (
-    <span className={`shrink-0 rounded-full px-2 py-0.5 text-[11px] font-medium ${TONE[status] ?? 'bg-[var(--surface-sunken)] text-[var(--text-muted)]'}`}>
+    <span className={`shrink-0 rounded-full px-2 py-0.5 text-xs font-medium ${TONE[status] ?? 'bg-[var(--surface-sunken)] text-[var(--text-muted)]'}`}>
       {label}
     </span>
   );
