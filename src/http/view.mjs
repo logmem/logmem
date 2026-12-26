@@ -242,6 +242,7 @@ export async function homeView(store, r, space, { secret, person, now = Date.now
     const rec = planRecs.get(name) || null;
     plans.push({
       id: name, title: rec?.title || name, lane: rec?.lane || null, jobs: work.length, done,
+      sample_jobs: work.filter((j) => j.who.demo === true).length,
       parked: work.filter((j) => j.now.stage === "blocked" && j.now.blocked_on?.parked === true).length,
       percent: work.length ? Math.round((done / work.length) * 100) : 0,
       blocked: work.filter((j) => j.now.stage === "blocked" && j.now.blocked_on?.parked !== true).length,
@@ -265,7 +266,7 @@ export async function homeView(store, r, space, { secret, person, now = Date.now
     inBatches(agentIds, 40, async (id) => {
       try {
         const [n, last] = await Promise.all([store.getNow("agent", id), store.readLog("agent", id, { reverse: true, limit: 1 })]);
-        return { id, doing: n?.doing ?? null, job: n?.job ?? null, blocked: n?.blocked ?? null, next: n?.next ?? null, seen: seen(last[0]?.ts, now) };
+        return { id, doing: n?.doing ?? null, job: n?.job ?? null, blocked: n?.blocked ?? null, next: n?.next ?? null, seen: seen(last[0]?.ts, now), last: last[0] ? { by: last[0].by ?? null, via: last[0].via ?? null } : null };
       } catch {
         errors.push({ source: `agent:${id}`, message: "Could not read this agent." });
         return null;

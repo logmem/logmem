@@ -1,10 +1,14 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { CLIENTS, clientSetup, guidedLink, readPrefs, setupFor, setupProgress, taskAttempt } from "../apps/dashboard/lib/setup-model.mjs";
+import { CLIENTS, clientSetup, guidedLink, readPrefs, setupFor, setupProgress, taskAttempt, unproven } from "../apps/dashboard/lib/setup-model.mjs";
+import { seedBusinessDemos } from "../scripts/seed-business-demos.mjs";
+import { createStore } from "../src/core/store.mjs";
+import { buildView } from "../src/http/view.mjs";
+import { createMemoryRedis } from "../src/lib/memory-redis.mjs";
 
 const view = (o = {}) => ({ agents: [], plans: [], needs_items: [], recent: [], import_receipt: null, coverage: { errors: [] }, ...o });
-const wrote = { id: "codex", seen: { state: "offline", since: "9d" } };
-const silent = { id: "muse", seen: { state: "unknown", since: "never" } };
+const wrote = { id: "codex", last: { by: "agent:codex", via: "mcp" } };
+const silent = { id: "muse", last: null };
 const work = { id: "general", jobs: 1 };
 
 test("only entries, tasks and members count as setup, never a choice alone", () => {
@@ -57,4 +61,28 @@ test("every client has a way to connect, and none asks for a key in a chat", () 
   }
   assert.deepEqual(["cursor", "opencode"].map((id) => clientSetup(id).steps), ["https://logmem.si/connect#Cursor", "https://logmem.si/connect"]);
   assert.deepEqual(["muse", "vaulted-key", "chatgpt", "codex"].map((id) => clientSetup(id).how), ["key", "key", "web", "prompt"]);
+});
+
+test("sample work and a person's handoff connect nothing, and a real entry and task do", async () => {
+  const redis = createMemoryRedis();
+  await seedBusinessDemos(redis);
+  const store = createStore(redis, { space: "demo-solo" });
+  const facts = async () => setupFor(await buildView(redis, "demo-solo", "home"), false);
+  const sample = await facts();
+  assert.deepEqual([sample.agents, sample.task, sample.fresh], [[], false, false]);
+
+  await store.append("agent", "codex", { ts: Date.now(), kind: "handoff", by: "human:a", via: "web", trail: "h1", summary: "For you" });
+  assert.deepEqual((await facts()).agents, []);
+
+  await store.append("agent", "claude", { ts: Date.now() + 1, kind: "started", by: "agent:claude", via: "mcp", trail: "s1", summary: "Started" });
+  await store.setWho("job", "real", { title: "Real", plan: "general" });
+  await store.setNow("job", "real", { stage: "open" });
+  const real = await facts();
+  assert.deepEqual([real.agents, real.task], [["claude"], true]);
+});
+
+test("an agent keeps its proof when a person writes to its log later", () => {
+  const v = view({ agents: [{ id: "codex", last: { by: "human:a", via: "web" } }, silent] });
+  assert.deepEqual(unproven(v), ["codex"]);
+  assert.deepEqual([setupFor(v, false).agents, setupFor(v, false, ["codex"]).agents], [[], ["codex"]]);
 });

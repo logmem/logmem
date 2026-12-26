@@ -9,10 +9,19 @@ export { developerSeedPrompt, seedPrompt } from '../../../public/app/seed-prompt
 export const PHASES = ['agent', 'task', 'team'];
 export const CLIENTS = Object.entries(AGENT_CLIENTS).map(([id, c]) => ({ id, name: id === 'vaulted-key' ? 'Another agent' : c.name }));
 
-/** What the space itself proves. An agent counts after it writes an entry. A choice or a copied text proves nothing. */
-export function setupFacts(view, collaborator) {
-  const wrote = (view.agents || []).filter((a) => a.seen && a.seen.state !== 'unknown').map((a) => String(a.id));
-  const task = (view.plans || []).some((p) => Number(p.jobs) > 0);
+/** An entry that a real agent wrote itself. A handoff from a person and the sample work are also in an agent's log. */
+export const ownEntry = (id, entry) => entry?.by === `agent:${id}` && entry.via !== 'business-demo';
+
+/** Agents with a log whose newest entry is not their own. An older entry can still be. */
+export const unproven = (view) => (view.agents || []).filter((a) => a.last && !ownEntry(a.id, a.last)).map((a) => String(a.id));
+
+/**
+ * What the space itself proves. An agent counts after it writes an entry, and sample work never counts.
+ * `also` names agents with an older entry of their own.
+ */
+export function setupFacts(view, collaborator, also = []) {
+  const wrote = (view.agents || []).filter((a) => ownEntry(a.id, a.last) || also.includes(String(a.id))).map((a) => String(a.id));
+  const task = (view.plans || []).some((p) => Number(p.jobs) > (Number(p.sample_jobs) || 0));
   return {
     agents: wrote,
     task,
@@ -23,9 +32,9 @@ export function setupFacts(view, collaborator) {
 }
 
 /** What to show. Null when nothing is left, or when a failed read would make the steps wrong. */
-export function setupFor(view, collaborator) {
+export function setupFor(view, collaborator, also = []) {
   if (view.coverage?.errors?.length) return null;
-  const facts = setupFacts(view, collaborator);
+  const facts = setupFacts(view, collaborator, also);
   // An unknown answer about the team is never shown as "nobody else is here".
   if (facts.agents.length && facts.task && collaborator !== false) return null;
   return facts;

@@ -3,7 +3,7 @@
 // Setup on the Brief: connect an agent, save a first task, choose who works here. The space proves the first
 // two. The browser keeps only what a person typed or chose, for this person and this space.
 import Link from 'next/link';
-import { useEffect, useState, type FormEvent, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import { Check } from 'lucide-react';
 import type { SetupFacts } from '../../../../../lib/server/today';
 import { CLIENTS, clientSetup, guidedLink, PHASES, readPrefs, setupProgress, taskAttempt } from '../../../../../lib/setup-model.mjs';
@@ -28,6 +28,8 @@ export function SetupGuide({ space, person, facts, canManage }: { space: string;
   const store = `lm-setup:${person}:${space}`;
   // Null until the browser is read. The server cannot know what is kept there.
   const [prefs, setPrefs] = useState<Prefs | null>(null);
+  // The newest notes, for a save that ends after the person chose something else.
+  const latest = useRef<Prefs | null>(null);
   const [picked, setPicked] = useState<Phase | null>(null);
   const run = useSpaceAction(space);
   const [busy, setBusy] = useState(false);
@@ -36,6 +38,7 @@ export function SetupGuide({ space, person, facts, canManage }: { space: string;
   const [startOpen] = useState(facts.fresh);
 
   const keep = (next: Prefs) => {
+    latest.current = next;
     setPrefs(next);
     try {
       localStorage.setItem(store, JSON.stringify(next));
@@ -60,7 +63,10 @@ export function SetupGuide({ space, person, facts, canManage }: { space: string;
       setPicked('agent');
       window.history.replaceState(null, '', window.location.pathname);
       keep(saved);
-    } else setPrefs(saved);
+    } else {
+      latest.current = saved;
+      setPrefs(saved);
+    }
     // Only the first state is read here. Later changes come from this screen.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [store]);
@@ -70,7 +76,7 @@ export function SetupGuide({ space, person, facts, canManage }: { space: string;
   if (!next && !open) return null;
   // With only the team step left, the browser may already know the answer.
   if (!prefs && next === 'team') return null;
-  const change = (part: Partial<Prefs>) => prefs && keep({ ...prefs, open, ...part });
+  const change = (part: Partial<Prefs>) => latest.current && keep({ ...latest.current, open, ...part });
   const phase: Phase = picked ?? next ?? 'team';
 
   const save = async (e: FormEvent) => {
@@ -91,8 +97,9 @@ export function SetupGuide({ space, person, facts, canManage }: { space: string;
       setError(res.error);
       return;
     }
-    keep({ ...prefs, open: true, title: '', job: null });
-    setPicked('team');
+    if (latest.current) keep({ ...latest.current, title: '', job: null });
+    // A person who opened another step stays there.
+    setPicked((p) => (p === null || p === 'task' ? 'team' : p));
   };
 
   return (
