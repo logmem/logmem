@@ -50,6 +50,9 @@
   --radius-pill: var(--radius-pill);
 }
 
+/* The browser paints this past the page edge, so it follows the theme too. */
+body { background: var(--bg); }
+
 /* Page titles. Not in a layer, so a size or weight class on one page cannot make it differ. */
 h1:not(.sr-only) {
   font-family: var(--font-display);
