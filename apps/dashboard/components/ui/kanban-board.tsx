@@ -49,7 +49,7 @@ const PRIORITY_LABELS: Record<Priority, string> = {
 export type Accent = "slate" | "violet" | "blue" | "amber" | "emerald";
 
 const ACCENT_DOT: Record<Accent, string> = {
-  slate: "bg-[var(--surface-sunken)]",
+  slate: "bg-[var(--border-strong)]",
   violet: "bg-[var(--viz-4)]",
   blue: "bg-[var(--viz-2)]",
   amber: "bg-[var(--viz-3)]",
@@ -779,7 +779,7 @@ function CardShell({ task, floating, actions }: { task: KanbanTask; floating?: b
 
       {(task.assignees?.length || task.due || task.progress != null) && (
         <>
-          <div className="mt-3 h-px bg-[var(--surface-sunken)]" />
+          <div className="mt-3 h-px bg-[var(--border)]" />
           <div className="mt-2.5 flex items-center justify-between gap-2">
             <div className="flex items-center gap-2.5">
               {task.due && (
@@ -893,9 +893,9 @@ const INITIAL_TINTS = [
   "bg-[var(--viz-4)]",
   "bg-[var(--viz-2)]",
   "bg-[var(--success)]",
-  "bg-[var(--viz-3)]",
+  "bg-[var(--warning)]",
   "bg-[var(--viz-5)]",
-  "bg-teal-500",
+  "bg-[var(--brand)]",
 ];
 
 function Initials({ name }: { name: string }) {
@@ -957,7 +957,7 @@ const CATEGORY_ICONS: Record<IconKey, { Icon: LucideIcon; tint: string }> = {
   mobile: { Icon: Smartphone, tint: "text-[var(--viz-4)]" },
   brand: { Icon: Palette, tint: "text-[var(--viz-5)]" },
   infra: { Icon: Server, tint: "text-[var(--viz-3)]" },
-  docs: { Icon: FileText, tint: "text-teal-500" },
+  docs: { Icon: FileText, tint: "text-[var(--brand)]" },
 };
 
 function TaskIcon({ icon }: { icon?: IconKey | React.ReactNode }) {

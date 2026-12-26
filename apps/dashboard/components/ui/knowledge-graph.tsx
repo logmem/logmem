@@ -262,7 +262,7 @@ export function KnowledgeGraph({
                       textAnchor="middle"
                       dy=".34em"
                       fill="var(--text-muted)"
-                      fontSize="9.5"
+                      fontSize="12"
                       fontFamily="var(--font-mono)"
                     >
                       {edge.count} · {edge.label}
@@ -334,7 +334,7 @@ export function KnowledgeGraph({
                     y={p.y < CY - 30 ? p.y - 33 : p.y + 40}
                     textAnchor="middle"
                     fill="var(--text)"
-                    fontSize="11.5"
+                    fontSize="12"
                     fontWeight="600"
                     fontFamily="var(--font-sans)"
                   >
@@ -353,7 +353,7 @@ export function KnowledgeGraph({
                         y={p.y - 15}
                         textAnchor="middle"
                         fill="var(--text-inverse)"
-                        fontSize="10"
+                        fontSize="12"
                         fontWeight="700"
                         fontFamily="var(--font-mono)"
                       >

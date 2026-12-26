@@ -59,6 +59,13 @@ h1:not(.sr-only) {
   letter-spacing: var(--display-tracking);
 }
 
+/* Shared parts that are smaller than 12px, the smallest text of the look. */
+.lm-copy-id, .lm-age-chip-count, .lm-kind-chip, .lm-entry-prov, .lm-readonly-flag-hint code, .lm-readonly-flag-chip { font-size: 12px; }
+/* The group colour alone is too light on its own tint. A little text colour makes it readable. */
+.lm-kind-chip { color: color-mix(in srgb, var(--k) 65%, var(--text)); }
+
+input[type="checkbox"], input[type="radio"], progress { accent-color: var(--brand); }
+
 /* A brand logo is often dark, so it keeps a light tile in both themes. */
 .lm-logo-dark { display: none; }
 @media (prefers-color-scheme: dark) {
