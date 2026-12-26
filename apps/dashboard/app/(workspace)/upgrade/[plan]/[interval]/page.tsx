@@ -33,7 +33,7 @@ export default async function UpgradePage({ params }: { params: Promise<{ plan: 
     <main className="flex min-h-screen items-center justify-center bg-[var(--bg)] p-4 font-sans text-[var(--text)] antialiased">
       <div className="w-full max-w-xl space-y-5 rounded-[var(--radius-md)] border border-[var(--border)] bg-[var(--surface)] p-6 shadow-sm">
         <div>
-          <h1 className="font-heading text-xl font-bold text-[var(--brand)]">Get the {plan.name} plan</h1>
+          <h1 className="font-heading text-xl font-bold text-[var(--text)]">Get the {plan.name} plan</h1>
           <p className="mt-1 text-sm text-[var(--text-muted)]">
             {planPrice(plan, choice.interval)}. {payable.length ? 'Choose the workspace to upgrade.' : archived.length ? 'A plan needs a workspace with an open space.' : 'A plan belongs to a workspace, so you need one of your own first.'}
           </p>

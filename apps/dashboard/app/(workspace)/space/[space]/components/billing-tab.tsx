@@ -289,7 +289,7 @@ export function BillingTab({
                 type="button"
                 disabled={busy}
                 onClick={() => openCheckout(upgrade.plan, upgrade.interval)}
-                className={`min-h-[44px] rounded-[var(--radius-md)] bg-[var(--brand)] px-4 text-sm font-semibold text-[var(--text-inverse)] hover:opacity-90 disabled:opacity-50 ${FOCUS}`}
+                className={`min-h-[44px] rounded-[var(--radius-md)] bg-[var(--action)] px-4 text-sm font-semibold text-[var(--on-action)] hover:bg-[var(--action-hover)] disabled:opacity-50 ${FOCUS}`}
               >
                 {openingPlan === upgrade.plan ? 'Opening checkout…' : paying ? 'Request this plan' : 'Continue to checkout'}
               </button>
