@@ -18,7 +18,7 @@ export async function openCheckout(viewer, session, body, origin, deps) {
       interval: body.interval,
       origin,
       idempotencyKey: body.requestId,
-      returnPath: `/space/${viewer.spaceId}/settings?tab=billing&checkout=done`,
+      returnPath: `/space/${viewer.spaceId}/settings?tab=billing&checkout=${encodeURIComponent(String(body.plan).toLowerCase())}`,
     },
     deps,
   );

@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { ArrowUpRight, Check, CreditCard, ShieldCheck, Sparkles } from 'lucide-react';
 import type { BillingOverviewData } from '../../../../../lib/server/billing';
 import { chosenUpgrade, isCheckoutPlan, planPrice } from '../../../../../lib/upgrade-model.mjs';
@@ -116,7 +116,29 @@ export function BillingTab({
   const checkoutIds = useRef<Record<string, string>>({});
   const upgrade = chosenUpgrade(params, plan?.id);
   const upgradePlan = upgrade && catalog.find((p) => p.id === upgrade.plan);
-  const backFromCheckout = params.get('checkout') === 'done';
+  // The plan that was bought, when this page is the return address of a checkout.
+  const bought = catalog.find((p) => isCheckoutPlan(p.id) && p.id === params.get('checkout'));
+  const waiting = Boolean(bought && bought.id !== plan?.id);
+  const feedbackRef = useRef<HTMLDivElement>(null);
+
+  // On a phone the message can be far from the button.
+  useEffect(() => {
+    if (feedback) feedbackRef.current?.scrollIntoView({ block: 'nearest' });
+  }, [feedback]);
+
+  // Square confirms the payment to the server, so ask for the plan until it changes, for five minutes at most.
+  useEffect(() => {
+    if (!waiting) return;
+    let left = 30;
+    const timer = window.setInterval(async () => {
+      if (--left <= 0) window.clearInterval(timer);
+      const res = await fetch(`/api/space/${space}/billing`, { redirect: 'manual' }).catch(() => null);
+      const json = res?.ok ? await res.json().catch(() => null) : null;
+      if (json?.data) setData(json.data);
+    }, 10_000);
+    return () => window.clearInterval(timer);
+  }, [waiting, space]);
+
   const closeUpgrade = () => router.replace(`${pathname}?tab=billing`, { scroll: false });
 
   async function openCheckout(planId: string, every: 'monthly' | 'annual') {
@@ -229,9 +251,11 @@ export function BillingTab({
 
   return (
     <div className="space-y-5">
-      {backFromCheckout ? (
+      {bought ? (
         <p role="status" className="rounded-[var(--radius-md)] border border-[var(--border-strong)] bg-[var(--surface)] px-4 py-3 text-sm text-[var(--text)]">
-          You came back from checkout. The plan changes here when the payment is confirmed, which can take a few minutes.
+          {waiting
+            ? `You came back from checkout. The ${bought.name} plan shows here when the payment is confirmed, which can take a few minutes.`
+            : `${ws.name} is on the ${bought.name} plan.`}
         </p>
       ) : null}
       {upgrade && upgradePlan ? (
@@ -339,8 +363,9 @@ export function BillingTab({
 
       {feedback ? (
         <div
+          ref={feedbackRef}
           role="status"
-          className={`rounded-[var(--radius-md)] border px-4 py-3 text-xs font-medium ${
+          className={`scroll-mb-24 rounded-[var(--radius-md)] border px-4 py-3 text-xs font-medium ${
             feedback.kind === 'ok'
               ? 'border-[var(--success)] bg-[var(--success-subtle)] text-[var(--success)]'
               : 'border-[var(--danger)] bg-[var(--danger-subtle)] text-[var(--danger)]'

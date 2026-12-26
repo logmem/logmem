@@ -75,7 +75,7 @@ test('checkout asks Square for the listed price and comes back to this space', a
   assert.match(sent[0].url, /squareupsandbox/);
   assert.equal(sent[0].body.idempotency_key, 'request-22');
   assert.equal(sent[0].body.quick_pay.price_money.amount, getPlanCatalog().plans.find((p) => p.id === 'pro').priceUsdYear * 100);
-  assert.equal(sent[0].body.checkout_options.redirect_url, `https://dash.logmem.test/space/${space.id}/settings?tab=billing&checkout=done`);
+  assert.equal(sent[0].body.checkout_options.redirect_url, `https://dash.logmem.test/space/${space.id}/settings?tab=billing&checkout=pro`);
 
   const refused = async (body, more, v) => { try { await open(body, more, v); } catch (e) { return checkoutRefusal(e); } return null; };
   assert.equal((await refused({ plan: 'free' })).status, 400);
