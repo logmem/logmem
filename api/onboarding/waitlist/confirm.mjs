@@ -15,26 +15,31 @@ export const config = { runtime: "nodejs", maxDuration: 10 };
 const ROUTE = "/api/onboarding/waitlist/confirm";
 
 function page({ title, lead, ok }) {
-  const tone = ok ? "#0f3d2e" : "#5c1a1a";
   return `<!doctype html>
-<html lang="en">
+<html lang="en" class="ls-still" data-look="landscape" data-theme="light">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>${title} · LogMem</title>
+<link rel="stylesheet" href="/ds/tokens/logmem.css"><link rel="stylesheet" href="/ds/components/bundle.css"><link rel="stylesheet" href="/interior.css">
 <style>
-body{margin:0;font:16px/1.5 system-ui,-apple-system,sans-serif;background:#f6f3ee;color:#1a1a1a}
-main{max-width:32rem;margin:4rem auto;padding:1.5rem;background:#fff;border:1px solid #e5dfd4;border-radius:12px}
-h1{font-size:1.35rem;margin:0 0 .75rem;color:${tone}}
-p{margin:0 0 1rem}
-a{color:#0f3d2e}
+html:root:root body.interior{margin:0;background:transparent}
+main{box-sizing:border-box;min-height:100svh;display:grid;justify-items:center;align-content:center;gap:22px;padding:40px 16px}
+.interior main section{box-sizing:border-box;width:min(500px,100%);display:grid;gap:16px;padding:clamp(26px,6vw,34px) clamp(20px,6vw,32px)}
+.interior main h1{font-size:clamp(32px,5vw,40px)}
+.interior main .off{color:var(--danger)}
+section p{color:var(--text-muted)}
+.interior main a{color:var(--brand)}
 </style>
 </head>
-<body>
+<body class="lm interior">
 <main>
-<h1>${title}</h1>
+<img src="/ds/logos/logmem-lockup.svg" alt="" width="145" height="32">
+<section class="lm-pane">
+<h1${ok ? "" : ' class="off"'}>${title}</h1>
 <p>${lead}</p>
 <p><a href="/">Back to LogMem</a> · <a href="/start">Self-host free</a></p>
+</section>
 </main>
 </body>
 </html>`;
