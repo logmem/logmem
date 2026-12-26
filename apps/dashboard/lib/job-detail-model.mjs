@@ -51,6 +51,8 @@ export function buildJobDetail(view) {
     evidence: text(who.evidence),
     stage,
     owner: owner ? shortName(owner) : null,
+    /** The stored owner. A reassignment names it, so the server can refuse a change on old data. */
+    ownerRef: String(owner || ''),
     ownerIsPerson: String(owner || '').startsWith('human:'),
     plan: text(who.plan),
     track: text(who.track),
@@ -81,7 +83,9 @@ export function buildTask(rec, person, operator = false) {
     summary: String(rec.summary || 'Task'),
     by: shortName(rec.by),
     to: shortName(rec.to),
+    toRef: String(rec.to || ''),
     mine: rec.to === person,
+    asked: rec.by === person,
     canFinish: rec.to === person || operator,
     job: String(rec.where || '').startsWith('job:') ? String(rec.where).slice(4) : null,
     rev: Number.isInteger(rec.rev) ? rec.rev : 0,

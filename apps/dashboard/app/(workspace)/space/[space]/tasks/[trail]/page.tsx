@@ -15,7 +15,7 @@ export default async function TaskPage({
   const data = await getTaskDetail(space, trail);
 
   if (data.task && data.comments) {
-    return <TaskView space={space} task={data.task} comments={data.comments} canWrite={data.canWrite} person={data.person} now={data.now} />;
+    return <TaskView space={space} task={data.task} comments={data.comments} canWrite={data.canWrite} canManage={data.canManage} person={data.person} now={data.now} />;
   }
 
   return (

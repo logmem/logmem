@@ -8,7 +8,7 @@ type Viewer = Awaited<ReturnType<typeof requireSpace>>;
 
 /** A record that can hold comments. */
 export interface CommentTarget {
-  type: 'job' | 'task' | 'decision' | 'plan';
+  type: 'job' | 'task' | 'decision' | 'plan' | 'coord';
   id: string;
 }
 

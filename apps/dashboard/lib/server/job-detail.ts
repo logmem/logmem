@@ -22,6 +22,7 @@ export interface JobDetail {
   evidence: string | null;
   stage: string;
   owner: string | null;
+  ownerRef: string;
   ownerIsPerson: boolean;
   plan: string | null;
   track: string | null;
@@ -41,7 +42,9 @@ export interface TaskDetail {
   summary: string;
   by: string;
   to: string;
+  toRef: string;
   mine: boolean;
+  asked: boolean;
   canFinish: boolean;
   job: string | null;
   rev: number;
@@ -58,7 +61,7 @@ export interface TaskDetail {
 export async function getJobDetail(space: string, rawId: string, before?: string) {
   const viewer = await requireSpace(space, 'read');
   const now = Date.now();
-  const base = { person: viewer.person, canWrite: viewer.permissions.canWrite, operator: isOperator(viewer), now };
+  const base = { person: viewer.person, canWrite: viewer.permissions.canWrite, canManage: viewer.permissions.canWrite && viewer.permissions.canManageMembers, operator: isOperator(viewer), now };
   const id = recordId(rawId);
   const none: Comments = { target: { type: 'job', id: id ?? '' }, items: [], more: false, canComment: false, problem: 'missing' };
   if (!id) return { ...base, job: null, comments: none, older: null, unavailable: false };
@@ -86,7 +89,7 @@ export async function getJobDetail(space: string, rawId: string, before?: string
 /** One task for the person it is for, or for the person who asked. */
 export async function getTaskDetail(space: string, rawTrail: string) {
   const viewer = await requireSpace(space, 'read');
-  const base = { canWrite: viewer.permissions.canWrite, person: viewer.person, now: Date.now() };
+  const base = { canWrite: viewer.permissions.canWrite, canManage: viewer.permissions.canWrite && viewer.permissions.canManageMembers, person: viewer.person, now: Date.now() };
   const trail = recordId(rawTrail);
   if (!trail) return { ...base, task: null, comments: null, unavailable: false };
   try {

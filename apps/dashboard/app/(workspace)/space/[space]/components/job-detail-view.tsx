@@ -9,6 +9,7 @@ import type { Comments } from '../../../../../lib/server/discussion';
 import type { JobDetail } from '../../../../../lib/server/job-detail';
 import { CommentsSection } from './comments-section';
 import { ACTION_BUTTON, BlockedJobButton, BlockedJobDialog, type BlockedDialog } from './job-actions';
+import { ReassignDialog, type ReassignTarget } from './reassign-dialog';
 import { useSpaceAction } from './use-space-action';
 
 const FOCUS =
@@ -24,13 +25,15 @@ interface Props {
   older: { log: JobDetail['log']; nextCursor: string | null } | null;
   person: string;
   canWrite: boolean;
+  canManage: boolean;
   operator: boolean;
   now: number;
 }
 
-export function JobDetailView({ space, job, comments, older, person, canWrite, operator, now }: Props) {
+export function JobDetailView({ space, job, comments, older, person, canWrite, canManage, operator, now }: Props) {
   const run = useSpaceAction(space);
   const [blocked, setBlocked] = useState<BlockedDialog | null>(null);
+  const [moving, setMoving] = useState<ReassignTarget | null>(null);
   const [notice, setNotice] = useState('');
   const log = older ?? { log: job.log, nextCursor: job.nextCursor };
   const href = `/space/${space}/work/${encodeURIComponent(job.id)}`;
@@ -66,6 +69,9 @@ export function JobDetailView({ space, job, comments, older, person, canWrite, o
             </div>
           ))}
         </dl>
+        {canManage && job.stage !== 'done' && (
+          <button type="button" onClick={() => setMoving({ type: 'job', id: job.id, title: job.title, owner: job.ownerRef })} className={ACTION_BUTTON}>Reassign</button>
+        )}
         {job.evidence && <p className="text-xs text-[var(--text-muted)] break-words">Evidence: {job.evidence}</p>}
       </div>
 
@@ -113,9 +119,14 @@ export function JobDetailView({ space, job, comments, older, person, canWrite, o
                     {t.steps > 0 && ` · ${t.stepsDone} of ${t.steps} steps`}
                   </p>
                 </div>
-                {(operator || t.to === person || t.by === person) && (
-                  <Link href={`/space/${space}/tasks/${encodeURIComponent(t.trail)}`} className={ACTION_BUTTON}>Open task</Link>
-                )}
+                <div className="flex flex-wrap items-center gap-2">
+                  {(operator || t.to === person || t.by === person) && (
+                    <Link href={`/space/${space}/tasks/${encodeURIComponent(t.trail)}`} className={ACTION_BUTTON}>Open task</Link>
+                  )}
+                  {canManage && (
+                    <button type="button" aria-label={`Reassign: ${t.summary}`} onClick={() => setMoving({ type: 'task', id: t.trail, title: t.summary, owner: t.to })} className={ACTION_BUTTON}>Reassign</button>
+                  )}
+                </div>
               </li>
             ))}
           </ul>
@@ -142,6 +153,7 @@ export function JobDetailView({ space, job, comments, older, person, canWrite, o
       </section>
 
       {blocked && <BlockedJobDialog dialog={blocked} run={run} onSaved={setNotice} onClose={() => setBlocked(null)} />}
+      {moving && <ReassignDialog space={space} target={moving} run={run} onSaved={setNotice} onClose={() => setMoving(null)} />}
       <InboxUndoToast open={Boolean(notice)} message={notice} status="restored" onUndo={() => {}} onDismiss={() => setNotice('')} />
     </div>
   );

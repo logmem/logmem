@@ -38,10 +38,11 @@ import type {
   InboxTask,
 } from '../../../../../lib/server/inbox';
 import { toTrayItem } from '../../../../../lib/decisions-model.mjs';
+import { requestHref } from '../../../../../lib/request-model.mjs';
 import { useDecisionAnswer } from './use-decision-answer';
+import { NudgeRequestDialog } from './nudge-request-dialog';
 import { useSpaceAction } from './use-space-action';
 import {
-  ActionDialog,
   AgeBucketChips,
   AgentCombobox,
   CopyId,
@@ -151,7 +152,7 @@ export function InboxView({
   const pendingRef = useRef<{ items: InboxReview[]; timer: ReturnType<typeof setTimeout> } | null>(null);
   const [notice, setNotice] = useState<{ message: string; error: boolean } | null>(null);
   const [savingJobs, setSavingJobs] = useState<Set<string>>(new Set());
-  const [nudging, setNudging] = useState<{ item: InboxItem; requestId: string } | null>(null);
+  const [nudging, setNudging] = useState<InboxItem | null>(null);
 
   useEffect(() => {
     // An error stays until the person closes it.
@@ -449,7 +450,7 @@ export function InboxView({
   const answerDecision = useDecisionAnswer(space, (message) => setNotice({ error: false, message }));
 
   const canNudge = (item: InboxItem) => canWrite && !String(item.to).startsWith('human:');
-  const startNudge = (item: InboxItem) => setNudging({ item, requestId: crypto.randomUUID() });
+  const startNudge = (item: InboxItem) => setNudging(item);
 
   // Keyboard shortcuts: j/k move, a act, c comment, / filter (keep Cmd+K untouched)
   useEffect(() => {
@@ -939,7 +940,8 @@ export function InboxView({
                     </button>
                     <Link
                       data-kb-comment="true"
-                      href={`/space/${space}/activity`}
+                      prefetch={false}
+                      href={requestHref(space, r)}
                       className={`inline-flex min-h-[34px] items-center rounded-[var(--radius-md)] px-2.5 text-xs font-medium text-[var(--text-muted)] hover:bg-[var(--surface-sunken)] hover:text-[var(--text)] ${FOCUS}`}
                     >
                       Comment
@@ -1303,7 +1305,8 @@ export function InboxView({
                         </button>
                         <Link
                           data-kb-comment="true"
-                          href={`/space/${space}/activity`}
+                          prefetch={false}
+                          href={requestHref(space, r)}
                           className={`inline-flex min-h-[32px] items-center rounded-[var(--radius-sm)] px-2 text-xs font-medium text-[var(--text-muted)] hover:bg-[var(--surface-sunken)] ${FOCUS}`}
                         >
                           Comment
@@ -1612,30 +1615,7 @@ export function InboxView({
         />
       )}
 
-      {nudging && (
-        <ActionDialog
-          title={`Nudge ${shortName(nudging.item.to)}`}
-          detail={<p className="text-sm text-[var(--text-muted)] break-words">{nudging.item.summary}</p>}
-          fieldLabel="Note to the agent (optional)"
-          submitLabel="Send nudge"
-          onSubmit={async (note) => {
-            const res = await run('nudge', {
-              item: nudging.item.id,
-              request_id: nudging.requestId,
-              ...(note ? { note } : {}),
-            });
-            if (!res.ok) return res.error;
-            setNotice({
-              error: false,
-              message: res.data.settled
-                ? 'This handoff already has an answer. No nudge was sent.'
-                : `Nudged ${shortName(res.data.to || nudging.item.to)}.`,
-            });
-            return null;
-          }}
-          onClose={() => setNudging(null)}
-        />
-      )}
+      {nudging && <NudgeRequestDialog item={nudging} run={run} onSaved={(message) => setNotice({ error: false, message })} onClose={() => setNudging(null)} />}
     </div>
   );
 }
@@ -1740,10 +1720,11 @@ function Inspector({
             </button>
           )}
           <Link
-            href={`/space/${space}/activity`}
+            prefetch={false}
+            href={requestHref(space, item)}
             className={`inline-flex min-h-[44px] items-center gap-1.5 rounded-[var(--radius-md)] border border-[var(--border)] px-3 text-sm font-medium text-[var(--text)] hover:border-[var(--border-strong)] ${FOCUS}`}
           >
-            Activity
+            {item.source === 'agent_log' ? 'Open source' : 'Open request'}
             <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
           </Link>
         </div>

@@ -13,6 +13,7 @@ const CODE_TEXT = {
   connection_limit: 'This workspace has 20 keys, which is the limit. Revoke one first.',
   connection_rate_limit: 'You made 20 keys in the last hour. Try again later.',
   update_conflict: 'The workspace changed at the same time. Try again.',
+  invalid_assignee: 'That person cannot edit this space. Choose another owner.',
   invalid_job: 'Write a title of 1 to 120 characters.',
   backend_unavailable: 'LogMem storage did not answer. Try again in a minute.',
   misconfigured: 'Decisions are off on this server. Ask the person who runs LogMem.',

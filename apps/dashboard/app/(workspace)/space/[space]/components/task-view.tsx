@@ -2,25 +2,31 @@
 
 import Link from 'next/link';
 import { useState } from 'react';
+import { useRouter } from 'next/navigation';
 import { ArrowLeft } from 'lucide-react';
 import { ActionDialog, CopyId, PageHeader } from '../../../../../components/ui';
 import type { Comments } from '../../../../../lib/server/discussion';
 import type { TaskDetail } from '../../../../../lib/server/job-detail';
 import { ACTION_BUTTON } from './job-actions';
 import { CommentsSection } from './comments-section';
+import { ReassignDialog, type ReassignTarget } from './reassign-dialog';
 import { useSpaceAction } from './use-space-action';
 
 const FOCUS =
   'focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus)]';
 const CARD = 'rounded-[var(--radius-md)] border border-[var(--border)] bg-[var(--surface)]';
 
-export function TaskView({ space, task, comments, canWrite, person, now }: { space: string; task: TaskDetail; comments: Comments; canWrite: boolean; person: string; now: number }) {
+export function TaskView({ space, task, comments, canWrite, canManage, person, now }: { space: string; task: TaskDetail; comments: Comments; canWrite: boolean; canManage: boolean; person: string; now: number }) {
   const run = useSpaceAction(space);
   const [saving, setSaving] = useState<number | null>(null);
   const [sending, setSending] = useState(false);
   const [error, setError] = useState('');
   const [reply, setReply] = useState(task.reply);
   const [cantDo, setCantDo] = useState(false);
+  const [moving, setMoving] = useState<ReassignTarget | null>(null);
+  const router = useRouter();
+  // After a move, a person who did not ask for the task cannot read it. So this page closes for them.
+  const leaves = !task.asked;
   // The tick just saved. It shows until the refresh brings the new task.
   const [sent, setSent] = useState<{ task: TaskDetail; step: number; checked: boolean } | null>(null);
   const isDone = (i: number) => (sent?.task === task && sent.step === i ? sent.checked : task.steps[i].done);
@@ -58,7 +64,14 @@ export function TaskView({ space, task, comments, canWrite, person, now }: { spa
         <PageHeader
           title={task.summary}
           subtitle={[task.mine ? `From ${task.by}` : `For ${task.to}`, task.due && `due ${task.due}`, task.time, task.place].filter(Boolean).join(' · ')}
-          actions={task.job ? <Link href={`/space/${space}/work/${encodeURIComponent(task.job)}`} className={ACTION_BUTTON}>Open job</Link> : undefined}
+          actions={
+            <>
+              {task.job && <Link href={`/space/${space}/work/${encodeURIComponent(task.job)}`} className={ACTION_BUTTON}>Open job</Link>}
+              {canManage && !task.closed && (
+                <button type="button" onClick={() => setMoving({ type: 'task', id: task.trail, title: task.summary, owner: task.toRef })} className={ACTION_BUTTON}>Reassign</button>
+              )}
+            </>
+          }
         />
       </div>
 
@@ -151,6 +164,20 @@ export function TaskView({ space, task, comments, canWrite, person, now }: { spa
 
       <CommentsSection space={space} comments={comments} person={person} now={now} />
 
+      {moving && (
+        <ReassignDialog
+          space={space}
+          target={moving}
+          run={run}
+          refresh={!leaves}
+          onSaved={() => {
+            if (!leaves) return;
+            router.push(task.job ? `/space/${space}/work/${encodeURIComponent(task.job)}` : `/space/${space}/inbox`);
+            router.refresh();
+          }}
+          onClose={() => setMoving(null)}
+        />
+      )}
       {cantDo && (
         <ActionDialog
           title="Send this task back"

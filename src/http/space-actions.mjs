@@ -6,7 +6,7 @@
 
 import { webStore } from "./web-store.mjs";
 import { isSuspendedSafe } from "./admin-roles.mjs";
-import { WorkspaceError } from "./workspaces.mjs";
+import { authorizeSpace, WorkspaceError } from "./workspaces.mjs";
 import { nudge, unblock, lane, confirmDone, keepOpen } from "./work.mjs";
 import { writeDecision } from "../core/tools.mjs";
 import { interact } from "./interactions.mjs";
@@ -55,10 +55,25 @@ async function ownTask(store, b, by, operator) {
 // A tab that is older than the server names a job as { job }.
 function comment(store, b, by, operator) {
   const target = b.job === undefined ? { type: b.type, id: b.id } : { type: "job", id: b.job };
-  if (!["job", "task", "decision", "plan"].includes(target.type)) throw new WorkspaceError("invalid_request");
+  if (!["job", "task", "decision", "plan", "coord"].includes(target.type)) throw new WorkspaceError("invalid_request");
   // `manager` here only lets a fleet admin comment on a task of another person, which they may also open.
   return interact(store, { target, manager: operator, action: "comment", text: b.text, requestId: requestId(b.request_id), by });
 }
+
+// These two need the permission to manage members, as in the vanilla dashboard. So `manager` is true.
+async function reassign(store, b, by, operator, { viewer, redis }) {
+  if (!["job", "task"].includes(b.type)) throw new WorkspaceError("invalid_request");
+  if (typeof b.to === "string" && b.to.startsWith("human:")) {
+    try {
+      await authorizeSpace({ userId: b.to.slice(6), workspaceId: viewer.workspaceId, spaceId: viewer.spaceId, action: "write" }, { redis });
+    } catch (e) {
+      if (e instanceof WorkspaceError && [400, 403, 404].includes(e.status)) throw new WorkspaceError("invalid_assignee");
+      throw e;
+    }
+  }
+  return interact(store, { target: { type: b.type, id: b.id }, manager: true, action: "reassign", text: b.reason, to: b.to, expectedOwner: b.expected_owner, requestId: requestId(b.request_id), by });
+}
+const resolveRequest = (store, b, by) => interact(store, { target: { type: "coord", id: b.id }, manager: true, action: "resolve", text: b.reply, expectedOwner: b.expected_owner, requestId: requestId(b.request_id), by });
 
 const ACTIONS = {
   decide: { permission: "approve", intent: "decide", run: decide },
@@ -68,6 +83,8 @@ const ACTIONS = {
   unblock: { permission: "write", intent: "work", run: (store, b, by) => unblock(store, { job: b.job, note: b.note, by }) },
   plan_priority: { permission: "write", intent: "work", run: (store, b, by) => lane(store, { plan: b.plan, status: b.status, why: b.why, by }) },
   comment: { permission: "write", intent: "work", run: comment },
+  reassign: { permission: "manage-members", intent: "work", run: reassign },
+  resolve_request: { permission: "manage-members", intent: "work", run: resolveRequest },
   task_step: { permission: "write", intent: "work", run: async (store, b, by, operator) => ({ ok: true, task: await setStep(store, await ownTask(store, b, by, operator), { by, operator, step: b.step, checked: b.checked === true, rev: b.rev }) }) },
   task_done: { permission: "write", intent: "work", run: async (store, b, by, operator) => ({ ok: true, task: await markDone(store, await ownTask(store, b, by, operator), { by, operator, note: b.note }) }) },
   task_cant_do: { permission: "write", intent: "work", run: async (store, b, by, operator) => ({ ok: true, task: await cantDo(store, await ownTask(store, b, by, operator), { by, operator, reason: b.reason }) }) },
@@ -94,7 +111,8 @@ export function actionRule(op) {
 
 /**
  * Run one action for a viewer who was resolved with `actionRule(op).permission`.
- * `redis` is the unjailed customer runner. Only the suspension check and the agent-key functions use it.
+ * `redis` is the unjailed customer runner. Only the suspension check, the agent-key functions and the
+ * check of a new owner use it.
  */
 export async function runSpaceAction(viewer, body, { redis, env = process.env }) {
   const { op } = body;
@@ -107,7 +125,7 @@ export async function runSpaceAction(viewer, body, { redis, env = process.env })
   }
   // The same store the vanilla customer dashboard writes through: no ACMI mirror from this path.
   const store = webStore(viewer.redis, viewer.namespace, { ...env, LOGMEM_MIRROR_ACMI: "" });
-  return ACTIONS[op].run(store, body, viewer.person, viewer.isFleetAdmin === true);
+  return ACTIONS[op].run(store, body, viewer.person, viewer.isFleetAdmin === true, { viewer, redis });
 }
 
 /** The status and body for a refused action, or null when the error is a server fault. */
