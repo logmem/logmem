@@ -96,7 +96,7 @@
 .ob-card,.ob-rail{--ob-teal:#1f8a83;--ob-amber:#a86b12;--ob-ink:var(--text)}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .ob-card,:root:not([data-theme="light"]) .ob-rail{--ob-teal:#4ecdc4;--ob-amber:#f7b731}}
 :root[data-theme="dark"] .ob-card,:root[data-theme="dark"] .ob-rail{--ob-teal:#4ecdc4;--ob-amber:#f7b731}
-body[data-ob-step]::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;opacity:.5;
+body:not(.interior)[data-ob-step]::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;opacity:.5;
   background:
     linear-gradient(90deg,rgba(128,128,128,.09) 1px,transparent 1px) 100% 0/44px 44px,
     linear-gradient(0deg,rgba(128,128,128,.09) 1px,transparent 1px) 100% 0/44px 44px;
