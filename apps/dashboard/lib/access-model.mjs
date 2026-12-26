@@ -94,6 +94,7 @@ export function buildAppRows(apps) {
         id: String(a.fid),
         name,
         icon: appIcon(name),
+        state: a.state,
         agent: String(a.last_call_agent || a.agent || ''),
         connectedAt: time(a.created_at),
         // A token refresh sets last_used, so only a real tool call counts as use.

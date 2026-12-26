@@ -24,6 +24,8 @@ export interface ConnectedApp {
   id: string;
   name: string;
   icon: string | null;
+  /** ended: no token works any more. no-access: the person who connected it lost access. */
+  state: 'connected' | 'ended' | 'no-access';
   agent: string;
   connectedAt: number | null;
   usedAt: number | null;

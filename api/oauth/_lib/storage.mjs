@@ -672,6 +672,19 @@ export async function listManagedApps(tenant) {
   return out.sort((a, b) => (b.last_call_at || b.last_used || 0) - (a.last_call_at || a.last_used || 0));
 }
 
+/** True while the grant still holds a token that works. An app record outlives its tokens. Read only. */
+export async function isGrantAlive(fid) {
+  if (!isFid(fid)) return false;
+  const r = deployRedis();
+  const keys = [];
+  for (const m of (await r("SMEMBERS", KEY.family(fid))) || []) {
+    const [kind, h] = String(m).split(":");
+    if (kind === "at") keys.push(KEY.access(h));
+    else if (kind === "rt") keys.push(KEY.refresh(h));
+  }
+  return keys.length > 0 && Number(await r("EXISTS", ...keys)) > 0;
+}
+
 /** Disconnect one app of `tenant`: every token of its grant goes. Returns the app record, or null. */
 export async function revokeManagedApp(tenant, fid, { beforeRemove } = {}) {
   if (!isFid(fid)) return null;

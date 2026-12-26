@@ -3,8 +3,10 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { listSpaceApps, seesAllApps, visibleApps } from '../src/http/space-access.mjs';
-import { __setRedisForTests, FLEET_OWNER, mintTokens, registerClient } from '../api/oauth/_lib/storage.mjs';
+import { __setRedisForTests, KEY, listManagedApps, mintTokens, registerClient, revokeManagedApp } from '../api/oauth/_lib/storage.mjs';
 import { oauthRedis, withEnv, TEST_KEK_HEX } from './oauth-helpers.mjs';
+import { createMemoryRedis } from '../src/lib/memory-redis.mjs';
+import { createWorkspace, removeMembership, setMembership } from '../src/http/workspaces.mjs';
 import { appIcon, buildAppRows } from '../apps/dashboard/lib/access-model.mjs';
 
 const viewer = (userId, manage) => ({ userId, workspaceId: 'w1', spaceId: 's1', namespace: 'ns1', workspace: { tenantId: 't1' }, permissions: { manage } });
@@ -23,27 +25,46 @@ test('a deploy admin sees the fleet sign-ins of that fleet space only', () => {
   assert.deepEqual(visibleApps([app('1', { workspaceId: undefined }), app('2', { space: 'other' })], admin).map((a) => a.fid), ['1']);
 });
 
-test('a real sign-in is listed for its own tenant, and a storage failure throws', async () => {
+test('the list shows which sign-ins still work', async () => {
   await withEnv({ LOGMEM_OAUTH_KEK: TEST_KEK_HEX, VERCEL_ENV: undefined }, async () => {
     try {
-      __setRedisForTests(oauthRedis());
-      const client = await registerClient({ client_name: 'Cursor', redirect_uris: ['https://app.example/cb'], token_endpoint_auth_method: 'none' });
-      const connect = (backend, space) => mintTokens({ client_id: client.client_id, scope: 'mcp', upstash_url: null, upstash_token: null, backend, sub: 'clerk:x', space });
-      await connect({ kind: 'managed', tenant: 't1', agent: 'cursor', workspaceId: 'w1', spaceId: 's1', issuedBy: 'user_a' }, 'ns1');
-      await connect({ kind: 'managed', tenant: 't2', agent: 'cursor', workspaceId: 'w1', spaceId: 's1', issuedBy: 'user_a' }, 'ns1');
-      const rows = buildAppRows(await listSpaceApps(viewer('user_a', true)));
-      assert.equal(rows.length, 1);
-      assert.equal(rows[0].name, 'Cursor');
-      assert.equal(rows[0].usedAt, null, 'a token is not a call');
-      assert.ok(Math.abs(rows[0].connectedAt - Date.now()) < 60_000, 'seconds become milliseconds');
-      assert.deepEqual(Object.keys(rows[0]).sort(), ['agent', 'connectedAt', 'icon', 'id', 'name', 'usedAt']);
+      const store = oauthRedis(), redis = createMemoryRedis();
+      __setRedisForTests(store);
+      const owner = 'user_Owner0000001', member = 'user_Member000001';
+      const { workspace: w, space: s } = await createWorkspace({ userId: owner, name: 'Business', firstSpaceName: 'Ops', requestId: 'create-001' }, { redis });
+      await setMembership({ actorId: owner, workspaceId: w.id, userId: member, role: 'viewer', spaces: { [s.id]: { role: 'viewer', canApprove: false } }, requestId: 'member-001' }, { redis });
+      const connect = async (client_name, issuedBy, tenant = w.tenantId) => {
+        const client = await registerClient({ client_name, redirect_uris: ['https://app.example/cb'], token_endpoint_auth_method: 'none' });
+        await mintTokens({ client_id: client.client_id, scope: 'mcp', upstash_url: null, upstash_token: null, backend: { kind: 'managed', tenant, agent: 'bot', workspaceId: w.id, spaceId: s.id, issuedBy }, sub: 'clerk:x', space: s.namespace });
+        return (await listManagedApps(tenant)).find((a) => a.client_name === client_name).fid;
+      };
+      await connect('Cursor', owner);
+      const expired = await connect('Expired', owner);
+      const half = await connect('Half', owner);
+      await connect('Member app', member);
+      await connect('Other tenant', owner, 'other-tenant');
+      const at = (userId, manage) => ({ userId, workspaceId: w.id, spaceId: s.id, namespace: s.namespace, workspace: w, permissions: { manage } });
+      const states = async (v = at(owner, true)) => Object.fromEntries(buildAppRows(await listSpaceApps(v, { redis })).map((a) => [a.name, a.state]));
+      assert.deepEqual(await states(), { Cursor: 'connected', Expired: 'connected', Half: 'connected', 'Member app': 'connected' });
+      assert.deepEqual(await states(at(member, false)), { 'Member app': 'connected' });
+
+      // The tokens expire, but the app record stays.
+      for (const m of await store('SMEMBERS', KEY.family(expired))) await store('DEL', m.startsWith('at:') ? KEY.access(m.slice(3)) : KEY.refresh(m.slice(3)));
+      // A disconnect stops after the tokens are gone.
+      await assert.rejects(revokeManagedApp(w.tenantId, half, { beforeRemove: () => { throw new Error('stopped'); } }), /stopped/);
+      await removeMembership({ actorId: owner, workspaceId: w.id, userId: member, requestId: 'remove-001' }, { redis });
+      assert.deepEqual(await states(), { Cursor: 'connected', Expired: 'ended', Half: 'ended', 'Member app': 'no-access' });
+
+      const row = buildAppRows(await listSpaceApps(at(owner, true), { redis })).find((a) => a.name === 'Cursor');
+      assert.equal(row.usedAt, null, 'a token is not a call');
+      assert.ok(Math.abs(row.connectedAt - Date.now()) < 60_000, 'seconds become milliseconds');
+      assert.deepEqual(Object.keys(row).sort(), ['agent', 'connectedAt', 'icon', 'id', 'name', 'state', 'usedAt']);
       __setRedisForTests(async () => { throw new Error('down'); });
-      await assert.rejects(listSpaceApps(viewer('user_a', true)), /down/);
+      await assert.rejects(listSpaceApps(at(owner, true), { redis }), /down/);
     } finally {
       __setRedisForTests(null);
     }
   });
-  assert.notEqual(FLEET_OWNER, 't1');
 });
 
 test('icons are local files, and an unknown app gets none', () => {
