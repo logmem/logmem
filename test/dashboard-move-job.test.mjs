@@ -2,6 +2,7 @@
 process.env.LOGMEM_DECIDE_SECRET ||= "test-only-decide-key-0123456789abcdef";
 import test from "node:test";
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { createMemoryRedis } from "../src/lib/memory-redis.mjs";
 import { createStore } from "../src/core/store.mjs";
 import { buildView } from "../src/http/view.mjs";
@@ -206,4 +207,14 @@ test("the board shows a move at once, keeps it until the server shows it, and th
   const read = [at("a", "done", 12), jobs[1], jobs[2]];
   assert.deepEqual(applyMoves(read, { a: { to: "active", at: 9 } }), read);
   assert.deepEqual(jobs.map(columnOf), jobs.map((j) => STAGES.find((s) => filterJobsByStage([j], s).length)));
+});
+
+test("the screen offers no Undo the server would refuse, and does not deny a move that may be saved", async () => {
+  const t = await setup();
+  await t.job("a", { waits: [{ type: "decision", ref: "d1", note: "Pick one" }] });
+  const out = await t.run({ ...(await t.seen("a")), stage: "blocked", blocked_on: vendor });
+  await assert.rejects(t.run({ job: "a", stage: "active", from: out.stage, seen_at: out.stage_at }), refused(409, /waits on a decision/));
+  const source = readFileSync(new URL("../apps/dashboard/app/(workspace)/space/[space]/components/move-job.tsx", import.meta.url), "utf8");
+  assert.match(source, /to === 'blocked' && job\.waits\.length > 0\) notify\(.*status: 'restored'/);
+  assert.match(source, /failed\.status >= 500 \? `LogMem had a problem\. The move of/);
 });

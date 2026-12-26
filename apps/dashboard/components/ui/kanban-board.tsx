@@ -66,6 +66,16 @@ export interface KanbanBoardProps extends React.HTMLAttributes<HTMLDivElement> {
 
 type Drag = { task: KanbanTask; from: string; to: string; width: number };
 
+/** The release after a drag also makes a click. It must not open the record. */
+function swallowClick() {
+  const swallow = (c: MouseEvent) => {
+    c.preventDefault();
+    c.stopPropagation();
+  };
+  window.addEventListener("click", swallow, { capture: true, once: true });
+  setTimeout(() => window.removeEventListener("click", swallow, { capture: true }), 0);
+}
+
 export const KanbanBoard = React.forwardRef<HTMLDivElement, KanbanBoardProps>(
   function KanbanBoard(
     { columns, onMove, renderActions, addTask, label = "Project board", className, ...props },
@@ -159,20 +169,17 @@ export const KanbanBoard = React.forwardRef<HTMLDivElement, KanbanBoardProps>(
         if (ev.pointerId === e.pointerId) stop();
       };
       const key = (ev: KeyboardEvent) => {
-        if (ev.key === "Escape") stop();
+        if (ev.key !== "Escape") return;
+        // The button is still down. Its release must not open the record.
+        if (live) window.addEventListener("pointerup", swallowClick, { once: true });
+        stop();
       };
       const up = (ev: PointerEvent) => {
         if (ev.pointerId !== e.pointerId) return;
         const done = live;
         stop();
         if (!done) return;
-        // The release also makes a click. It must not open the record.
-        const swallow = (c: MouseEvent) => {
-          c.preventDefault();
-          c.stopPropagation();
-        };
-        window.addEventListener("click", swallow, { capture: true, once: true });
-        setTimeout(() => window.removeEventListener("click", swallow, { capture: true }), 0);
+        swallowClick();
         if (done.to !== done.from) onMove?.(task.id, done.to, done.from);
       };
       window.addEventListener("pointermove", move);

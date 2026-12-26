@@ -70,7 +70,9 @@ export function useJobMoves(saved: WorkJob[], run: RunSpaceAction, notify: (noti
     if (undoing) notify({ text: `Undone. ${job.title} is in ${nameOf(to)} again.`, status: 'restored' });
     else {
       const wait = back === 'blocked' && was.blocked_on?.note ? ` It no longer waits on: ${was.blocked_on.note}` : '';
-      notify({ text: `${job.title} is in ${nameOf(to)}.${wait}`, status: 'pending', undo });
+      // With a decision or a task open, only its answer moves a blocked job. So there is no Undo to offer.
+      if (to === 'blocked' && job.waits.length > 0) notify({ text: `${job.title} is in Blocked. Only the answer it waits for can move it.`, status: 'restored' });
+      else notify({ text: `${job.title} is in ${nameOf(to)}.${wait}`, status: 'pending', undo });
     }
     return null;
   };
@@ -79,7 +81,9 @@ export function useJobMoves(saved: WorkJob[], run: RunSpaceAction, notify: (noti
     const failed = await save(job, to, fields, undoing);
     if (!failed) return;
     putBack(job);
-    notify({ text: failed.unknown ? failed.error : `${job.title} was not moved. ${failed.error}`, status: 'error' });
+    // After a server error the stage can be saved, for example when only the log entry failed.
+    const text = failed.unknown ? failed.error : failed.status >= 500 ? `LogMem had a problem. The move of ${job.title} may not be saved. The board shows its current stage.` : `${job.title} was not moved. ${failed.error}`;
+    notify({ text, status: 'error' });
   };
 
   const start = (job: WorkJob, to: Stage) => {
@@ -188,6 +192,7 @@ export function MoveDialog({ space, dialog }: { space: string; dialog: NonNullab
       title={`Move to Blocked: ${job.title}`}
       detail={
         <div className="space-y-1.5">
+          {waits && <><p className="text-sm font-medium text-[var(--warning)]">This job also waits for an answer. In Blocked, only that answer can move it.</p>{waits}</>}
           <label htmlFor={id} className="block text-xs font-medium text-[var(--text-muted)]">What does it wait on?</label>
           <select id={id} value={waitsOn} onChange={(e) => setWaitsOn(e.target.value)} className="min-h-[44px] w-full rounded-[var(--radius-md)] border border-[var(--border)] bg-[var(--bg)] px-3 text-sm text-[var(--text)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus)]">
             <option value="">Something outside the team</option>
