@@ -49,7 +49,7 @@ export default async function HealthPage({ params }: { params: Promise<{ space: 
         ) : receipts.length === 0 ? (
           <StatePanel variant="empty" title="No receipts saved today." detail="An agent saves a receipt when it syncs in the morning, at midday or at closeout." />
         ) : (
-          <ul className="divide-y divide-[var(--border)] rounded-[var(--radius-md)] border border-[var(--border)] bg-[var(--surface)]">
+          <ul className="divide-y divide-[var(--border)] lm-soft">
             {receipts.map((r) => (
               <li key={r.agent} className="flex flex-wrap items-center gap-x-6 gap-y-1 px-4 py-3 text-sm">
                 <Link prefetch={false} href={`/space/${space}/agents/${encodeURIComponent(r.agent)}`} className="w-full min-w-0 break-all font-semibold text-[var(--text)] hover:text-[var(--link)] hover:underline sm:w-40">

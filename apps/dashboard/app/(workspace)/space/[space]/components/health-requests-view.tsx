@@ -21,7 +21,7 @@ export function WaitingRequests({ space, requests, total, complete, dataErrors, 
   const recent = shown.filter((r) => !r.old);
   const old = shown.filter((r) => r.old);
   const rows = (list: HealthRequest[]) => (
-    <ul className="divide-y divide-[var(--border)] rounded-[var(--radius-md)] border border-[var(--border)] bg-[var(--surface)]">
+    <ul className="divide-y divide-[var(--border)] lm-soft">
       {list.map((r) => (
         <RequestRow key={r.key} r={r} now={now} onCopy={() => copy(buildPrompt({ id: r.key, request_trail: r.trail, from: r.from, to: r.to, where: r.where, summary: r.summary }), 'Prompt copied. Paste it to the agent.')} />
       ))}

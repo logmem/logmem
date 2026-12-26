@@ -31,7 +31,7 @@ export function DailyCheck({ space, check }: { space: string; check: HealthData[
   return (
     <section aria-labelledby="health-check" className="space-y-3">
       {title}
-      <div className="space-y-4 rounded-[var(--radius-md)] border border-[var(--border)] bg-[var(--surface)] p-4">
+      <div className="space-y-4 lm-soft p-5 md:p-6">
         {check.missed > 0 && (
           <p className="flex items-start gap-2 rounded-[var(--radius-md)] bg-[var(--danger-subtle)] p-3 text-sm font-semibold text-[var(--danger)]">
             <TriangleAlert aria-hidden="true" className="mt-0.5 size-4 shrink-0" />
@@ -57,7 +57,7 @@ export function DailyCheck({ space, check }: { space: string; check: HealthData[
       {shown.length === 0 ? (
         <StatePanel variant="empty" title="No days match this filter." />
       ) : (
-        <ul className="divide-y divide-[var(--border)] rounded-[var(--radius-md)] border border-[var(--border)] bg-[var(--surface)]">
+        <ul className="divide-y divide-[var(--border)] lm-soft">
           {shown.map((d) => <DayRow key={d.date} d={d} space={space} />)}
         </ul>
       )}

@@ -51,7 +51,7 @@ export function ImportBanner({
     <section
       role="status"
       aria-label="Imported space setup"
-      className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-[var(--radius-md)] border border-[var(--brand)] bg-[var(--brand-subtle)] px-4 py-3 text-xs text-[var(--text)]"
+      className="lm-overlap flex flex-wrap items-center justify-between gap-3 rounded-[var(--radius-lg)] bg-[var(--brand-subtle)] px-5 py-4 text-xs text-[var(--text)]"
     >
       <div className="min-w-0 flex-1 space-y-0.5">
         <p className="font-semibold">

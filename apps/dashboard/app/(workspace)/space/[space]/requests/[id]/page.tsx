@@ -16,7 +16,7 @@ export default async function RequestPage({ params }: { params: Promise<{ space:
 
   return (
     <div className="space-y-6 font-sans">
-      <PageHeader title="Request" subtitle={`space:${space}`} />
+      <PageHeader title="Request" />
       {unavailable ? (
         <StatePanel variant="error" title="This request could not be read right now." detail="Nothing is shown because an empty request would be wrong." action={<RetryButton />} />
       ) : (

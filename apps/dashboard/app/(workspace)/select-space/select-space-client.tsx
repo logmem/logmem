@@ -174,7 +174,7 @@ export function SelectSpaceClient({
   }
 
   return (
-    <div className="w-full max-w-xl rounded-[var(--radius-md)] border border-[var(--border)] bg-[var(--surface)] p-6 shadow-sm space-y-5">
+    <div className="w-full max-w-xl lm-soft p-6 space-y-5">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <h1 className="font-heading text-xl font-bold text-[var(--text)]">Select a space</h1>

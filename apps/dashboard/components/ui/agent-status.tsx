@@ -52,7 +52,7 @@ export function AgentStatus({
     <section
       data-slot="agent-status"
       className={cn(
-        'rounded-[var(--radius-md)] border border-[var(--border)] bg-[var(--surface)] p-4 font-sans text-sm text-[var(--text-muted)]',
+        'lm-soft p-5 md:p-6 font-sans text-sm text-[var(--text-muted)]',
         className,
       )}
       {...props}

@@ -27,7 +27,7 @@ export function ConnectSnippetPanel({ snippets }: { snippets: ConnectSnippet[] }
   return (
     <section
       aria-labelledby="connect-snippet-h"
-      className="rounded-[var(--radius-md)] border border-[var(--border)] bg-[var(--surface)] p-4 space-y-3"
+      className="lm-soft p-5 md:p-6 space-y-3"
     >
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h2 id="connect-snippet-h" className="font-heading text-base font-semibold text-[var(--text)]">

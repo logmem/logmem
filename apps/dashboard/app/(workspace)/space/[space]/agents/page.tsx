@@ -17,7 +17,7 @@ export default async function AgentsPage({ params }: { params: Promise<{ space: 
   if (unavailable) {
     return (
       <div className="space-y-6 font-sans">
-        <PageHeader title="Agents" subtitle={`space:${space}`} />
+        <PageHeader title="Agents" />
         <StatePanel
           variant="error"
           title="Agents could not be read right now."
@@ -34,7 +34,7 @@ export default async function AgentsPage({ params }: { params: Promise<{ space: 
     <div className="space-y-6 font-sans">
       <PageHeader
         title="Agents"
-        subtitle={`Reporting status in space:${space} · reporting activity, not runtime reachability.`}
+        subtitle="Who wrote lately. This shows activity, not whether an agent can be reached."
       />
 
       <ImportBanner space={space} receipt={importReceipt as any} />

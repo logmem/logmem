@@ -1,7 +1,6 @@
 'use client';
 
 import Link from 'next/link';
-import { ArrowLeft } from 'lucide-react';
 import { KindChip, PageHeader, StatTile } from '../../../../../components/ui';
 import { dayText, priorityLabel } from '../../../../../lib/plans-model.mjs';
 import type { Comments } from '../../../../../lib/server/discussion';
@@ -12,7 +11,7 @@ import { PlanProgress } from './plans-view';
 
 const FOCUS =
   'focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus)]';
-const CARD = 'rounded-[var(--radius-md)] border border-[var(--border)] bg-[var(--surface)]';
+const CARD = 'lm-soft';
 const STAGE_KIND: Record<string, string> = { active: 'progress', blocked: 'stuck', open: 'assigned', done: 'done' };
 const MILESTONE: Record<string, { label: string; tone: string }> = {
   done: { label: 'Done', tone: 'text-[var(--success)]' },
@@ -27,20 +26,16 @@ export function PlanDetailView({ space, plan, comments, canWrite, person, now }:
   return (
     <div className="space-y-6 font-sans">
       {priority.overlays}
-      <div className="space-y-2">
-        <Link href={`/space/${space}/plans`} className={`inline-flex min-h-[32px] items-center gap-1.5 text-xs font-medium text-[var(--text-muted)] hover:text-[var(--link)] ${FOCUS}`}>
-          <ArrowLeft aria-hidden="true" className="h-3.5 w-3.5" />
-          Back to Plans
-        </Link>
-        <PageHeader
-          title={plan.title}
-          subtitle={plan.desc ?? undefined}
-          actions={plan.general ? undefined : canWrite ? <PlanPriority plan={plan} priority={priority} /> : <PriorityBadge status={plan.status} label={priorityLabel(plan.status)} />}
-        />
+      <PageHeader
+        back={{ href: `/space/${space}/plans`, label: 'Back to Plans' }}
+        title={plan.title}
+        subtitle={plan.desc ?? undefined}
+        actions={plan.general ? undefined : canWrite ? <PlanPriority plan={plan} priority={priority} /> : <PriorityBadge status={plan.status} label={priorityLabel(plan.status)} />}
+      >
         {plan.status === 'parked' && plan.why && <p className="text-sm text-[var(--text-muted)] break-words">Paused: {plan.why}</p>}
-      </div>
+      </PageHeader>
 
-      <section aria-label="Plan summary" className="space-y-3">
+      <section aria-label="Plan summary" className="lm-overlap space-y-3">
         <div className="lm-stat-grid">
           <StatTile label="Progress" value={`${plan.percent}%`} note={`${plan.done} of ${plan.total} jobs done`} />
           <StatTile label="Milestones" value={plan.milestones.length} note={`${reached} reached`} />

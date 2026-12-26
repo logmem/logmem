@@ -62,7 +62,7 @@ export function ClaimSpaceClient({
   const m = preview.manifest || {};
 
   return (
-    <div className="w-full max-w-xl rounded-[var(--radius-md)] border border-[var(--border)] bg-[var(--surface)] p-6 shadow-sm space-y-5">
+    <div className="w-full max-w-xl lm-soft p-6 space-y-5">
       <div className="space-y-1.5">
         <span className="inline-flex items-center gap-1.5 rounded-[var(--radius-pill)] bg-[var(--success-subtle)] px-2.5 py-0.5 text-xs font-semibold text-[var(--success)]">
           <CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" />

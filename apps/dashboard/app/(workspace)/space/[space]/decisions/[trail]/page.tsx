@@ -16,7 +16,7 @@ export default async function DecisionPage({ params }: { params: Promise<{ space
 
   return (
     <div className="space-y-6 font-sans">
-      <PageHeader title="Decision" subtitle={`space:${space}`} />
+      <PageHeader title="Decision" />
       {unavailable ? (
         <StatePanel variant="error" title="This decision could not be read right now." detail="Nothing is shown because an empty decision would be wrong." action={<RetryButton />} />
       ) : (

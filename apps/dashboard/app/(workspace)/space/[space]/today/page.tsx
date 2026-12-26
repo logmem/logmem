@@ -17,7 +17,7 @@ import { SetupGuide } from '../components/setup-guide';
 export const dynamic = 'force-dynamic';
 export const maxDuration = 60;
 
-const panel = 'rounded-[var(--radius-md)] border border-[var(--border)] bg-[var(--surface)]';
+const panel = 'lm-soft';
 
 export default async function TodayPage({ params }: { params: Promise<{ space: string }> }) {
   const { space } = await params;
@@ -28,7 +28,7 @@ export default async function TodayPage({ params }: { params: Promise<{ space: s
   if (unavailable || !view) {
     return (
       <div className="space-y-6 font-sans">
-        <PageHeader title="Brief" subtitle={`space:${space}`} />
+        <PageHeader title="Brief" />
         <StatePanel
           variant="error"
           title="LogMem could not read this space."
@@ -51,7 +51,6 @@ export default async function TodayPage({ params }: { params: Promise<{ space: s
     <div className="space-y-6 font-sans">
       <PageHeader
         title="Brief"
-        subtitle={`space:${space}`}
         actions={
           <Link
             href={`/space/${space}/inbox`}

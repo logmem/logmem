@@ -17,7 +17,7 @@ export default function DashboardError({ error, retry }: { error: Error & { dige
   }, []);
   return (
     <main className="min-h-screen flex items-center justify-center bg-[var(--bg)] text-[var(--text)] p-4">
-      <div role="alert" className="w-full max-w-lg p-8 border border-[var(--border)] rounded-lg bg-[var(--surface)] shadow-sm">
+      <div role="alert" className="w-full max-w-lg p-8 lm-soft">
         <h1 className="text-xl mb-2">LogMem could not load this page</h1>
         <p className="text-sm text-[var(--text-muted)] mb-6">
           Your sign-in and your access did not change. The service did not answer. Try again in a moment.

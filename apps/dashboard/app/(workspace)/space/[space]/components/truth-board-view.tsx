@@ -67,7 +67,7 @@ export function TruthBoardView({ board, now }: { board: TruthBoard | null; now: 
             {shown.length === 0 ? (
               <p className="text-sm text-[var(--text-muted)]">No facts with this tag.</p>
             ) : (
-              <ul className="divide-y divide-[var(--border)] rounded-[var(--radius-md)] border border-[var(--border)] bg-[var(--surface)]">
+              <ul className="divide-y divide-[var(--border)] lm-soft">
                 {shown.map((f, i) => (
                   <li key={`${f.claim}:${i}`} className="flex flex-wrap items-start justify-between gap-3 px-4 py-3">
                     <div className="min-w-0 flex-1 basis-56 space-y-1">

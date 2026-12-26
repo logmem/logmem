@@ -9,7 +9,7 @@ const UsageDashboard = ({ className, ...props }: UsageDashboardProps) => {
     <div
       data-slot="usage-dashboard"
       className={cn(
-        "flex flex-col overflow-hidden rounded-[var(--radius-lg)] border border-[var(--border)] bg-[var(--surface)] text-[var(--text)] shadow-[var(--shadow-1)]",
+        "flex flex-col overflow-hidden lm-soft text-[var(--text)]",
         className,
       )}
       {...props}

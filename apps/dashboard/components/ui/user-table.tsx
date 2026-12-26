@@ -33,7 +33,7 @@ export function UserTable({
   return (
     <div
       className={cn(
-        "w-full overflow-x-auto rounded-[var(--radius-lg)] border border-[var(--border)] bg-[var(--surface)] text-[var(--text)] shadow-[var(--shadow-1)]",
+        "w-full overflow-x-auto lm-soft text-[var(--text)]",
         className,
       )}
     >

@@ -21,7 +21,7 @@ export default async function JobPage({
 
   return (
     <div className="space-y-6 font-sans">
-      <PageHeader title="Job" subtitle={`space:${space}`} />
+      <PageHeader title="Job" />
       {data.unavailable ? (
         <StatePanel
           variant="error"

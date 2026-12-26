@@ -82,7 +82,7 @@ export function WalkPlayer({ title, steps, doneWhen, reply: startReply, replyTo,
         </ol>
       </nav>
 
-      <section className="min-w-0 space-y-4 rounded-[var(--radius-lg)] border border-[var(--border)] bg-[var(--surface)] p-5 md:p-6">
+      <section className="min-w-0 space-y-4 lm-soft p-5 md:p-6">
         <div className="space-y-1">
           <p className="text-xs text-[var(--text-muted)] break-words">{title}</p>
           <p aria-live="polite" className="text-xs font-medium text-[var(--text-muted)]">

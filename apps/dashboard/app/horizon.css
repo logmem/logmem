@@ -1,0 +1,132 @@
+/* The Horizon look of the dashboard: the landscape band, soft cards, bars and tiles.
+   Design: docs/superpowers/specs/2026-12-26-dashboard-horizon-theme-design.md
+   Not in a layer, so a utility class on one page cannot undo a shared part. */
+
+/* Values that public/ds/tokens/logmem.css does not have. Pages use these names and never the values. */
+:root[data-look="landscape"] {
+  --radius-sm: 8px;
+  --radius-md: var(--radius-control);
+  --radius-lg: 20px;
+  --radius-card: 22px;
+  --radius-band: 32px;
+  --band-overlap: 54px;
+  --band-picture: url('../../../public/home-assets/ridges-morning.svg');
+  --band-veil-start: color-mix(in srgb, var(--bg) 93%, transparent);
+  --band-veil-mid: color-mix(in srgb, var(--bg) 64%, transparent);
+  --glass: color-mix(in srgb, var(--surface) 88%, transparent);
+  --shadow-card: 0 24px 50px -38px rgba(8, 30, 27, 0.55), 0 1px 2px rgba(18, 26, 25, 0.05);
+}
+@media (prefers-color-scheme: dark) {
+  :root[data-look="landscape"]:not([data-theme="light"]) {
+    --surface-sunken: #1B2623;
+    --band-picture: url('../assets/ridges-night.svg');
+    --shadow-card: 0 24px 48px -32px rgba(0, 0, 0, 0.8);
+  }
+}
+:root[data-look="landscape"][data-theme="dark"] {
+  --surface-sunken: #1B2623;
+  --band-picture: url('../assets/ridges-night.svg');
+  --shadow-card: 0 24px 48px -32px rgba(0, 0, 0, 0.8);
+}
+
+/* Cards. A card has no outline. A card in a card is a flat, tinted panel. */
+.lm-soft { border-radius: var(--radius-pane); background: var(--surface); box-shadow: var(--shadow-card); }
+.lm-soft .lm-soft { border-radius: var(--radius-lg); background: var(--surface-sunken); box-shadow: none; }
+:is(ul, ol).lm-soft:not(.overflow-hidden) { padding-block: 6px; }
+.lm-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 14px;
+  border-radius: 24px;
+  background: var(--surface);
+  box-shadow: var(--shadow-card);
+}
+
+/* A choice in a bar. A link uses aria-current, a tab aria-selected and a button aria-pressed. */
+.lm-choice {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 40px;
+  padding: 0 15px;
+  border-radius: var(--radius-pill);
+  font-size: 14px;
+  color: var(--text-muted);
+  white-space: nowrap;
+}
+.lm-choice:hover { color: var(--text); background: var(--surface-sunken); }
+.lm-choice:is([aria-current]:not([aria-current="false"]), [aria-selected="true"], [aria-pressed="true"]) { background: var(--brand-subtle); color: var(--brand); font-weight: 600; }
+.lm-choice:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+
+/* The band that opens each page. */
+.lm-band {
+  position: relative;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 18px;
+  margin-inline: -20px;
+  padding: 30px 34px;
+  border-radius: var(--radius-band);
+  background-color: var(--bg);
+  background-image: linear-gradient(90deg, var(--band-veil-start), var(--band-veil-mid) 60%, transparent), var(--band-picture);
+  background-position: 0 0, 30% 78%;
+  background-size: 100% 100%, cover;
+}
+.lm-band-main { min-width: 0; flex: 1 1 420px; max-width: 760px; }
+.lm-band h1.lm-band-title {
+  font-size: 52px;
+  line-height: 1.04;
+  letter-spacing: -0.045em;
+  text-wrap: balance;
+  overflow-wrap: anywhere;
+}
+/* A record names itself, and that name can be long. */
+.lm-band[data-kind="record"] h1.lm-band-title { font-size: 36px; line-height: 1.12; letter-spacing: -0.035em; }
+.lm-band-sub { margin-top: 10px; font-size: 16px; line-height: 1.45; color: var(--text-muted); overflow-wrap: anywhere; }
+.lm-band-back { display: inline-flex; align-items: center; gap: 6px; min-height: 32px; margin-bottom: 6px; border-radius: var(--radius-sm); font-size: 14px; color: var(--text-muted); }
+.lm-band-back:hover { color: var(--link); }
+.lm-band-back:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+.lm-band-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+
+/* The first card overlaps the band. Plain text never does, because it would sit on the picture. */
+.lm-band:has(+ :is(.lm-soft, .lm-bar, .lm-stat-grid, .lm-status-strip, .lm-overlap)) {
+  padding-bottom: calc(var(--band-overlap) + 30px);
+  margin-bottom: calc(var(--band-overlap) * -1);
+  /* On a phone the ridges show only here, where no text can sit on them. */
+  --band-veil-end: transparent;
+}
+.lm-band + :is(.lm-soft, .lm-bar, .lm-stat-grid, .lm-status-strip, .lm-overlap):not(.sticky) { position: relative; }
+
+/* A record reads best in a narrow column. The band above it stays wide. */
+.lm-narrow > :not(.lm-band) { max-width: 48rem; }
+/* A legend sits on the edge of its box by default. A soft card has no edge line to hold it. */
+fieldset.lm-soft > legend { float: left; width: 100%; }
+fieldset.lm-soft > legend + * { clear: both; }
+
+/* Tiles, notices and section titles. */
+.lm-stat-grid { gap: 14px; }
+.lm-stat-tile { padding: 16px 18px; border: 0; border-radius: var(--radius-card); background: var(--surface); box-shadow: var(--shadow-card); }
+a.lm-stat-tile:hover, button.lm-stat-tile:hover { box-shadow: var(--shadow-2); }
+.lm-stat-tile-value { font-family: var(--font-display); font-size: 40px; line-height: 1.05; font-weight: var(--display-weight); letter-spacing: -0.03em; }
+.lm-stat-tile.is-text .lm-stat-tile-value { font-size: 26px; line-height: 42px; }
+.lm-stat-tile-label { font-size: 13px; }
+.lm-status-strip { border: 0; border-radius: var(--radius-row); padding: 12px 18px; }
+main h2.font-heading { font-family: var(--font-display); font-size: 24px; line-height: 28px; font-weight: var(--display-weight); letter-spacing: -0.02em; }
+/* A count beside a title stays in the text font. A span with no class holds the title itself. */
+main h2.font-heading > span[class] { font-family: var(--font-sans); letter-spacing: 0; }
+
+@media (max-width: 767px) {
+  .lm-band { margin-inline: -8px; padding: 22px 20px; border-radius: 24px; background-image: linear-gradient(180deg, var(--band-veil-start) 30%, var(--band-veil-mid) calc(100% - 90px), var(--band-veil-end, var(--band-veil-mid))), var(--band-picture); }
+  .lm-band-main { flex-basis: 100%; }
+  .lm-band h1.lm-band-title { font-size: 40px; }
+  .lm-band[data-kind="record"] h1.lm-band-title { font-size: 30px; }
+  .lm-band-back { min-height: 44px; margin-bottom: 0; }
+  .lm-band-actions :is(a, button) { min-height: 44px; }
+  .lm-choice { min-height: 44px; }
+  .lm-stat-grid { gap: 10px; }
+  .lm-stat-tile { padding: 14px 16px; }
+}

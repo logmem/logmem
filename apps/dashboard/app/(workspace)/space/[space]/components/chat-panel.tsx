@@ -39,7 +39,7 @@ const SUGGEST = [
   'Which agents are active?',
 ];
 
-const panel = 'rounded-[var(--radius-md)] border border-[var(--border)] bg-[var(--surface)]';
+const panel = 'lm-soft';
 const focus =
   'focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus)]';
 const btn = `inline-flex min-h-[36px] items-center justify-center rounded-[var(--radius-md)] px-3.5 text-xs font-semibold transition-colors ${focus}`;

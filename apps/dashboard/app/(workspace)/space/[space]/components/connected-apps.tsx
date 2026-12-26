@@ -12,7 +12,7 @@ export function ConnectedApps(props: Props) {
   return (
     <section
       aria-labelledby="connected-apps-h"
-      className="space-y-3 rounded-[var(--radius-md)] border border-[var(--border)] bg-[var(--surface)] p-4"
+      className="space-y-3 lm-soft p-5 md:p-6"
     >
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div>

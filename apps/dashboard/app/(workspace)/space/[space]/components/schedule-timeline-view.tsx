@@ -104,7 +104,7 @@ export function ScheduleTimelineView({
   return (
     <div className="space-y-3">
       <div className="grid gap-3 lg:grid-cols-12">
-        <div className="flex flex-wrap items-center justify-between gap-3 rounded-[var(--radius-md)] border border-[var(--border)] bg-[var(--surface)] px-4 py-3 lg:col-span-8">
+        <div className="flex flex-wrap items-center justify-between gap-3 lm-soft px-5 py-4 md:px-6 lg:col-span-8">
           <div className="flex flex-wrap items-center gap-3 text-xs text-[var(--text-muted)]">
             <div
               role="group"
@@ -166,7 +166,7 @@ export function ScheduleTimelineView({
           ) : null}
         </div>
 
-        <div className="rounded-[var(--radius-md)] border border-[var(--border)] bg-[var(--surface)] px-3.5 py-2.5 lg:col-span-4">
+        <div className="lm-soft px-5 py-4 md:px-6 lg:col-span-4">
           <RelativeTime defaultTime={new Date(now)}>
             {WORLD_ZONES.map(({ label, zone }) => (
               <RelativeTimeZone key={zone} zone={zone}>

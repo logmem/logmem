@@ -4,7 +4,6 @@
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useRef, useState } from 'react';
-import { ArrowLeft } from 'lucide-react';
 import { PageHeader } from '../../../../../components/ui';
 import { shortName } from '../../../../../lib/inbox-model.mjs';
 import type { TaskDetail } from '../../../../../lib/server/job-detail';
@@ -109,14 +108,12 @@ export function WalkthroughWriter({ space, writer }: { space: string; writer: Wr
   }
 
   return (
-    <div className="max-w-3xl space-y-6 font-sans">
-      <div className="space-y-2">
-        <Link href={back} className={`inline-flex min-h-[32px] items-center gap-1.5 text-xs font-medium text-[var(--text-muted)] hover:text-[var(--link)] ${FOCUS}`}>
-          <ArrowLeft aria-hidden="true" className="h-3.5 w-3.5" />
-          {edit ? 'Back to the task' : 'Back to the job'}
-        </Link>
-        <PageHeader title={edit ? 'Edit walkthrough' : 'Write a walkthrough'} subtitle={job ? `For the job “${job.title}”. The job waits until the person finishes.` : 'You can edit it until the first step is ticked.'} />
-      </div>
+    <div className="lm-narrow space-y-6 font-sans">
+      <PageHeader
+        back={{ href: back, label: edit ? 'Back to the task' : 'Back to the job' }}
+        title={edit ? 'Edit walkthrough' : 'Write a walkthrough'}
+        subtitle={job ? `For the job “${job.title}”. The job waits until the person finishes.` : 'You can edit it until the first step is ticked.'}
+      />
 
       <form noValidate onSubmit={save} className="space-y-6">
         <div className="grid gap-4 md:grid-cols-2">
@@ -134,7 +131,7 @@ export function WalkthroughWriter({ space, writer }: { space: string; writer: Wr
         </div>
 
         {draft.steps.map((s, i) => (
-          <fieldset key={s.key} className="space-y-4 rounded-[var(--radius-md)] border border-[var(--border)] bg-[var(--surface)] p-4">
+          <fieldset key={s.key} className="space-y-4 lm-soft p-5 md:p-6">
             <legend className="px-1 text-sm font-semibold text-[var(--text)]">Step {i + 1} of {draft.steps.length}</legend>
             <Field id={`walk-step-${i}`} label="What to do" required value={s.title} max={LIMITS.title} onChange={(title) => setStep(i, { title })} />
             <Field id={`walk-go-${i}`} label="Where to go (optional)" help="A web address becomes a link. Plain words work too." value={s.go} max={LIMITS.go} onChange={(go) => setStep(i, { go })} />

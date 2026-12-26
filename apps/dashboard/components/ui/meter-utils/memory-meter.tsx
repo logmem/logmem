@@ -28,7 +28,7 @@ export function MemoryMeter({
   const free = Math.max(0, safeTotal - used);
 
   return (
-    <div className="flex flex-col gap-2.5 rounded-[var(--radius-lg)] border border-[var(--border)] bg-[var(--surface)] p-4">
+    <div className="flex flex-col gap-2.5 lm-soft p-5 md:p-6">
       <div className="flex items-baseline justify-between gap-3">
         <span className="text-sm font-medium text-[var(--text)]">{label}</span>
         <span className="font-mono text-xs text-[var(--text-muted)] tabular-nums">

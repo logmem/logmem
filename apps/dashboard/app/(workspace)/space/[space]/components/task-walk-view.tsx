@@ -28,7 +28,7 @@ export function TaskWalkView({ space, task, canWrite }: { space: string; task: T
         Back to the task
       </Link>
       {task.closed ? (
-        <section role="status" className="space-y-2 rounded-[var(--radius-lg)] border border-[var(--border)] bg-[var(--surface)] p-5 text-sm text-[var(--text)] md:p-6">
+        <section role="status" className="space-y-2 lm-soft p-5 md:p-6 text-sm text-[var(--text)] md:p-6">
           <p className="text-xs font-medium text-[var(--text-muted)]">{task.closed.cantDo ? 'Sent back' : 'Finished'}</p>
           <h1 className="font-heading text-xl font-bold break-words">{task.summary}</h1>
           {task.closed.note && <p className="whitespace-pre-wrap text-[var(--text-muted)] break-words">{task.closed.note}</p>}

@@ -195,7 +195,7 @@ export function WorkView({
       ) : shown.length === 0 ? (
         <StatePanel variant="empty" title={`No ${stage} jobs right now.`} />
       ) : (
-        <ul className="divide-y divide-[var(--border)] rounded-[var(--radius-md)] border border-[var(--border)] bg-[var(--surface)]">
+        <ul className="divide-y divide-[var(--border)] lm-soft">
           {shown.map((j) => (
             <li key={j.id} className="space-y-1.5 px-4 py-3 transition-colors hover:bg-[var(--surface-sunken)]">
               <div className="flex flex-wrap items-start justify-between gap-2">

@@ -199,7 +199,7 @@ export function AgentsTableView({ space, agents, now }: AgentsTableViewProps) {
   return (
     <section
       aria-label="Agent roster"
-      className="overflow-hidden rounded-[var(--radius-md)] border border-[var(--border)] bg-[var(--surface)]"
+      className="overflow-hidden lm-soft"
     >
       <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--border)] bg-[var(--surface-sunken)] px-4 py-3">
         <div

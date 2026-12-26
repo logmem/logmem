@@ -14,7 +14,9 @@ export function StatTile({
   tone?: 'danger' | 'warning' | 'default';
 }) {
   const isZero = value === 0 || value === '0';
-  const cls = `lm-stat-tile${isZero ? ' is-zero' : ''}`;
+  // Words such as "Unknown" do not fit at the size of a number.
+  const isText = typeof value === 'string' && !/\d/.test(value);
+  const cls = `lm-stat-tile${isZero ? ' is-zero' : ''}${isText ? ' is-text' : ''}`;
   const valueClass =
     tone === 'danger' && !isZero
       ? 'lm-stat-tile-value text-[var(--danger)]'

@@ -1,6 +1,7 @@
 @import 'tailwindcss';
 @import '../../../public/ds/tokens/logmem.css';
 @import '../../../public/ds/components/bundle.css';
+@import './horizon.css';
 
 /* Tokens and v0.2 primitives come from public/ds/tokens/logmem.css and bundle.css. */
 @theme inline {

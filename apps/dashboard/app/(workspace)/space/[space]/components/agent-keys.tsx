@@ -25,7 +25,7 @@ export function AgentKeys({ space, keys, keyAccess, now }: { space: string } & P
   return (
     <section
       aria-labelledby="agent-keys-h"
-      className="space-y-4 rounded-[var(--radius-md)] border border-[var(--border)] bg-[var(--surface)] p-4"
+      className="space-y-4 lm-soft p-5 md:p-6"
     >
       <div>
         <h2 id="agent-keys-h" tabIndex={-1} className="font-heading text-base font-semibold text-[var(--text)] outline-none">Agent keys</h2>

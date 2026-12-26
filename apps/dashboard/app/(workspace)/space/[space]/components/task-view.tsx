@@ -3,7 +3,6 @@
 import Link from 'next/link';
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { ArrowLeft } from 'lucide-react';
 import { CopyId, PageHeader } from '../../../../../components/ui';
 import type { Comments } from '../../../../../lib/server/discussion';
 import type { TaskDetail } from '../../../../../lib/server/job-detail';
@@ -16,7 +15,7 @@ import { useSpaceAction } from './use-space-action';
 
 const FOCUS =
   'focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus)]';
-const CARD = 'rounded-[var(--radius-md)] border border-[var(--border)] bg-[var(--surface)]';
+const CARD = 'lm-soft';
 
 export function TaskView({ space, task, comments, canWrite, canManage, person, now }: { space: string; task: TaskDetail; comments: Comments; canWrite: boolean; canManage: boolean; person: string; now: number }) {
   const run = useSpaceAction(space);
@@ -59,32 +58,27 @@ export function TaskView({ space, task, comments, canWrite, canManage, person, n
   };
 
   return (
-    <div className="max-w-3xl space-y-6 font-sans">
-      <div className="space-y-2">
-        <Link href={`/space/${space}/inbox`} className={`inline-flex min-h-[32px] items-center gap-1.5 text-xs font-medium text-[var(--text-muted)] hover:text-[var(--link)] ${FOCUS}`}>
-          <ArrowLeft aria-hidden="true" className="h-3.5 w-3.5" />
-          Back to Inbox
-        </Link>
-        <PageHeader
-          title={task.summary}
-          subtitle={[task.mine ? `From ${task.by}` : `For ${task.to}`, task.due && `due ${task.due}`, task.time, task.place].filter(Boolean).join(' · ')}
-          actions={
-            <>
-              {task.steps.length > 0 && !task.closed && (
-                <>
-                  <Link href={`${href}/walk`} className={ACTION_BUTTON}>Step by step</Link>
-                  <button type="button" onClick={() => copy(`${window.location.origin}${href}/walk`, 'Link copied. Only the person it is for and the person who asked can open it.')} className={ACTION_BUTTON}>Copy link</button>
-                </>
-              )}
-              {task.canEdit && canWrite && <Link href={`${href}/edit`} className={ACTION_BUTTON}>Edit</Link>}
-              {task.job && <Link href={`/space/${space}/work/${encodeURIComponent(task.job)}`} className={ACTION_BUTTON}>Open job</Link>}
-              {canManage && !task.closed && (
-                <button type="button" onClick={() => setMoving({ type: 'task', id: task.trail, title: task.summary, owner: task.toRef })} className={ACTION_BUTTON}>Reassign</button>
-              )}
-            </>
-          }
-        />
-      </div>
+    <div className="lm-narrow space-y-6 font-sans">
+      <PageHeader
+        back={{ href: `/space/${space}/inbox`, label: 'Back to Inbox' }}
+        title={task.summary}
+        subtitle={[task.mine ? `From ${task.by}` : `For ${task.to}`, task.due && `due ${task.due}`, task.time, task.place].filter(Boolean).join(' · ')}
+        actions={
+          <>
+            {task.steps.length > 0 && !task.closed && (
+              <>
+                <Link href={`${href}/walk`} className={ACTION_BUTTON}>Step by step</Link>
+                <button type="button" onClick={() => copy(`${window.location.origin}${href}/walk`, 'Link copied. Only the person it is for and the person who asked can open it.')} className={ACTION_BUTTON}>Copy link</button>
+              </>
+            )}
+            {task.canEdit && canWrite && <Link href={`${href}/edit`} className={ACTION_BUTTON}>Edit</Link>}
+            {task.job && <Link href={`/space/${space}/work/${encodeURIComponent(task.job)}`} className={ACTION_BUTTON}>Open job</Link>}
+            {canManage && !task.closed && (
+              <button type="button" onClick={() => setMoving({ type: 'task', id: task.trail, title: task.summary, owner: task.toRef })} className={ACTION_BUTTON}>Reassign</button>
+            )}
+          </>
+        }
+      />
 
       {task.closed && (
         <div role="status" className={`${CARD} space-y-1 px-4 py-3 text-sm text-[var(--text)]`}>

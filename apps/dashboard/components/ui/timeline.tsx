@@ -187,7 +187,7 @@ export function Timeline({ children, className }: TimelineProps) {
         ref={timelineRef}
         data-slot="timeline-grid"
         className={cn(
-          'relative overflow-x-auto rounded-[var(--radius-md)] border border-[var(--border)] bg-[var(--surface)]',
+          'relative overflow-x-auto lm-soft',
           className,
         )}
         onMouseMove={handleMouseMove}

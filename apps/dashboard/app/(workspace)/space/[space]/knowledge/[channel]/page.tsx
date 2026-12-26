@@ -21,22 +21,17 @@ export default async function ChannelPage({
   const { before } = await searchParams;
   const older = typeof before === 'string';
   const { channel, unavailable, now } = await getChannel(space, rawId, older ? before : undefined);
-  const back = (
-    <Link href={`/space/${space}/knowledge`} className="inline-flex min-h-[32px] items-center text-xs font-medium text-[var(--text-muted)] hover:text-[var(--link)] hover:underline">
-      ← Back to Knowledge
-    </Link>
-  );
+  const back = { href: `/space/${space}/knowledge`, label: 'Back to Knowledge' };
 
   if (!channel) {
     return (
       <div className="space-y-6 font-sans">
-        <PageHeader title="Channel" subtitle={`space:${space}`} />
+        <PageHeader back={back} title="Channel" />
         {unavailable ? (
           <StatePanel variant="error" title="This channel could not be read right now." detail="Nothing is shown because an empty channel would be wrong." action={<RetryButton />} />
         ) : (
           <StatePanel variant="empty" title="This space has no such channel." detail="It may be in another space, or the link is wrong." />
         )}
-        {back}
       </div>
     );
   }
@@ -44,15 +39,14 @@ export default async function ChannelPage({
   const href = `/space/${space}/knowledge/${encodeURIComponent(channel.id)}`;
   return (
     <div className="space-y-6 font-sans">
-      <div className="space-y-2">
-        {back}
-        <PageHeader
-          title={channel.isBoard ? 'Fleet truth' : `#${channel.id}`}
-          subtitle={channel.about ?? (channel.isBoard ? 'A read-only list of facts with their source. A scheduled agent writes it.' : undefined)}
-          actions={<CopyId id={`channel:${channel.id}`} label={`Copy channel:${channel.id}`} />}
-        />
+      <PageHeader
+        back={back}
+        title={channel.isBoard ? 'Fleet truth' : `#${channel.id}`}
+        subtitle={channel.about ?? (channel.isBoard ? 'A read-only list of facts with their source. A scheduled agent writes it.' : undefined)}
+        actions={<CopyId id={`channel:${channel.id}`} label={`Copy channel:${channel.id}`} />}
+      >
         {channel.owner && <p className="text-xs text-[var(--text-muted)] break-all">Owner: {shortName(channel.owner)}</p>}
-      </div>
+      </PageHeader>
 
       {channel.isBoard && <TruthBoardView board={channel.board} now={now} />}
 
@@ -61,7 +55,7 @@ export default async function ChannelPage({
         {channel.entries.length === 0 ? (
           <p className="text-sm text-[var(--text-muted)]">No entries here.</p>
         ) : (
-          <ul className="divide-y divide-[var(--border)] overflow-hidden rounded-[var(--radius-md)] border border-[var(--border)] bg-[var(--surface)]">
+          <ul className="divide-y divide-[var(--border)] overflow-hidden lm-soft">
             {channel.entries.map((e) => (
               <EntryRow key={e.key} timeLabel={relativeTime(e.ts, now)} timeTitle={fullTime.format(e.ts)} kind={e.kind} actor={e.actor} summary={e.summary} trail={e.trail} origin={e.origin} via={e.via} unverified={e.unverified} />
             ))}

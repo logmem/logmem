@@ -31,7 +31,7 @@ export default async function UpgradePage({ params }: { params: Promise<{ plan: 
 
   return (
     <main className="flex min-h-screen items-center justify-center bg-[var(--bg)] p-4 font-sans text-[var(--text)] antialiased">
-      <div className="w-full max-w-xl space-y-5 rounded-[var(--radius-md)] border border-[var(--border)] bg-[var(--surface)] p-6 shadow-sm">
+      <div className="w-full max-w-xl space-y-5 lm-soft p-6">
         <div>
           <h1 className="font-heading text-xl font-bold text-[var(--text)]">Get the {plan.name} plan</h1>
           <p className="mt-1 text-sm text-[var(--text-muted)]">
