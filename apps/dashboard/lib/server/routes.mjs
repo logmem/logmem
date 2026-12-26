@@ -70,6 +70,12 @@ export function renewHref(path) {
   return `${RENEW_PATH}?returnTo=${encodeURIComponent(safeRenewTarget(path))}`;
 }
 
+/** Sign-in, then back to the page the person asked for. The fallback is for a path that is no dashboard page. */
+export function signInHref(path, fallback = SELECT_SPACE_PATH) {
+  const asked = safeRenewTarget(path);
+  return `/sign-in?returnTo=${encodeURIComponent(asked === SELECT_SPACE_PATH ? safeRenewTarget(fallback) : asked)}`;
+}
+
 /**
  * True when this browser had a Clerk session. Its 60 s token may only be stale, so it is worth
  * one renewal. This grants nothing: the server still verifies the new token.
