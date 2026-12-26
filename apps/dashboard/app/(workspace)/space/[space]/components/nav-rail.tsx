@@ -157,6 +157,9 @@ export function NavRail({
     at(href) || (href.endsWith('/work') && at(href.replace(/work$/, 'plans'))) || (href.endsWith('/inbox') && ['decisions', 'requests'].some((page) => at(href.replace(/inbox$/, page))));
   const inMore = moreLinks.some((l) => isActive(l.href));
 
+  // A walkthrough fills the screen, so the person sees one step and nothing else.
+  if (/\/tasks\/[^/]+\/walk$/.test(pathname ?? '')) return null;
+
   return (
     <>
       <QuickSearch key={space} space={space} open={searchOpen} onOpen={openSearch} onClose={closeSearch} />

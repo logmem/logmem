@@ -255,9 +255,10 @@ export const JOB_ID_RE = /^[A-Za-z0-9_.-]{1,120}$/;
 /**
  * Save a walkthrough a person wrote on a job page. New: a task for `to` on job:<job>,
  * with a handoff entry by the writer and the job linked to it (waits). With `trail`:
- * replace the walkthrough while nobody has ticked a step yet.
+ * replace the walkthrough while nobody has ticked a step yet. With `rev` too: only if it is still
+ * the version that the writer opened.
  */
-export async function writeWalkthrough(store, { job, to, summary, walkthrough, trail, by, now = Date.now, mint }) {
+export async function writeWalkthrough(store, { job, to, summary, walkthrough, trail, rev, by, now = Date.now, mint }) {
   if (!PERSON_RE.test(String(by))) throw new BlockerError("only a signed-in person writes a walkthrough here");
   if (!PERSON_RE.test(String(to))) throw new BlockerError("who it is for must be a person, 'human:<id>'");
   if (typeof summary !== "string" || !summary.trim()) throw new BlockerError("give the walkthrough a title");
@@ -275,6 +276,7 @@ export async function writeWalkthrough(store, { job, to, summary, walkthrough, t
       if (rec.done) throw new BlockerError("this walkthrough is already closed");
       if (rec.started_at || (rec.steps_done || []).length) throw new BlockerError("someone has started this walkthrough, so it can't change now. Write a new one");
       if (rec.by !== by) throw new BlockerError("only the person who wrote this walkthrough can edit it");
+      if (rev !== undefined && revOf(rec) !== rev) throw new BlockerError("this walkthrough changed after you opened it. Copy your text, reload and check who it is for");
       return { ...rec, to, summary: title, walkthrough: w, updated_at: now(), rev: revOf(rec) + 1 };
     }, { tries: 1, changedMessage: "this walkthrough changed while you were editing (someone may have started it). Reload and check it" });
     const rec = next;

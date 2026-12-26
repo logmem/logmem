@@ -102,7 +102,7 @@ function billingQuery(params) {
   return bought ? `?tab=billing&checkout=${bought.plan}` : '?tab=billing';
 }
 
-/** Like safeReturnTo, and it also keeps the settings page and the agent, job, plan, task, decision, request and channel pages. */
+/** Like safeReturnTo, and it also keeps the settings page and the agent, job, plan, task, decision, request, channel and walkthrough pages. */
 export function safeRenewTarget(path) {
   if (typeof path !== 'string') return SELECT_SPACE_PATH;
   const settings = /^(\/space\/[^/?]+\/settings)\?(.*)$/.exec(path);
@@ -110,9 +110,10 @@ export function safeRenewTarget(path) {
     const page = safeRenewTarget(settings[1]);
     return page === settings[1] ? page + billingQuery(new URLSearchParams(settings[2])) : page;
   }
-  const match = /^\/space\/([^/]+)\/(settings|(?:agents|work|plans|tasks|decisions|requests|knowledge)\/([^/]+))$/.exec(path);
+  const match = /^\/space\/([^/]+)\/(settings|work\/([^/]+)\/walkthrough|tasks\/([^/]+)\/(?:edit|walk)|(?:agents|work|plans|tasks|decisions|requests|knowledge)\/([^/]+))$/.exec(path);
   if (!match) return safeReturnTo(path);
-  const [, space, page, record] = match;
+  const [, space, page, ofJob, ofTask, own] = match;
+  const record = ofJob ?? ofTask ?? own;
   if (page.startsWith('plans/')) {
     // An old plan name may hold spaces or accents, so it is decoded, checked and encoded again.
     const name = planName(record);
