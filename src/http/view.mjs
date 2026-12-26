@@ -893,6 +893,7 @@ async function jobsView(store) {
         id, title: who?.title || id, owner: nowSlot.owner || who?.owner || null, stage: nowSlot.stage || "open", due: who?.due || null,
         plan: who?.plan || null, track: who?.track || null, milestone: who?.milestone === true ? true : typeof who?.milestone === "string" ? who.milestone : who?.gate || null,
         blocked_on: nowSlot.blocked_on || null, stage_at: nowSlot.stage_at || null,
+        waits: Array.isArray(nowSlot.waits) ? nowSlot.waits : [],
         last: last[0] ? slim(last[0], `job:${id}`) : null,
       };
     } catch {

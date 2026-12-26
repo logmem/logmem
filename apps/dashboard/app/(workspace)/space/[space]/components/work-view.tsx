@@ -8,6 +8,7 @@ import { isOverdue, todayISO } from '../../../../../lib/plans-model.mjs';
 import type { WorkJob } from '../../../../../lib/server/work';
 import { MAIN_BUTTON } from './action-button';
 import { BlockedJobButton, BlockedJobDialog, type BlockedDialog } from './job-actions';
+import { MoveDialog, MoveMenu, STAGES, useJobMoves, type MoveNotice } from './move-job';
 import { StageChip } from './stage-chip';
 import { useSpaceAction } from './use-space-action';
 import { WorkBar } from './work-bar';
@@ -15,13 +16,12 @@ import { ActionDialog, AgeBucketChips, AgentLogo, CopyId, InboxUndoToast, PageHe
 import KanbanBoard, { type KanbanColumn, type KanbanTask } from '@/components/ui/kanban-board';
 
 type StageFilter = 'all' | 'active' | 'blocked' | 'open' | 'done';
-const STAGES = [['open', 'Open'], ['active', 'Active'], ['blocked', 'Blocked'], ['done', 'Done']] as const;
 
 const ownerRef = (j: WorkJob) => (j.owner ? `${j.ownerIsPerson ? 'human' : 'agent'}:${j.owner}` : null);
 
 export function WorkView({
   space,
-  jobs,
+  jobs: saved,
   person,
   canWrite,
   now,
@@ -37,12 +37,15 @@ export function WorkView({
   const jobHref = (id: string) => `/space/${space}/work/${encodeURIComponent(id)}`;
   const [newId, setNewId] = useState('');
   const [blocked, setBlocked] = useState<BlockedDialog | null>(null);
-  const [notice, setNotice] = useState('');
+  const [notice, setNotice] = useState<MoveNotice | null>(null);
+  const say = (text: string) => setNotice({ text, status: 'restored' });
+  const { jobs, move, dialog, isBusy } = useJobMoves(saved, run, setNotice);
   const [stage, setStage] = useState<StageFilter>('all');
   const [mode, setMode] = useState<'list' | 'board'>('board');
   useEffect(() => {
     if (!notice) return;
-    const timer = setTimeout(() => setNotice(''), 6000);
+    // Undo and a failure need more time to read.
+    const timer = setTimeout(() => setNotice(null), notice.status === 'restored' ? 6000 : 12_000);
     return () => clearTimeout(timer);
   }, [notice]);
   const counts = useMemo(() => stageCounts(jobs), [jobs]);
@@ -64,6 +67,7 @@ export function WorkView({
         owner: ref ? { id: ref, name: whoLabel(ref, person)! } : undefined,
         due: j.due || undefined,
         late: isOverdue(j, today),
+        busy: isBusy(j.id),
       };
     };
     return STAGES.filter(([id]) => stage === 'all' || stage === id).map(([id, name]) => ({ id, name, tasks: (filterJobsByStage(jobs, id) as WorkJob[]).map(card) }));
@@ -81,7 +85,12 @@ export function WorkView({
   // One id per open form: a second try after a lost answer cannot add the task twice.
   const newTask = () => setNewId(`task-${crypto.randomUUID()}`);
   const jobAction = (job: WorkJob | undefined) =>
-    canWrite && job ? <BlockedJobButton job={job} onOpen={setBlocked} /> : null;
+    canWrite && job ? (
+      <>
+        {job.moving ? null : <BlockedJobButton job={job} onOpen={setBlocked} />}
+        <MoveMenu job={job} disabled={isBusy(job.id)} onMove={move} />
+      </>
+    ) : null;
 
   const overlays = (
     <>
@@ -97,19 +106,23 @@ export function WorkView({
             if (!res.ok && res.code !== 'job_exists') return res.error;
             // The new task is open. A filter on another stage would hide it.
             setStage((kept) => (kept === 'open' ? kept : 'all'));
-            setNotice('Task added. You own it, and it is in Open.');
+            say('Task added. You own it, and it is in Open.');
             return null;
           }}
           onClose={() => setNewId('')}
         />
       )}
-      {blocked && <BlockedJobDialog dialog={blocked} run={run} onSaved={setNotice} onClose={() => setBlocked(null)} />}
+      {blocked && <BlockedJobDialog dialog={blocked} run={run} onSaved={say} onClose={() => setBlocked(null)} />}
+      {dialog && <MoveDialog key={dialog.ask.job.id + dialog.ask.kind} space={space} dialog={dialog} />}
       <InboxUndoToast
         open={Boolean(notice)}
-        message={notice}
-        status="restored"
-        onUndo={() => {}}
-        onDismiss={() => setNotice('')}
+        message={notice?.text ?? ''}
+        status={notice?.status}
+        onUndo={() => {
+          setNotice(null);
+          notice?.undo?.();
+        }}
+        onDismiss={() => setNotice(null)}
       />
     </>
   );
@@ -146,6 +159,7 @@ export function WorkView({
         <KanbanBoard
           columns={columns}
           label="Space Work Board"
+          onMove={canWrite ? move : undefined}
           renderActions={(task) => jobAction(jobs.find((j) => j.id === task.id))}
           addTask={canWrite ? { columnId: 'open', onAdd: newTask } : undefined}
         />

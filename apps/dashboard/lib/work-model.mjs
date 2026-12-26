@@ -1,4 +1,5 @@
 // Pure view model for the Next.js Work route (/space/[space]/work).
+import { openWaits } from '../../../src/core/links.mjs';
 import { countWord, shortName } from './inbox-model.mjs';
 
 const STAGE_ORDER = ['blocked', 'active', 'open', 'done'];
@@ -25,6 +26,10 @@ export function normalizeJobs(rawJobs = []) {
             : null,
         blockedType: typeof j.blocked_on?.type === 'string' ? j.blocked_on.type : null,
         blockedRef: typeof j.blocked_on?.ref === 'string' ? j.blocked_on.ref : null,
+        /** The decisions and tasks it still waits on. Only an answer ends such a wait. */
+        waits: openWaits(j).map((w) => ({ type: w.type, ref: w.ref ? String(w.ref) : null, note: String(w.note || '') })),
+        /** With the stage, it tells the server which version of the job this screen shows. */
+        stageAt: Number(j.stage_at) || 0,
         lastSummary: j.last?.summary ? String(j.last.summary) : null,
         updatedAt: Number.isFinite(ts) && ts > 0 ? ts : null,
       };
@@ -57,6 +62,24 @@ export function filterJobsByStage(jobs = [], stage = 'all') {
     return jobs.filter((j) => !['active', 'blocked', 'done'].includes(j.stage));
   }
   return jobs.filter((j) => j.stage === stage);
+}
+
+/** The column of the board a job stands in. A stage nobody knows is in Open. */
+export const columnOf = (job) => (['active', 'blocked', 'done'].includes(job.stage) ? job.stage : 'open');
+
+/**
+ * The jobs with the moves this person just made on top. A move stays until the server shows it.
+ * `moves` maps a job id to { to, at }. `at` is the time the server saved it, or missing while it saves.
+ */
+export function applyMoves(jobs, moves) {
+  const moved = [], rest = [];
+  for (const j of jobs) {
+    const m = moves[j.id];
+    if (!m || (m.at && j.stageAt >= m.at)) rest.push(j);
+    else moved.push({ ...j, stage: m.to, stageAt: m.at ?? j.stageAt, blockedNote: null, blockedType: null, blockedRef: null, moving: true });
+  }
+  // The newest change stands first, as it will after the next read.
+  return moved.length ? [...moved, ...rest] : jobs;
 }
 
 /** The sentence under the title of Work. */

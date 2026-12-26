@@ -5,7 +5,8 @@
 // Every write is an entry by that person on the job's log (and, for a nudge,
 // on the agent's log), through the mirrored web store.
 
-import { makeTrail } from "../core/tools.mjs";
+import { makeTrail, stageChange } from "../core/tools.mjs";
+import { openWaits } from "../core/links.mjs";
 import { registerEvalScript } from "../lib/lua-scripts.mjs";
 import { lmKey } from "../core/keys.mjs";
 import { getCoordItem, getCoordItemsByTrail, coordItemKey } from "../core/coord.mjs";
@@ -45,8 +46,28 @@ registerEvalScript(UNBLOCK_LUA, (call, keys, argv) => {
   call("SADD", keys[1], argv[4]);
   return "ok";
 }, { jail: true });
+// A person moves a job on the board. In one atomic step it checks that the four fields still hold
+// exactly what was read, sets the new stage, and records the log entry in the pending-audit set.
+const MOVE_FIELDS = ["stage", "stage_at", "blocked_on", "waits"];
+export const MOVE_LUA = `
+local fields = {'stage', 'stage_at', 'blocked_on', 'waits'}
+for i = 1, 4 do
+  local got = redis.call('HGET', KEYS[1], fields[i])
+  if got == false then got = '' end
+  if got ~= ARGV[i] then return 'changed' end
+end
+redis.call('HSET', KEYS[1], 'stage', ARGV[5], 'stage_at', ARGV[6], 'blocked_on', ARGV[7])
+redis.call('SADD', KEYS[2], ARGV[8])
+return 'ok'
+`;
+registerEvalScript(MOVE_LUA, (call, keys, argv) => {
+  if (MOVE_FIELDS.some((f, i) => (call("HGET", keys[0], f) ?? "") !== argv[i])) return "changed";
+  call("HSET", keys[0], "stage", argv[4], "stage_at", argv[5], "blocked_on", argv[6]);
+  call("SADD", keys[1], argv[7]);
+  return "ok";
+}, { jail: true });
 const pendingKey = (space, job) => `lm:${space}:job:${job}:unblock_pending`;
-const opTrail = (op) => `unblockedBy-${op.id}`.replace(/[^A-Za-z0-9_.:-]/g, "-").slice(0, 200);
+const opTrail = (op) => op.entry?.trail || `unblockedBy-${op.id}`.replace(/[^A-Za-z0-9_.:-]/g, "-").slice(0, 200);
 import { setLane, laneText, PlanError } from "../core/plans.mjs";
 import { checkAgentId } from "../core/keys.mjs";
 
@@ -296,7 +317,7 @@ export async function unblock(store, { job, note, by, now = Date.now }) {
 }
 
 /**
- * Complete every pending Unblock audit for a job: write the person's entry once under the
+ * Complete every pending Unblock or move audit for a job: write the person's entry once under the
  * operation's fixed trail, refresh the index, counter and mirror from the job's current state,
  * then drop the pending record. Each record stays until its own entry is written.
  */
@@ -312,7 +333,7 @@ async function flushPending(store, job) {
     }
     const trail = opTrail(op);
     const have = (await store.readLog("job", job, { sinceMs: op.at, untilMs: op.at, limit: 50 })).find((e) => e.trail === trail);
-    const entry = have || { ts: op.at, kind: "progress", by: op.by, via: "web", byline: `${String(op.by).replace(/^human:/, "")} (via web)`, trail, summary: `Unblocked by ${String(op.by).replace(/^human:/, "")}: ${op.note}`.slice(0, 1000), job: `job:${job}`, payload: { unblocked: true, was: op.was, note: op.note, op: op.id } };
+    const entry = have || op.entry || { ts: op.at, kind: "progress", by: op.by, via: "web", byline: `${String(op.by).replace(/^human:/, "")} (via web)`, trail, summary: `Unblocked by ${String(op.by).replace(/^human:/, "")}: ${op.note}`.slice(0, 1000), job: `job:${job}`, payload: { unblocked: true, was: op.was, note: op.note, op: op.id } };
     if (!have) await store.append("job", job, entry);
     // The entry may be in the log while its index or ACMI twin failed: redo those (safe to repeat).
     await store.repairEntry("job", job, entry);
@@ -323,6 +344,53 @@ async function flushPending(store, job) {
     out.set(op.id, entry);
   }
   return out;
+}
+
+const STAGE_NAMES = { open: "Open", active: "Active", blocked: "Blocked", done: "Done" };
+const stageOf = (now) => String(now.stage || "").trim().toLowerCase() || "open";
+
+/**
+ * A person moves a job to another stage on the board. The rules and the entry are those of
+ * logmem_stage. `from` and `seen_at` are the stage and its time on the person's screen: when the job
+ * changed since, nothing is saved. A job blocked on a decision or a task moves only by the answer.
+ */
+export async function moveJob(store, { job, stage, from, seen_at, note, blocked_on, open_ok, by, now = Date.now }) {
+  if (!PERSON_RE.test(String(by))) throw new WorkError(403, "only a person can move a job here");
+  if (typeof from !== "string" || !from) throw new WorkError(400, "Reload the page, then move the job again.");
+  const text = cleanNote(note);
+  if (!JOB_RE.test(String(job || ""))) throw new WorkError(400, "job must be a job id");
+  // A job can stand on the board with a log and no profile. logmem_stage moves it, so a person can too.
+  if (!(await store.getWho("job", job)) && !(await store.list("job")).includes(job)) throw new WorkError(404, "This job is gone from this space.");
+  // Finish the log entry of an earlier move or Unblock that stopped halfway.
+  await flushPending(store, job);
+  const read = async () => {
+    const raw = await store.nowFieldsRaw("job", job, MOVE_FIELDS);
+    const parse = (v) => { try { return v == null ? undefined : JSON.parse(v); } catch { return undefined; } };
+    return { raw: MOVE_FIELDS.map((f) => raw[f] ?? ""), now: Object.fromEntries(MOVE_FIELDS.map((f) => [f, parse(raw[f])])) };
+  };
+  const changed = (cur) => new WorkError(409, `This job is in ${STAGE_NAMES[stageOf(cur)] || stageOf(cur)} now. It changed after you saw it, so nothing was saved.`);
+  const { raw, now: cur } = await read();
+  const was = stageOf(cur);
+  if (was !== from || (Number(cur.stage_at) || 0) !== (Number(seen_at) || 0)) throw changed(cur);
+  if (stage === was) return { ok: true, job, unchanged: true };
+  const open = openWaits(cur);
+  const what = open.length === 1 ? `a ${open[0].type}` : `${open.length} open decisions or tasks`;
+  if (was === "blocked" && open.length) throw new WorkError(409, `This job waits on ${what}. Answer ${open.length === 1 ? "it" : "them"} first. The answer moves the job.`);
+  if (stage === "done" && open.length && open_ok !== true) throw new WorkError(409, `This job still has ${what}. Reload the page, then move it again.`);
+  // Such a wait ends only with an answer. With no record behind it, nobody could ever answer.
+  if (stage === "blocked" && ["decision", "task"].includes(blocked_on?.type)) throw new WorkError(400, "Add the decision or the task on the job. That blocks the job by itself.");
+  const at = now();
+  const change = stageChange({ stage, note: text, blocked_on, at });
+  if (change.error) throw new WorkError(400, change.error);
+  const { kind, summary, payload } = change.entry;
+  const entry = personEntry(by, kind, summary, { job: `job:${job}` }, payload, () => at);
+  const op = { id: `move-${job}-${at}-${Math.random().toString(36).slice(2, 10)}`, job, by, at, entry };
+  const { fields } = change;
+  const res = await store.redis("EVAL", MOVE_LUA, 2, lmKey(store.space, "job", job, "now"), pendingKey(store.space, job), ...raw, ...["stage", "stage_at", "blocked_on"].map((f) => JSON.stringify(fields[f])), JSON.stringify(op));
+  if (res !== "ok") throw changed((await read()).now);
+  const saved = (await flushPending(store, job)).get(op.id);
+  // `was` lets the screen offer Undo, which is one more move.
+  return { ok: true, job, stage, stage_at: at, was: { stage: was, blocked_on: cur.blocked_on ?? null }, entry: saved || entry };
 }
 
 /** A person sets a lane: make it P0, keep it active, or park it with a reason. Logged on channel:lanes. */
