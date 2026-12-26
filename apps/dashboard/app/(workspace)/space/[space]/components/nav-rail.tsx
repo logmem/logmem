@@ -2,9 +2,10 @@
 
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { UserButton } from '@clerk/nextjs';
 import { LinkPending } from './link-pending';
+import { QuickSearch } from './quick-search';
 import {
   Activity,
   Bot,
@@ -53,6 +54,13 @@ export function NavRail({
 }: NavRailProps) {
   const pathname = usePathname();
   const [moreOpen, setMoreOpen] = useState(false);
+  const [searchOpen, setSearchOpen] = useState(false);
+  const openSearch = useCallback(() => {
+    setMoreOpen(false);
+    setSwitcherOpen(false);
+    setSearchOpen(true);
+  }, []);
+  const closeSearch = useCallback(() => setSearchOpen(false), []);
   const [switcherOpen, setSwitcherOpen] = useState(false);
   const [switcherQuery, setSwitcherQuery] = useState('');
   const closeRef = useRef<HTMLButtonElement>(null);
@@ -151,6 +159,7 @@ export function NavRail({
 
   return (
     <>
+      <QuickSearch key={space} space={space} open={searchOpen} onOpen={openSearch} onClose={closeSearch} />
       <aside
         aria-label="LogMem navigation"
         className="sticky top-0 hidden h-screen w-[var(--rail-width)] shrink-0 flex-col border-r border-[var(--border)] bg-[var(--surface)] font-sans md:flex"
@@ -259,6 +268,17 @@ export function NavRail({
         </div>
 
         <nav className="flex-1 space-y-1 overflow-y-auto px-2 py-3" aria-label="Workspace">
+          <button
+            type="button"
+            aria-haspopup="dialog"
+            aria-keyshortcuts="Meta+K Control+K"
+            onClick={openSearch}
+            className={`mb-2 flex min-h-[36px] w-full items-center gap-2.5 rounded-[var(--radius-md)] border border-[var(--border)] px-2.5 text-xs text-[var(--text-muted)] hover:border-[var(--border-strong)] hover:text-[var(--text)] ${FOCUS}`}
+          >
+            <Search className="h-4 w-4" aria-hidden="true" />
+            <span>Search</span>
+            <kbd className="ml-auto font-mono text-[10px]" aria-hidden="true">⌘/Ctrl K</kbd>
+          </button>
           {primaryLinks.map((link) => {
             const active = isActive(link.href);
             const Icon = link.icon;
@@ -384,6 +404,10 @@ export function NavRail({
               </button>
             </div>
             <div className="space-y-1">
+              <button type="button" aria-haspopup="dialog" onClick={openSearch} className={`flex min-h-[44px] w-full items-center gap-3 rounded-[var(--radius-md)] px-3 text-sm font-medium text-[var(--text)] hover:bg-[var(--surface-sunken)] ${FOCUS}`}>
+                <Search className="h-4 w-4 text-[var(--text-subtle)]" aria-hidden="true" />
+                <span>Search</span>
+              </button>
               {moreLinks.map((link) => {
                 const active = isActive(link.href);
                 const Icon = link.icon;
