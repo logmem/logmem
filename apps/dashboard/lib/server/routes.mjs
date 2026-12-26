@@ -16,6 +16,7 @@ export const SPACE_PAGES = Object.freeze([
   'activity',
   'recall',
   'knowledge',
+  'health',
   'access',
 ]);
 
@@ -69,6 +70,12 @@ export function safeRenewTarget(path) {
 
 export function renewHref(path) {
   return `${RENEW_PATH}?returnTo=${encodeURIComponent(safeRenewTarget(path))}`;
+}
+
+/** Sign-in, then back to the page the person asked for. The fallback is for a path that is no dashboard page. */
+export function signInHref(path, fallback = SELECT_SPACE_PATH) {
+  const asked = safeRenewTarget(path);
+  return `/sign-in?returnTo=${encodeURIComponent(asked === SELECT_SPACE_PATH ? safeRenewTarget(fallback) : asked)}`;
 }
 
 /**
