@@ -9,6 +9,7 @@ import {
   DailyTimelineScheduler,
   RelativeTime,
   RelativeTimeZone,
+  RelativeTimeZoneDate,
   RelativeTimeZoneDisplay,
   RelativeTimeZoneLabel,
   ROW_BUTTON,
@@ -150,6 +151,7 @@ export function ScheduleTimelineView({
             {WORLD_ZONES.map(({ label, zone }) => (
               <RelativeTimeZone key={zone} zone={zone}>
                 <RelativeTimeZoneLabel>{label}</RelativeTimeZoneLabel>
+                <RelativeTimeZoneDate className="hidden xl:block" />
                 <RelativeTimeZoneDisplay />
               </RelativeTimeZone>
             ))}

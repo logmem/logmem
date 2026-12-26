@@ -81,6 +81,9 @@ export interface TimelineProviderProps {
   className?: string;
 }
 
+/** The label of an hour is 36px wide. With this width a full day still fits a desktop page. */
+const MIN_HOUR_WIDTH = 40;
+
 export function TimelineProvider({
   children,
   config,
@@ -97,7 +100,7 @@ export function TimelineProvider({
   useEffect(() => {
     const measure = () => {
       if (timelineRef.current) {
-        setViewportWidth(Math.max((config.endHour - config.startHour) * 56, timelineRef.current.clientWidth - columnWidth));
+        setViewportWidth(Math.max((config.endHour - config.startHour) * MIN_HOUR_WIDTH, timelineRef.current.clientWidth - columnWidth));
       }
     };
     measure();
