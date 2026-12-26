@@ -2,6 +2,7 @@ import { requireSpace } from '../../../../../lib/server/auth';
 import { getAccessData } from '../../../../../lib/server/access';
 import { PageHeader, ReadOnlyFlag, StatePanel, RetryButton } from '../../../../../components/ui';
 import { ConnectSnippetPanel } from '../components/access-view';
+import { AgentKeys } from '../components/agent-keys';
 import { ConnectedApps } from '../components/connected-apps';
 
 export const dynamic = 'force-dynamic';
@@ -9,14 +10,20 @@ export const dynamic = 'force-dynamic';
 export default async function AccessPage({ params }: { params: Promise<{ space: string }> }) {
   const { space } = await params;
   await requireSpace(space, 'read');
-  const { flags, snippets, unavailable, apps, ownAppsOnly, now } = await getAccessData(space);
+  const { flags, snippets, unavailable, apps, keys, keyAccess, canDisconnect, ownAppsOnly, now } = await getAccessData(space);
 
   return (
     <div className="space-y-6 font-sans">
       <PageHeader
         title="Agent access"
-        subtitle={`Read-only space environment status and setup snippets for space:${space}.`}
+        subtitle="The keys and apps that can use this space."
       />
+
+      <AgentKeys space={space} keys={keys} keyAccess={keyAccess} now={now} />
+
+      <ConnectedApps space={space} apps={apps} ownAppsOnly={ownAppsOnly} canDisconnect={canDisconnect} now={now} />
+
+      <ConnectSnippetPanel snippets={snippets} />
 
       {unavailable ? (
         <StatePanel
@@ -47,10 +54,6 @@ export default async function AccessPage({ params }: { params: Promise<{ space: 
           ))}
         </section>
       )}
-
-      <ConnectSnippetPanel snippets={snippets} />
-
-      <ConnectedApps apps={apps} ownAppsOnly={ownAppsOnly} now={now} />
     </div>
   );
 }

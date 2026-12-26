@@ -12,6 +12,7 @@ export type DashboardAction =
   | 'approve'
   | 'manage-members'
   | 'manage-connections'
+  | 'connect-agent'
   | 'create-space'
   | 'export-space'
   | 'import-space'
@@ -60,6 +61,8 @@ export interface DashboardViewerContext {
   namespace: string;
   role: string;
   permissions: DashboardViewerPermissions;
+  /** A deploy admin in a fleet space. */
+  isFleetAdmin?: boolean;
   workspace: DashboardWorkspaceSummary;
   space: DashboardSpaceSummary;
   version: number;

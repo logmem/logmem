@@ -1,9 +1,14 @@
+import { Suspense } from 'react';
 import { RetryButton, StatePanel } from '../../../../../components/ui';
 import { relativeTime } from '../../../../../lib/inbox-model.mjs';
-import type { ConnectedApp } from '../../../../../lib/server/access';
+import type { AccessData } from '../../../../../lib/server/access';
+import { EndAccessButton } from './end-access-button';
+
+type Props = { space: string } & Pick<AccessData, 'apps' | 'ownAppsOnly' | 'canDisconnect' | 'now'>;
 
 /** The apps that signed in to this space. It shows recorded connections only, not whether an app is online. */
-export function ConnectedApps({ apps, ownAppsOnly, now }: { apps: ConnectedApp[] | null; ownAppsOnly: boolean; now: number }) {
+export function ConnectedApps(props: Props) {
+  const { ownAppsOnly } = props;
   return (
     <section
       aria-labelledby="connected-apps-h"
@@ -11,7 +16,7 @@ export function ConnectedApps({ apps, ownAppsOnly, now }: { apps: ConnectedApp[]
     >
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div>
-          <h2 id="connected-apps-h" className="font-heading text-base font-semibold text-[var(--text)]">Connected apps</h2>
+          <h2 id="connected-apps-h" tabIndex={-1} className="font-heading text-base font-semibold text-[var(--text)] outline-none">Connected apps</h2>
           <p className="text-xs text-[var(--text-muted)]">
             {ownAppsOnly ? 'The apps you connected to this space through the sign-in page.' : 'Apps that people connected to this space through the sign-in page.'}{' '}
             Agents that use a key are not in this list.
@@ -24,6 +29,18 @@ export function ConnectedApps({ apps, ownAppsOnly, now }: { apps: ConnectedApp[]
           Open the setup guide
         </a>
       </div>
+      {/* The storage of the sign-ins is separate, so a slow one delays only this list. */}
+      <Suspense fallback={<p role="status" className="text-sm text-[var(--text-muted)]">Reading the connected apps…</p>}>
+        <AppList {...props} />
+      </Suspense>
+    </section>
+  );
+}
+
+async function AppList({ space, apps: reading, ownAppsOnly, canDisconnect, now }: Props) {
+  const apps = await reading;
+  return (
+    <>
       {apps === null ? (
         <StatePanel
           variant="error"
@@ -38,7 +55,7 @@ export function ConnectedApps({ apps, ownAppsOnly, now }: { apps: ConnectedApp[]
       ) : (
         <ul className="divide-y divide-[var(--border)]">
           {apps.map((app) => (
-            <li key={app.id} className="flex items-center gap-3 py-2.5">
+            <li key={app.id} className="flex flex-wrap items-center gap-x-3 gap-y-1 py-2.5">
               {/* Some logos are black, so the tile stays white in every theme. */}
               {app.icon ? (
                 <img src={app.icon} alt="" width={28} height={28} className="size-7 shrink-0 rounded-[var(--radius-sm)] border border-[var(--border)] bg-white p-1" />
@@ -47,23 +64,34 @@ export function ConnectedApps({ apps, ownAppsOnly, now }: { apps: ConnectedApp[]
                   {app.name.slice(0, 1)}
                 </span>
               )}
-              <div className="min-w-0 flex-1">
+              <div className="min-w-[11rem] flex-1">
                 <h3 className="truncate text-sm font-medium text-[var(--text)]">{app.name}</h3>
                 <p className="truncate text-xs text-[var(--text-muted)]">
                   {app.agent ? `Agent ${app.agent}. ` : ''}
                   {app.connectedAt ? `Connected ${relativeTime(app.connectedAt, now)}.` : ''}
                 </p>
               </div>
-              <p className="shrink-0 text-right text-xs text-[var(--text-muted)]">
+              <p className="ml-auto shrink-0 text-right text-xs text-[var(--text-muted)]">
                 {app.state !== 'connected' ? (
                   <span className="block font-medium text-[var(--warning)]">{app.state === 'ended' ? 'Sign-in ended' : 'Lost access'}</span>
                 ) : null}
                 {app.usedAt ? `Last call ${relativeTime(app.usedAt, now)}` : 'No call recorded'}
               </p>
+              {canDisconnect && (
+                <EndAccessButton
+                  space={space}
+                  op="disconnect_app"
+                  fields={{ fid: app.id }}
+                  label="Disconnect"
+                  name={app.name}
+                  question="Every token of this connection stops at once. To use the app again, connect it again."
+                  focusId="connected-apps-h"
+                />
+              )}
             </li>
           ))}
         </ul>
       )}
-    </section>
+    </>
   );
 }
