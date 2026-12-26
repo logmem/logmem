@@ -13,6 +13,8 @@ function cn(...classes: Array<string | false | null | undefined>) {
 
 /** The space between two cards, as in .lm-board-cards. */
 const GAP = 12;
+/** A drag this near to the top or bottom of the window scrolls the page. */
+const EDGE = 72;
 
 const LIFT_SPRING = { type: "spring", stiffness: 520, damping: 34, mass: 0.7 } as const;
 const FLOW_SPRING = { type: "spring", stiffness: 420, damping: 36, mass: 0.9 } as const;
@@ -96,6 +98,8 @@ export const KanbanBoard = React.forwardRef<HTMLDivElement, KanbanBoardProps>(
     const cardRefs = React.useRef(new Map<string, HTMLDivElement>());
     const dragRef = React.useRef<DragState | null>(null);
     const slotRef = React.useRef<Slot | null>(null);
+    /** Where the pointer is during a drag. */
+    const pointRef = React.useRef({ x: 0, y: 0 });
 
     React.useEffect(() => setCols(columns), [columns]);
 
@@ -212,19 +216,36 @@ export const KanbanBoard = React.forwardRef<HTMLDivElement, KanbanBoardProps>(
     React.useEffect(() => {
       if (!drag) return;
 
-      const onMove = (e: PointerEvent) => {
-        const d = dragRef.current;
-        if (!d) return;
-        x.set(e.clientX - d.offsetX);
-        y.set(e.clientY - d.offsetY);
-
-        const next = slotAt(e.clientX, e.clientY);
+      const at = pointRef.current;
+      const place = () => {
+        const next = slotAt(at.x, at.y);
         const cur = slotRef.current;
         if (next && (!cur || cur.col !== next.col || cur.index !== next.index)) {
           slotRef.current = next;
           setSlot(next);
         }
       };
+
+      const onMove = (e: PointerEvent) => {
+        const d = dragRef.current;
+        if (!d) return;
+        x.set(e.clientX - d.offsetX);
+        y.set(e.clientY - d.offsetY);
+        at.x = e.clientX;
+        at.y = e.clientY;
+        place();
+      };
+
+      // Near the top or bottom edge the page scrolls, so a card can reach a column that is off screen.
+      let frame = 0;
+      const scroll = () => {
+        frame = requestAnimationFrame(scroll);
+        const by = at.y < EDGE ? at.y - EDGE : Math.max(0, at.y - (window.innerHeight - EDGE));
+        if (!by) return;
+        window.scrollBy({ top: Math.max(-EDGE, Math.min(EDGE, by)) / 5, behavior: "instant" });
+        place();
+      };
+      frame = requestAnimationFrame(scroll);
 
       const onUp = () => endDrag();
 
@@ -233,6 +254,7 @@ export const KanbanBoard = React.forwardRef<HTMLDivElement, KanbanBoardProps>(
       window.addEventListener("pointercancel", onUp);
 
       return () => {
+        cancelAnimationFrame(frame);
         window.removeEventListener("pointermove", onMove);
         window.removeEventListener("pointerup", onUp);
         window.removeEventListener("pointercancel", onUp);
@@ -255,6 +277,7 @@ export const KanbanBoard = React.forwardRef<HTMLDivElement, KanbanBoardProps>(
       y.set(r.top);
       snapshot(task.id, colId);
       dragRef.current = state;
+      pointRef.current = { x: e.clientX, y: e.clientY };
       slotRef.current = { col: colId, index };
       setDrag(state);
       setSlot({ col: colId, index });

@@ -148,8 +148,8 @@ export function JobDetailView({ space, job, comments, older, person, canWrite, c
             now={now}
             timeZone="America/New_York"
             headingLevel={3}
-            events={log.log.map((e, i) => ({
-              id: `${e.trail}:${e.ts}:${i}`,
+            events={log.log.map((e) => ({
+              id: e.key,
               at: e.ts || now,
               by: e.byRef,
               actor: whoLabel(e.byRef, person) ?? 'unknown',

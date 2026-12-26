@@ -63,6 +63,14 @@ test("the job log keeps who wrote each entry, so a person has no agent logo", ()
   assert.equal(job.log[0].byRef, "human:user_1");
 });
 
+test("a log entry keeps its key when a newer entry arrives, and twins get their own", () => {
+  const a = { ts: 5, trail: "t", kind: "progress", by: "agent:x", summary: "One" };
+  const keys = (log) => buildJobDetail({ id: "j", who: { title: "J" }, log }).log.map((e) => e.key);
+  const [first, twin] = keys([a, a]);
+  assert.notEqual(first, twin);
+  assert.deepEqual(keys([{ ...a, ts: 6, summary: "Two" }, a, a]).slice(1), [first, twin]);
+});
+
 test("a job card moves only when a move can be saved", () => {
   const board = read("components/ui/kanban-board.tsx");
   assert.match(board, /const movable = Boolean\(onChange\)/);
