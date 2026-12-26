@@ -18,6 +18,10 @@ import { normalizeJobs } from "../apps/dashboard/lib/work-model.mjs";
 import { buildComments, buildJobDetail, buildTask, recordId, safeHref } from "../apps/dashboard/lib/job-detail-model.mjs";
 import { discussion } from "../src/http/interactions.mjs";
 import { createPlan } from "../src/core/plans.mjs";
+import { agentAssignees, memberAssignees } from "../src/http/assignees.mjs";
+import { readWorkspace } from "../src/http/workspaces.mjs";
+import { getCoordItem } from "../src/core/coord.mjs";
+import { buildRequest, requestHref } from "../apps/dashboard/lib/request-model.mjs";
 import { createBlocker, getBlocker, normalizeWalkthrough } from "../src/core/blockers.mjs";
 import { FLEET_WORKSPACE_ID } from "../src/http/fleet-admin.mjs";
 import { setRole } from "../src/http/admin-roles.mjs";
@@ -215,8 +219,117 @@ test("a comment on a decision, a task or a plan lands on its log and changes not
   // A person who is not in the task cannot see it, so they cannot comment on it.
   await assert.rejects(say("task", "t-1", 4, GUEST), refused(404));
   await say("decision", a.trail, 5, GUEST);
-  for (const [type, id] of [["coord", "ci_" + "a".repeat(24)], ["agent", "atlas"], [undefined, "x"]]) await assert.rejects(say(type, id, 6), refused("invalid_request"));
+  for (const [type, id] of [["agent", "atlas"], [undefined, "x"]]) await assert.rejects(say(type, id, 6), refused("invalid_request"));
   await assert.rejects(say("plan", "none", 7), refused(404));
+  await assert.rejects(say("coord", "ci_" + "a".repeat(24), 8), refused(404));
+});
+
+const VIEWER = "user_viewer000000001";
+async function team() {
+  const t = await setup();
+  const add = (userId, role, space, n) => setMembership({ actorId: OWNER, workspaceId: t.workspace.id, userId, role, spaces: { [t.space.id]: space }, requestId: `req-team-0${n}` }, { redis: t.redis });
+  await add(GUEST, "contributor", { role: "editor", canApprove: true }, 1);
+  await add(VIEWER, "viewer", { role: "viewer", canApprove: false }, 2);
+  await t.store.setWho("agent", "atlas", { name: "Atlas" });
+  await t.store.setWho("agent", "nova", { name: "Nova" });
+  return t;
+}
+
+test("a manager gives a job to an agent or to a person who can edit the space", async () => {
+  const t = await team();
+  await t.run("create_job", { job: "ship", title: "Ship it" });
+  const owner = async () => (await t.store.getNow("job", "ship")).owner;
+  const move = (to, expected_owner, n, extra = {}, user) => t.run("reassign", { type: "job", id: "ship", to, expected_owner, reason: "Free this week", request_id: `5555555${n}-2222`, ...extra }, user);
+  assert.deepEqual(actionRule("reassign"), { permission: "manage-members", intent: "work" });
+  await assert.rejects(move("agent:atlas", me, 1, {}, GUEST), refused("forbidden"));
+  await assert.rejects(move("agent:atlas", "agent:nova", 2), refused(409));
+  await assert.rejects(move("agent:ghost", me, 3), refused(404));
+  await assert.rejects(move(`human:${VIEWER}`, me, 4), refused("invalid_assignee"));
+  await assert.rejects(move("human:user_stranger00000001", me, 5), refused("invalid_assignee"));
+  await assert.rejects(move("agent:atlas", me, 6, { reason: " " }), refused(400));
+  await assert.rejects(move("agent:atlas", me, 7, { type: "decision" }), refused("invalid_request"));
+  assert.equal(await owner(), me);
+  await move("agent:atlas", me, 8);
+  assert.equal((await move("agent:atlas", me, 8)).replayed, true);
+  assert.equal(await owner(), "agent:atlas");
+  assert.equal((await t.store.readLog("agent", "atlas")).filter((e) => e.kind === "assigned").length, 1);
+  await move(`human:${GUEST}`, "agent:atlas", 9);
+  assert.equal(await owner(), `human:${GUEST}`);
+  const view = buildJobDetail(await buildView(t.redis, t.space.namespace, "job", { id: "ship" }));
+  assert.equal(view.ownerRef, `human:${GUEST}`);
+});
+
+test("a job with no owner can get one, and only while it still has none", async () => {
+  const t = await team();
+  const give = (id, n) => t.run("reassign", { type: "job", id, to: "agent:atlas", expected_owner: "", reason: "Nobody has it", request_id: `8888888${n}-2222` });
+  await t.store.setWho("job", "bare", { title: "No Now" });
+  await t.store.setWho("job", "staged", { title: "Only a stage" });
+  await t.store.setNow("job", "staged", { stage: "open" });
+  await t.store.setWho("job", "empty", { title: "Null owner", owner: null });
+  await t.store.setNow("job", "empty", { stage: "open", owner: null });
+  for (const [n, id] of ["bare", "staged", "empty"].entries()) {
+    await give(id, n);
+    assert.equal((await t.store.getNow("job", id)).owner, "agent:atlas");
+    await assert.rejects(give(id, n + 5), refused(409));
+  }
+});
+
+test("a manager gives a task to another person, and its ticks stay", async () => {
+  const t = await team();
+  await createBlocker(t.store, { trail: "t-1", to: me, by: "agent:atlas", where: "job:ship", summary: "Add the token", created_at: 1, walkthrough: normalizeWalkthrough({ steps: [{ title: "Open", go: "Settings" }, { title: "Save", go: "Settings" }], reply: "Done" }) });
+  await t.run("task_step", { trail: "t-1", step: 0, checked: true, rev: 0 });
+  const move = (to, n) => t.run("reassign", { type: "task", id: "t-1", to, expected_owner: me, reason: "On holiday", request_id: `6666666${n}-2222` });
+  await assert.rejects(move("agent:nova", 1), refused(400));
+  await move(`human:${GUEST}`, 2);
+  const rec = await getBlocker(t.store, "t-1");
+  assert.deepEqual([rec.to, rec.steps_done], [`human:${GUEST}`, [0]]);
+  assert.equal(buildTask(rec, me), null);
+  assert.equal(buildTask(rec, `human:${GUEST}`).toRef, `human:${GUEST}`);
+});
+
+test("the list of new owners holds registered agents and people who can edit", async () => {
+  const t = await team();
+  const { w } = await readWorkspace(t.redis, t.workspace.id);
+  assert.deepEqual((await agentAssignees(t.store)).map((a) => a.id).sort(), ["agent:atlas", "agent:nova"]);
+  assert.deepEqual(memberAssignees(w, t.space.id).map((a) => a.id).sort(), [me, `human:${GUEST}`].sort());
+  assert.deepEqual(memberAssignees(w, "another"), []);
+  w.members[GUEST].label = "sam@example.com";
+  assert.equal(memberAssignees(w, t.space.id).find((a) => a.id === `human:${GUEST}`).label, "sam@example.com");
+});
+
+test("a manager resolves a request with a reply, and only once", async () => {
+  const t = await team();
+  const now = Date.now();
+  const { id } = await createCoordItem(t.store, { requestTrail: "hand-1", from: "agent:nova", to: "agent:atlas", where: "job:ship", summary: "Take the build", createdAt: now });
+  const read = async (at = now) => buildRequest(await getCoordItem(t.store, t.store.space, id), t.store.space, at);
+  assert.deepEqual([(await read()).label, (await read(now + 9e8)).label, (await read()).job], ["Waiting", "Overdue", "ship"]);
+  assert.equal(buildRequest(await getCoordItem(t.store, t.store.space, id), "other", now), null);
+  await t.run("comment", { type: "coord", id, text: "Is this still needed?", request_id: "77777770-2222" });
+  const end = (n, user, expected_owner = "agent:atlas", reply = "Not needed. The build is out.") => t.run("resolve_request", { id, reply, expected_owner, request_id: `7777777${n}-2222` }, user);
+  await assert.rejects(end(1, GUEST), refused("forbidden"));
+  await assert.rejects(end(2, OWNER, "agent:nova"), refused(409));
+  await assert.rejects(end(3, OWNER, "agent:atlas", ""), refused(400));
+  assert.equal((await read()).open, true);
+  await end(4);
+  assert.equal((await end(4)).replayed, true);
+  await assert.rejects(end(5), refused(409));
+  const done = await read();
+  assert.deepEqual([done.open, done.label, done.settledBy, done.note], [false, "Resolved", OWNER, null]);
+  const said = buildComments(await discussion(t.store, { type: "coord", id }, { by: me }));
+  assert.ok(said.some((c) => c.summary.endsWith("Not needed. The build is out.")));
+  assert.equal(said.length, 2);
+});
+
+test("a request says how it ended", () => {
+  const rec = (response, disposition) => { const r = buildRequest({ id: "ci_1", space: "ops", response, disposition, to: "agent:atlas", from: "agent:nova" }, "ops", 1); return [r.label, r.note]; };
+  assert.deepEqual(rec("answered", "accepted"), ["Accepted", null]);
+  assert.deepEqual(rec("answered", "answered"), ["Answered", null]);
+  assert.deepEqual(rec("declined", "No time"), ["Declined", "No time"]);
+  assert.deepEqual(rec("declined", "withdrawn: sent twice"), ["Withdrawn", "sent twice"]);
+  assert.deepEqual(rec("answered", "closed: job done"), ["Closed", "job done"]);
+  assert.equal(requestHref("ops", { id: "ci_1" }), "/space/ops/requests/ci_1#comments");
+  assert.equal(requestHref("ops", { id: "ci_1", source: "agent_log", where: "job:a b" }), "/space/ops/work/a%20b#comments");
+  assert.equal(requestHref("ops", { id: "ci_1", source: "agent_log", where: "channel:x" }), "/space/ops/activity");
 });
 
 test("only the person a task is for can tick, finish or send it back", async () => {

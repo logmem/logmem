@@ -1,6 +1,6 @@
 'use client';
 
-// The comments of one job, task, decision or plan, with the form to add one.
+// The comments of one job, task, decision, plan or request, with the form to add one.
 import { useRef, useState } from 'react';
 import { InboxUndoToast, StatePanel } from '../../../../../components/ui';
 import { relativeTime } from '../../../../../lib/inbox-model.mjs';
@@ -10,7 +10,7 @@ import { useSpaceAction, type RunSpaceAction } from './use-space-action';
 const FOCUS =
   'focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus)]';
 const fullTime = new Intl.DateTimeFormat('en-US', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'America/New_York' });
-const NOT_DONE = { job: 'close the job', task: 'finish the task', decision: 'answer the decision', plan: 'change the plan' };
+const NOT_DONE = { job: 'close the job', task: 'finish the task', decision: 'answer the decision', plan: 'change the plan', coord: 'answer the request' };
 
 export function CommentsSection({
   space,
@@ -18,6 +18,7 @@ export function CommentsSection({
   person,
   now,
   missingText = 'No comments yet.',
+  onNotice,
 }: {
   space: string;
   comments: Comments;
@@ -25,6 +26,8 @@ export function CommentsSection({
   now: number;
   /** Shown when this record cannot hold comments. */
   missingText?: string;
+  /** A page with its own message passes this, so two messages never cover each other. */
+  onNotice?: (message: string) => void;
 }) {
   const run = useSpaceAction(space);
   const [notice, setNotice] = useState('');
@@ -33,7 +36,7 @@ export function CommentsSection({
   return (
     <section id="comments" aria-labelledby="comments-h" className="scroll-mt-16 space-y-2">
       <h2 id="comments-h" className="font-heading text-base font-semibold text-[var(--text)]">Comments</h2>
-      {canComment && <CommentForm target={target} run={run} onSaved={() => setNotice('Comment added. Agents see it on the log.')} />}
+      {canComment && <CommentForm target={target} run={run} onSaved={() => (onNotice ?? setNotice)('Comment added. Agents see it on the log.')} />}
       {problem === 'failed' ? (
         <StatePanel variant="error" title="Comments could not be read right now." />
       ) : items.length === 0 ? (
@@ -88,7 +91,7 @@ function CommentForm({ target, run, onSaved }: { target: Comments['target']; run
         value={text}
         disabled={busy}
         onChange={(e) => setText(e.target.value)}
-        placeholder={`Add context to this ${target.type}`}
+        placeholder={`Add context to this ${target.type === 'coord' ? 'request' : target.type}`}
         className={`w-full rounded-[var(--radius-md)] border border-[var(--border)] bg-[var(--bg)] px-3 py-2 text-sm text-[var(--text)] placeholder:text-[var(--text-subtle)] ${FOCUS}`}
       />
       {error && <p role="alert" className="text-sm text-[var(--danger)]">{error}</p>}

@@ -4,9 +4,10 @@ import {webStore} from '../src/http/web-store.mjs';
 import {isAdmin,mayRead,viewSpaces} from '../src/http/admin-auth.mjs';
 import {resolveViewer} from '../src/http/viewer.mjs';
 import {customerRequest,requestUrl,requireIntent,jsonBody,customerError} from '../src/http/customer-http.mjs';
-import {authorizeSpace,readWorkspace,accessPolicy,WorkspaceError} from '../src/http/workspaces.mjs';
+import {authorizeSpace,readWorkspace,WorkspaceError} from '../src/http/workspaces.mjs';
 import {customerRedis} from '../src/http/jail.mjs';
 import {interact,discussion,coordinationQueue,InteractionError} from '../src/http/interactions.mjs';
+import {agentAssignees,memberAssignees} from '../src/http/assignees.mjs';
 import {readOnly} from '../src/lib/read-only.mjs';
 export const config={runtime:'nodejs',maxDuration:15};
 export function createHandler(deps={}){return async(req,res)=>{
@@ -34,10 +35,10 @@ export function createHandler(deps={}){return async(req,res)=>{
   if(q.queue==='1')return res.status(200).json(await coordinationQueue(store,q));
   const d=await discussion(store,{type:q.type,id:q.id},{by,manager,canWrite,cursor:q.cursor,limit:q.limit}),assignees=[];
   if(d.canReassign){
-   if(q.type==='job')for(const id of await store.list('agent')){try{const {checkAgentId}=await import('../src/core/keys.mjs');checkAgentId(id);if(await store.getWho('agent',id))assignees.push({id:'agent:'+id,label:id});}catch{}}
+   if(q.type==='job')assignees.push(...await agentAssignees(store));
    if(viewer){
     const {w}=await readWorkspace(control,viewer.workspaceId);
-    for(const id of Object.keys(w.members)){try{accessPolicy(w,id,viewer.spaceId,'write');assignees.push({id:'human:'+id,label:w.members[id].name||'human:'+id});}catch{}}
+    assignees.push(...memberAssignees(w,viewer.spaceId));
    }else assignees.push({id:by,label:by.slice(6)});
   }
   if(viewer)await viewer.revalidate();

@@ -149,7 +149,7 @@ export async function interact(store,{target:input,action,text='',requestId,by,m
   }else{
    key=lmKey(store.space,'job',target.id,'now');kind='hash';watch=[];
    for(const f of ['owner','stage'])watch.push([f,await store.redis('HGET',key,f)]);
-   if(parse(watch[0][1])!==t.owner&&!(watch[0][1]==null&&t.rec.owner===t.owner))fail(409,'Owner changed. Reload before reassigning.');
+   if((parse(watch[0][1])||t.rec.owner||'')!==t.owner)fail(409,'Owner changed. Reload before reassigning.');
    if(parse(watch[1][1])==='done')fail(409,'This job is already done.');fields=[['owner',JSON.stringify(to)]];
   }
  }else if(action==='resolve'){
