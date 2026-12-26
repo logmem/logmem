@@ -2,14 +2,14 @@ import { requireSpace } from '../../../../../lib/server/auth';
 import { getAccessData } from '../../../../../lib/server/access';
 import { PageHeader, ReadOnlyFlag, StatePanel, RetryButton } from '../../../../../components/ui';
 import { ConnectSnippetPanel } from '../components/access-view';
-import Integrations from '@/components/ui/integrations-02';
+import { ConnectedApps } from '../components/connected-apps';
 
 export const dynamic = 'force-dynamic';
 
 export default async function AccessPage({ params }: { params: Promise<{ space: string }> }) {
   const { space } = await params;
   await requireSpace(space, 'read');
-  const { flags, snippets, unavailable } = await getAccessData(space);
+  const { flags, snippets, unavailable, apps, ownAppsOnly, now } = await getAccessData(space);
 
   return (
     <div className="space-y-6 font-sans">
@@ -50,7 +50,7 @@ export default async function AccessPage({ params }: { params: Promise<{ space: 
 
       <ConnectSnippetPanel snippets={snippets} />
 
-      <Integrations />
+      <ConnectedApps apps={apps} ownAppsOnly={ownAppsOnly} now={now} />
     </div>
   );
 }
