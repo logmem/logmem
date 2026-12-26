@@ -10,6 +10,7 @@ export function PageHeader({
   actions,
   back,
   eyebrow,
+  logo,
   aside,
   below,
   children,
@@ -19,6 +20,8 @@ export function PageHeader({
   actions?: ReactNode;
   back?: { href: string; label: string };
   eyebrow?: ReactNode;
+  /** A picture beside the title of a record. */
+  logo?: ReactNode;
   /** A card beside the title. Only in the tall band. */
   aside?: ReactNode;
   /** A card under the title. Only in the tall band. */
@@ -36,7 +39,10 @@ export function PageHeader({
             {back.label}
           </Link>
         ) : null}
-        <h1 className="lm-band-title">{title}</h1>
+        <div className={logo ? 'lm-band-named' : undefined}>
+          {logo}
+          <h1 className="lm-band-title">{title}</h1>
+        </div>
         {subtitle ? <p className="lm-band-sub">{subtitle}</p> : null}
         {children ? <div className={eyebrow ? 'mt-4' : 'mt-3 space-y-3'}>{children}</div> : null}
       </div>

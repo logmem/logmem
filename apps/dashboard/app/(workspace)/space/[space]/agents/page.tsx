@@ -1,10 +1,11 @@
+import Link from 'next/link';
 import { requireSpace } from '../../../../../lib/server/auth';
 import { getAgentsData } from '../../../../../lib/server/agents';
-import { agentCounts } from '../../../../../lib/agents-model.mjs';
+import { agentCounts, agentsSentence } from '../../../../../lib/agents-model.mjs';
 import { PageHeader, StatTile, StatePanel, RetryButton } from '../../../../../components/ui';
+import { MAIN_BUTTON } from '../components/action-button';
 import { AgentsTableView } from '../components/agents-table-view';
 import { ImportBanner } from '../components/import-banner';
-import UserTable from '@/components/ui/user-table';
 
 export const dynamic = 'force-dynamic';
 export const maxDuration = 60;
@@ -16,7 +17,7 @@ export default async function AgentsPage({ params }: { params: Promise<{ space: 
 
   if (unavailable) {
     return (
-      <div className="space-y-6 font-sans">
+      <div className="space-y-3.5 font-sans">
         <PageHeader title="Agents" />
         <StatePanel
           variant="error"
@@ -31,10 +32,11 @@ export default async function AgentsPage({ params }: { params: Promise<{ space: 
   const counts = agentCounts(agents);
 
   return (
-    <div className="space-y-6 font-sans">
+    <div className="space-y-3.5 font-sans">
       <PageHeader
         title="Agents"
-        subtitle="Who wrote lately. This shows activity, not whether an agent can be reached."
+        subtitle={agentsSentence(counts)}
+        actions={<Link href={`/space/${space}/access#connect-snippet-h`} className={MAIN_BUTTON}>Connect an agent</Link>}
       />
 
       <ImportBanner space={space} receipt={importReceipt as any} />
@@ -47,18 +49,6 @@ export default async function AgentsPage({ params }: { params: Promise<{ space: 
       </section>
 
       <AgentsTableView space={space} agents={agents} now={now} />
-
-      <UserTable
-        caption={`Agents in space:${space}`}
-        users={agents.map((a: any) => ({
-          id: `${space}:${a.id}`,
-          name: a.name || a.id,
-          email: `agent:${a.id}@logmem.si`,
-          role: a.role || 'Agent',
-          status: a.status || 'active',
-          lastSeen: a.lastSeenAt ? new Date(a.lastSeenAt).toLocaleDateString('en-US', { month: 'short', day: 'numeric' }) : 'Recent',
-        }))}
-      />
     </div>
   );
 }

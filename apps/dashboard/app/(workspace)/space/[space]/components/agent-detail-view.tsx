@@ -4,6 +4,7 @@ import * as React from 'react';
 import Link from 'next/link';
 import {
   ActivityTimeline,
+  AgentLogo,
   AgentStatus,
   AgentTrace,
   CopyId,
@@ -14,16 +15,23 @@ import {
   type ActivityTimelineEvent,
   type TraceSpan,
 } from '../../../../../components/ui';
-import { relativeTime } from '../../../../../lib/inbox-model.mjs';
+import { agentStatus } from '../../../../../lib/agents-model.mjs';
+import { placeOf, relativeTime, shortName, whoLabel } from '../../../../../lib/inbox-model.mjs';
 import type { AgentDetailModel, AgentDetailSpan } from '../../../../../lib/server/agent-detail';
+
+const FOCUS =
+  'focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus)]';
+const CARD = 'lm-soft lm-brief-panel';
+const CHIP = 'rounded-[var(--radius-pill)] bg-[var(--surface-sunken)] px-3 py-1 text-[13px] text-[var(--text-muted)] break-all';
 
 interface AgentDetailViewProps {
   space: string;
   agent: AgentDetailModel;
+  person: string;
   now: number;
 }
 
-export function AgentDetailView({ space, agent, now }: AgentDetailViewProps) {
+export function AgentDetailView({ space, agent, person, now }: AgentDetailViewProps) {
   const [selectedSpan, setSelectedSpan] = React.useState<AgentDetailSpan | null>(null);
   const [logFilter, setLogFilter] = React.useState<'all' | 'handoffs' | 'problems'>('all');
 
@@ -45,17 +53,27 @@ export function AgentDetailView({ space, agent, now }: AgentDetailViewProps) {
     [agent.trace.spans],
   );
 
+  const base = `/space/${encodeURIComponent(space)}`;
+  const status = agentStatus(agent);
+  const job = agent.job ? shortName(agent.job) : null;
+
   return (
-    <div className="space-y-6 font-sans">
+    <div className="space-y-3.5 font-sans">
       <PageHeader
-        back={{ href: `/space/${encodeURIComponent(space)}/agents`, label: 'Back to Agents' }}
+        back={{ href: `${base}/agents`, label: 'Back to Agents' }}
+        logo={<AgentLogo id={agent.id} size="xl" />}
         title={agent.name}
         subtitle={
           agent.role ||
           `agent:${agent.id} in space:${space} · reporting activity, not runtime reachability.`
         }
         actions={<CopyId id={`agent:${agent.id}`} label={`Copy agent:${agent.id}`} />}
-      />
+      >
+        <p className="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-sm text-[var(--text-muted)]">
+          <span className="lm-presence-dot" data-state={status.state}>{status.label}</span>
+          {job ? <span className="min-w-0 break-words">On <Link prefetch={false} href={`${base}/work/${encodeURIComponent(job)}`} className={`font-medium text-[var(--link)] hover:underline ${FOCUS}`}>{job}</Link></span> : <span>No open job</span>}
+        </p>
+      </PageHeader>
 
       <section aria-label="Agent summary metrics" className="lm-stat-grid">
         <StatTile label="Status" value={agent.statusLabel} note={agent.surface ? `via ${agent.surface}` : 'reporting status'} />
@@ -64,8 +82,8 @@ export function AgentDetailView({ space, agent, now }: AgentDetailViewProps) {
         <StatTile label="Recent shifts" value={agent.shifts.length} note="recorded sessions" />
       </section>
 
-      <div className="grid gap-4 lg:grid-cols-12">
-        <div className="lg:col-span-5">
+      <div className="grid gap-3.5 lg:grid-cols-12">
+        <div className="min-w-0 lg:col-span-5">
           <AgentStatus
             title={agent.doing || 'No active task recorded'}
             detail={
@@ -80,7 +98,7 @@ export function AgentDetailView({ space, agent, now }: AgentDetailViewProps) {
           />
         </div>
 
-        <div className="space-y-3 lg:col-span-7">
+        <div className="min-w-0 space-y-3.5 lg:col-span-7">
           {agent.trace.spans.length > 0 ? (
             <>
               <AgentTrace
@@ -93,13 +111,13 @@ export function AgentDetailView({ space, agent, now }: AgentDetailViewProps) {
                 onSpanSelect={handleSelectSpan}
               />
               {selectedSpan ? (
-                <div className="rounded-[var(--radius-md)] border border-[var(--border)] bg-[var(--surface-sunken)] px-4 py-3 text-xs">
+                <div className="lm-soft px-5 py-4 text-[13px]">
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <div className="flex flex-wrap items-center gap-2">
                       {selectedSpan.entryKind ? <KindChip kind={selectedSpan.entryKind} /> : null}
                       <span className="font-mono font-semibold text-[var(--text)]">{selectedSpan.label}</span>
                       {selectedSpan.ts ? (
-                        <span className="font-mono text-[var(--text-subtle)]">
+                        <span className="text-[var(--text-muted)]">
                           {relativeTime(selectedSpan.ts, now)}
                         </span>
                       ) : null}
@@ -123,96 +141,70 @@ export function AgentDetailView({ space, agent, now }: AgentDetailViewProps) {
       </div>
 
       {agent.recap?.summary ? (
-        <section
-          aria-labelledby="agent-recap-h"
-          className="lm-soft p-5 md:p-6"
-        >
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <h2 id="agent-recap-h" className="font-heading text-sm font-semibold text-[var(--text)]">
+        <section aria-labelledby="agent-recap-h" className={CARD}>
+          <div className="lm-brief-head">
+            <h2 id="agent-recap-h" className="font-heading text-[var(--text)]">
               Last recap{agent.recap.mode ? ` (${agent.recap.mode})` : ''}
             </h2>
-            {agent.recap.endedAt ? (
-              <span className="font-mono text-xs tabular-nums text-[var(--text-subtle)]">
-                {relativeTime(agent.recap.endedAt, now)}
-              </span>
-            ) : null}
+            {agent.recap.endedAt ? <span className="text-[13px] text-[var(--text-muted)]">{relativeTime(agent.recap.endedAt, now)}</span> : null}
           </div>
-          <p className="mt-1.5 text-sm leading-relaxed text-[var(--text-muted)]">{agent.recap.summary}</p>
+          <p className="max-w-[75ch] text-[15px] leading-relaxed text-[var(--text)] break-words">{agent.recap.summary}</p>
           {agent.recap.next.length > 0 ? (
-            <ul className="mt-2.5 list-disc space-y-1 pl-5 text-xs text-[var(--text-muted)]">
-              {agent.recap.next.map((item, i) => (
-                <li key={i}>{item}</li>
-              ))}
+            <ul className="mt-3 max-w-[75ch] list-disc space-y-1 pl-5 text-sm text-[var(--text-muted)]">
+              {agent.recap.next.map((item, i) => <li key={i} className="break-words">{item}</li>)}
             </ul>
           ) : null}
         </section>
       ) : null}
 
       {agent.handoffs.length > 0 ? (
-        <section aria-labelledby="agent-handoffs-h" className="space-y-2">
-          <h2 id="agent-handoffs-h" className="font-heading text-base font-semibold text-[var(--text)]">
-            Open handoffs ({agent.handoffs.length})
-          </h2>
-          <ul className="divide-y divide-[var(--border)] lm-soft">
-            {agent.handoffs.map((h) => (
-              <li key={h.id} className="space-y-1 px-4 py-3 text-sm">
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <div className="flex flex-wrap items-center gap-2">
-                    <KindChip kind="handoff" />
-                    <span className="font-mono text-xs text-[var(--text-subtle)]">from {h.by}</span>
-                    {h.where ? <span className="font-mono text-xs text-[var(--text-subtle)]">· {h.where}</span> : null}
+        <section aria-labelledby="agent-handoffs-h" className={CARD}>
+          <h2 id="agent-handoffs-h" className="font-heading text-[var(--text)]">Open handoffs ({agent.handoffs.length})</h2>
+          <ul className="lm-list mt-3">
+            {agent.handoffs.map((h) => {
+              const place = placeOf(h.where, base);
+              return (
+                <li key={h.id} className="lm-item">
+                  <AgentLogo id={h.byRef} size="lg" />
+                  <div className="lm-item-main">
+                    <p className="lm-item-title">{h.summary}</p>
+                    <p className="lm-item-meta">
+                      from {whoLabel(h.byRef, person) ?? 'unknown'}
+                      {place ? <> · <Link prefetch={false} href={place.href} className={`text-[var(--link)] hover:underline ${FOCUS}`}>{place.label}</Link></> : h.where ? ` · ${h.where}` : null}
+                      {h.ts ? ` · ${relativeTime(h.ts, now)}` : null}
+                    </p>
                   </div>
-                  <span className="font-mono text-xs tabular-nums text-[var(--text-subtle)]">
-                    {h.ts ? relativeTime(h.ts, now) : ''}
-                  </span>
-                </div>
-                <p className="text-sm text-[var(--text)]">{h.summary}</p>
-              </li>
-            ))}
+                </li>
+              );
+            })}
           </ul>
         </section>
       ) : null}
 
       {agent.follows.length > 0 || agent.skills.length > 0 ? (
-        <section aria-label="Profile context" className="grid gap-4 md:grid-cols-2">
+        <section aria-label="Profile context" className="grid gap-3.5 md:grid-cols-2">
           {agent.follows.length > 0 ? (
-            <div className="lm-soft p-5 md:p-6">
-              <h2 className="font-heading text-sm font-semibold text-[var(--text)]">
-                Follows ({agent.follows.length})
-              </h2>
-              <div className="mt-2 flex flex-wrap gap-1.5">
-                {agent.follows.map((ref) => (
-                  <span
-                    key={ref}
-                    className="rounded-[var(--radius-sm)] border border-[var(--border)] bg-[var(--surface-sunken)] px-2 py-0.5 font-mono text-xs text-[var(--text-muted)]"
-                  >
-                    {ref}
-                  </span>
-                ))}
-              </div>
+            <div className={CARD}>
+              <h2 className="font-heading text-[var(--text)]">Follows ({agent.follows.length})</h2>
+              <ul className="mt-3 flex flex-wrap gap-1.5">
+                {agent.follows.map((ref) => <li key={ref} className={`${CHIP} font-mono`}>{ref}</li>)}
+              </ul>
             </div>
           ) : null}
           {agent.skills.length > 0 ? (
-            <div className="lm-soft p-5 md:p-6">
-              <h2 className="font-heading text-sm font-semibold text-[var(--text)]">Capabilities</h2>
-              <ul className="mt-2 flex flex-wrap gap-1.5">
-                {agent.skills.map((skill) => (
-                  <li
-                    key={skill}
-                    className="rounded-[var(--radius-sm)] border border-[var(--border)] bg-[var(--surface-sunken)] px-2 py-0.5 text-xs text-[var(--text-muted)]"
-                  >
-                    {skill}
-                  </li>
-                ))}
+            <div className={CARD}>
+              <h2 className="font-heading text-[var(--text)]">Capabilities</h2>
+              <ul className="mt-3 flex flex-wrap gap-1.5">
+                {agent.skills.map((skill) => <li key={skill} className={CHIP}>{skill}</li>)}
               </ul>
             </div>
           ) : null}
         </section>
       ) : null}
 
-      <section aria-labelledby="agent-log-h" className="space-y-3">
+      <section aria-labelledby="agent-log-h" className="space-y-3 pt-3">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <h2 id="agent-log-h" className="font-heading text-base font-semibold text-[var(--text)]">
+          <h2 id="agent-log-h" className="font-heading text-[var(--text)]">
             Recent entries ({filteredLog.length})
           </h2>
           <div role="group" aria-label="Filter agent entries" className="flex flex-wrap gap-1.5">
@@ -228,11 +220,7 @@ export function AgentDetailView({ space, agent, now }: AgentDetailViewProps) {
                 type="button"
                 aria-pressed={logFilter === key}
                 onClick={() => setLogFilter(key)}
-                className={`rounded-[var(--radius-pill)] border px-2.5 py-1 text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus)] ${
-                  logFilter === key
-                    ? 'border-[var(--brand)] bg-[var(--brand)] text-[var(--on-brand)]'
-                    : 'border-[var(--border)] bg-[var(--surface)] text-[var(--text-muted)] hover:border-[var(--border-strong)] hover:text-[var(--text)]'
-                }`}
+                className="lm-choice"
               >
                 {label}
               </button>
@@ -256,7 +244,8 @@ export function AgentDetailView({ space, agent, now }: AgentDetailViewProps) {
               return {
                 id: e.id,
                 at: e.ts || now,
-                actor: agent.id,
+                by: `agent:${agent.id}`,
+                actor: agent.name,
                 title: e.summary,
                 meta: <><KindChip kind={e.kind} />{e.where}{e.via ? <span>via {e.via}</span> : null}</>,
                 detail: (

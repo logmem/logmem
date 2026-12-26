@@ -15,6 +15,8 @@ export function whoLabel(ref, person) {
 }
 
 const WORDS = ["No", "One", "Two", "Three", "Four", "Five", "Six", "Seven", "Eight", "Nine", "Ten", "Eleven", "Twelve"];
+/** "Three" for 3. A large number stays a number. */
+export const countWord = (n) => WORDS[n] ?? String(n);
 /** The sentence under the title. `mine` is false when someone else must answer one of the items. */
 export function inboxSentence({ waiting, overdue, mine = true, partial = false }) {
   const count = (n) => WORDS[n] ?? String(n);

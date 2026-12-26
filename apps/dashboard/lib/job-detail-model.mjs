@@ -29,6 +29,8 @@ const entryRow = (e) => ({
   ts: Number(e.ts) || 0,
   kind: String(e.kind || 'entry'),
   by: shortName(e.by),
+  /** The author as stored, for the logo and the name. */
+  byRef: String(e.by || ''),
   summary: String(e.summary || ''),
   trail: text(e.trail),
   origin: text(e.origin),

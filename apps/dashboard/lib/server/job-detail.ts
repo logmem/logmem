@@ -9,6 +9,8 @@ export interface JobEntry {
   ts: number;
   kind: string;
   by: string;
+  /** The author as stored, for the logo and the name. */
+  byRef: string;
   summary: string;
   trail: string | null;
   origin: string | null;
