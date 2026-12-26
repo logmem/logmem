@@ -85,6 +85,14 @@ export function appIcon(name) {
 // The sign-in records hold seconds.
 const time = (x) => (typeof x === 'number' && x > 0 ? x * 1000 : null);
 
+/** Rows for the agent-keys list, newest first. The key itself is never part of a list. */
+export function buildKeyRows(keys) {
+  return keys
+    // These records hold milliseconds.
+    .map((k) => ({ id: String(k.id), agent: String(k.agent), label: String(k.label || ''), createdAt: Number(k.created_at) || null, state: k.state }))
+    .sort((x, y) => (y.createdAt || 0) - (x.createdAt || 0));
+}
+
 /** Rows for the connected-apps list, newest use first. Only these fields reach the browser. */
 export function buildAppRows(apps) {
   return apps

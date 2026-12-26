@@ -1,11 +1,12 @@
-// space-access.mjs — which connected apps a person may see in one space.
+// space-access.mjs — the agent keys and connected apps of one space: who sees them, and who ends them.
 //
 // Both dashboards use this one rule. An owner or admin sees every app of the space.
 // Everyone else sees only the apps they connected themselves.
 
-import { FLEET_OWNER, isGrantAlive, listManagedApps } from "../../api/oauth/_lib/storage.mjs";
+import { FLEET_OWNER, isGrantAlive, listManagedApps, revokeManagedApp } from "../../api/oauth/_lib/storage.mjs";
 import { customerRedis } from "./jail.mjs";
 import { accessPolicy, readWorkspace, WorkspaceError } from "./workspaces.mjs";
+import { listWorkspaceAgentKeys } from "./workspace-agent-keys.mjs";
 
 export const seesAllApps = (viewer) => Boolean(viewer.isFleetAdmin || viewer.permissions.manage);
 
@@ -15,10 +16,10 @@ export function visibleApps(apps, viewer) {
   return apps.filter((a) => a.workspaceId === viewer.workspaceId && a.spaceId === viewer.spaceId && (seesAllApps(viewer) || a.issuedBy === viewer.userId));
 }
 
-/** False when the person who connected the app can no longer connect here. Its calls are then refused. */
-function mayStillConnect(workspace, app) {
+/** False when the person who made this key or connection lost the right it needs. Its calls are then refused. */
+function stillAllowed(workspace, record, action) {
   try {
-    accessPolicy(workspace, app.issuedBy, app.spaceId, "connect-agent");
+    accessPolicy(workspace, record.issuedBy, record.spaceId, action);
     return true;
   } catch (e) {
     if (e instanceof WorkspaceError) return false;
@@ -37,6 +38,22 @@ export async function listSpaceApps(viewer, { redis } = {}) {
   const workspace = viewer.isFleetAdmin ? null : (await readWorkspace(redis || customerRedis(), viewer.workspaceId)).w;
   return Promise.all(apps.map(async (app) => {
     if (app.disconnected || !(await isGrantAlive(app.fid))) return { ...app, state: "ended" };
-    return { ...app, state: !workspace || mayStillConnect(workspace, app) ? "connected" : "no-access" };
+    return { ...app, state: !workspace || stillAllowed(workspace, app, "connect-agent") ? "connected" : "no-access" };
   }));
+}
+
+/** The agent keys of this space, for an owner or admin. A key works only while its maker manages connections. */
+export async function listSpaceKeys(viewer, { redis }) {
+  const keys = await listWorkspaceAgentKeys({ userId: viewer.userId, workspaceId: viewer.workspaceId, spaceId: viewer.spaceId }, { redis });
+  if (!keys.length) return [];
+  const { w } = await readWorkspace(redis, viewer.workspaceId);
+  return keys.map((key) => ({ ...key, state: stillAllowed(w, key, "manage-connections") ? "active" : "no-access" }));
+}
+
+/** Disconnect an app that this person may see. Every token of that connection stops. */
+export async function disconnectSpaceApp(viewer, fid) {
+  const { tenantId } = viewer.workspace;
+  if (!visibleApps(await listManagedApps(tenantId), viewer).some((a) => a.fid === fid)) throw new WorkspaceError("not_found", 404);
+  await viewer.revalidate();
+  return { disconnected: Boolean(await revokeManagedApp(tenantId, fid)) };
 }

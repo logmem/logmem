@@ -10,6 +10,8 @@ import { WorkspaceError } from "./workspaces.mjs";
 import { nudge, unblock, lane, confirmDone, keepOpen } from "./work.mjs";
 import { writeDecision } from "../core/tools.mjs";
 import { interact } from "./interactions.mjs";
+import { disconnectSpaceApp } from "./space-access.mjs";
+import { createWorkspaceAgentKey, revokeWorkspaceAgentKey } from "./workspace-agent-keys.mjs";
 import { JOB_ID_RE, getBlocker, setStep, markDone, cantDo } from "../core/blockers.mjs";
 
 /** HTTP status for each DecisionError code. Any other code is a 400. */
@@ -66,6 +68,10 @@ const ACTIONS = {
   task_done: { permission: "write", intent: "work", run: async (store, b, by, operator) => ({ ok: true, task: await markDone(store, await ownTask(store, b, by, operator), { by, operator, note: b.note }) }) },
   task_cant_do: { permission: "write", intent: "work", run: async (store, b, by, operator) => ({ ok: true, task: await cantDo(store, await ownTask(store, b, by, operator), { by, operator, reason: b.reason }) }) },
   create_job: { permission: "write", intent: "work", run: (store, b, by) => createJob(store, { job: b.job, title: b.title, by }) },
+  // These change the workspace record or the sign-in store, not the log of the space.
+  create_key: { permission: "manage-connections", intent: "agent-keys", access: (at, b, redis) => createWorkspaceAgentKey({ ...at, agent: b.agent, label: b.label, requestId: b.request_id }, { redis }) },
+  revoke_key: { permission: "manage-connections", intent: "agent-keys", access: (at, b, redis) => revokeWorkspaceAgentKey({ ...at, id: b.id, requestId: b.request_id }, { redis }) },
+  disconnect_app: { permission: "connect-agent", intent: "connections", access: (at, b, redis, viewer) => disconnectSpaceApp(viewer, b.fid) },
 };
 
 // It becomes part of a storage key.
@@ -84,13 +90,17 @@ export function actionRule(op) {
 
 /**
  * Run one action for a viewer who was resolved with `actionRule(op).permission`.
- * `redis` is the unjailed customer runner: only the suspension check uses it.
+ * `redis` is the unjailed customer runner. Only the suspension check and the agent-key functions use it.
  */
 export async function runSpaceAction(viewer, body, { redis, env = process.env }) {
   const { op } = body;
   actionRule(op);
   if (await isSuspendedSafe(viewer.userId, redis)) throw new WorkspaceError("account_suspended", 403);
   await viewer.revalidate();
+  if (ACTIONS[op].access) {
+    const { userId, workspaceId, spaceId } = viewer;
+    return ACTIONS[op].access({ userId, workspaceId, spaceId }, body, redis, viewer);
+  }
   // The same store the vanilla customer dashboard writes through: no ACMI mirror from this path.
   const store = webStore(viewer.redis, viewer.namespace, { ...env, LOGMEM_MIRROR_ACMI: "" });
   return ACTIONS[op].run(store, body, viewer.person, viewer.isFleetAdmin === true);
@@ -99,6 +109,7 @@ export async function runSpaceAction(viewer, body, { redis, env = process.env })
 /** The status and body for a refused action, or null when the error is a server fault. */
 export function actionRefusal(e) {
   if (e instanceof WorkspaceError) return { status: e.status, body: { error: e.code, code: e.code } };
+  if (e?.code === "bad_agent_id") return { status: 400, body: { error: e.message, code: e.code } };
   if (e?.name === "SuspensionStoreError") return { status: 503, body: { error: "backend_unavailable", code: "backend_unavailable" } };
   if (e?.name === "DecisionError") {
     if (e.code === "misconfigured") return { status: 503, body: { error: e.code, code: e.code } };

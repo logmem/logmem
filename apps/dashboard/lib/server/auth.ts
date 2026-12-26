@@ -99,6 +99,7 @@ export type SpaceAction =
   | 'approve'
   | 'manage-members'
   | 'manage-connections'
+  | 'connect-agent'
   | 'create-space'
   | 'export-space'
   | 'import-space'

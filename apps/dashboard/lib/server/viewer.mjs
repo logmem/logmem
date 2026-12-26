@@ -39,6 +39,7 @@ const VALID_ACTIONS = new Set([
   'approve',
   'manage-members',
   'manage-connections',
+  'connect-agent',
   'create-space',
   'export-space',
   'import-space',

@@ -1,7 +1,7 @@
 // Browser side of the space actions: send one, and say what happened in plain words. No React.
 import { shortName } from './inbox-model.mjs';
 
-const INTENT = { decide: 'decide' };
+const INTENT = { decide: 'decide', create_key: 'agent-keys', revoke_key: 'agent-keys', disconnect_app: 'connections' };
 const TIMEOUT_MS = 30_000;
 
 const CODE_TEXT = {
@@ -10,6 +10,9 @@ const CODE_TEXT = {
   forbidden: 'Your role cannot do this.',
   request_not_allowed: 'The browser blocked this request. Reload the page and try again.',
   reload_required: 'Reload the page to read the current action, then answer it.',
+  connection_limit: 'This workspace has 20 keys, which is the limit. Revoke one first.',
+  connection_rate_limit: 'You made 20 keys in the last hour. Try again later.',
+  update_conflict: 'The workspace changed at the same time. Try again.',
   invalid_job: 'Write a title of 1 to 120 characters.',
   backend_unavailable: 'LogMem storage did not answer. Try again in a minute.',
   misconfigured: 'Decisions are off on this server. Ask the person who runs LogMem.',

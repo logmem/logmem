@@ -7,8 +7,8 @@ import * as React from 'react';
 export interface ActionDialogProps {
   title: string;
   detail?: React.ReactNode;
-  /** Label of the text field. The text goes to onSubmit. */
-  fieldLabel: string;
+  /** Label of the text field. The text goes to onSubmit. Leave it out for a question with no text. */
+  fieldLabel?: string;
   submitLabel: string;
   required?: boolean;
   maxLength?: number;
@@ -81,10 +81,10 @@ export function ActionDialog({
           {title}
         </h2>
         {detail}
-        <label htmlFor={`${id}-text`} className="block text-xs font-medium text-[var(--text-muted)]">
+        {fieldLabel && <label htmlFor={`${id}-text`} className="block text-xs font-medium text-[var(--text-muted)]">
           {fieldLabel}
-        </label>
-        <input
+        </label>}
+        {fieldLabel && <input
           id={`${id}-text`}
           type="text"
           autoFocus
@@ -95,7 +95,7 @@ export function ActionDialog({
           aria-describedby={error ? `${id}-error` : undefined}
           onChange={(e) => setText(e.target.value)}
           className={`min-h-[44px] w-full rounded-[var(--radius-md)] border border-[var(--border)] bg-[var(--bg)] px-3 text-sm text-[var(--text)] ${FOCUS}`}
-        />
+        />}
         {error && (
           <p id={`${id}-error`} role="alert" className="text-sm text-[var(--danger)]">
             {error}
