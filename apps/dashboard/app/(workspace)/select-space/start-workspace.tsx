@@ -16,6 +16,7 @@ const ERROR_TEXT: Record<string, string> = {
   workspace_limit: 'You own 3 workspaces, which is the limit.',
   invalid_name: 'Use a name of 1 to 80 characters.',
   idempotency_conflict: 'Your first try may have made the workspace. Reload the page to see it.',
+  open_personal_space_first: 'You already have a personal space. Reload the page and open it first.',
   account_suspended: 'This account is suspended.',
   not_found: 'This space is not available any more. Reload the page.',
 };
@@ -55,7 +56,12 @@ function useStart() {
     setBusy(true);
     setError('');
     const result = await send(body);
-    if (result.open) return router.push(result.open);
+    if (result.open) {
+      router.push(result.open);
+      // Back must not show the start screen as it was before.
+      router.refresh();
+      return;
+    }
     sending.current = false;
     setBusy(false);
     setError(result.error || '');
@@ -148,7 +154,7 @@ export function NotInvited({ email }: { email: string }) {
         invited yet. Join the waitlist, or ask a workspace owner to invite you to their workspace.
       </p>
       <div className="flex flex-wrap items-center gap-3">
-        <a href="https://logmem.si/start" className={PRIMARY}>Join the waitlist</a>
+        <a href="https://logmem.si/#early-access" className={PRIMARY}>Join the waitlist</a>
         <SignOutButton redirectUrl="/sign-in">
           <button type="button" className={`min-h-[44px] text-sm text-[var(--link)] underline ${FOCUS}`}>Use another account</button>
         </SignOutButton>

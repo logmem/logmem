@@ -1,7 +1,7 @@
 // workspace-start.mjs — how a person gets a first workspace. Both dashboards use these functions.
 import { BUSINESS_DEMOS, seedBusinessDemos } from "../../scripts/seed-business-demos.mjs";
 import { isInvited } from "./invites.mjs";
-import { createWorkspace, ensureLegacyWorkspace, readWorkspace, WorkspaceError } from "./workspaces.mjs";
+import { createWorkspace, ensureLegacyWorkspace, workspaceKey, WorkspaceError } from "./workspaces.mjs";
 
 /** Create a workspace with its first space. The email must be invited, unless sign-up is open. */
 export async function startWorkspace({ userId, email }, b, { redis, env = process.env, limits }) {
@@ -40,14 +40,15 @@ const accountTenant = (userId, redis) => redis("GET", `lm:account:clerk:${userId
  */
 export async function hasUnopenedSpace(userId, { redis }) {
   const tenantId = await accountTenant(userId, redis);
-  if (!tenantId || (await redis("HGET", `acmi:cloud:tenant:${tenantId}`, "status")) !== "active") return false;
-  try {
-    await readWorkspace(redis, tenantId);
-    return false;
-  } catch (e) {
-    if (e instanceof WorkspaceError && e.status === 404) return true;
-    throw e;
-  }
+  if (!tenantId) return false;
+  // The same conditions as ensureLegacyWorkspace, so a space that cannot open is not offered.
+  const [owner, status, deletedAt, opened] = await Promise.all([
+    redis("GET", `lm:account:tenant:${tenantId}`),
+    redis("HGET", `acmi:cloud:tenant:${tenantId}`, "status"),
+    redis("HGET", `acmi:cloud:tenant:${tenantId}`, "deleted_at"),
+    redis("EXISTS", workspaceKey(tenantId)),
+  ]);
+  return owner === userId && status === "active" && !deletedAt && Number(opened) === 0;
 }
 
 /** Open that personal space as a workspace. The data stays where it is. */

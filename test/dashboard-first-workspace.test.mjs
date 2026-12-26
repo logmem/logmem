@@ -5,7 +5,7 @@ import { createMemoryRedis } from '../src/lib/memory-redis.mjs';
 import { accountFor } from '../src/http/accounts.mjs';
 import { inviteMany } from '../src/http/invites.mjs';
 import { suspendUser } from '../src/http/admin-roles.mjs';
-import { ensureLegacyWorkspace, listWorkspaces, readWorkspace } from '../src/http/workspaces.mjs';
+import { ensureLegacyWorkspace, listWorkspaces, readWorkspace, renameSpace, workspaceKey } from '../src/http/workspaces.mjs';
 import { resolveDashboardViewer } from '../apps/dashboard/lib/server/viewer.mjs';
 import { runStartAction, startOptions } from '../apps/dashboard/lib/server/workspace-start.mjs';
 import { createStore } from '../src/core/store.mjs';
@@ -72,6 +72,48 @@ test('a sample is written once, only on request, and stays in the new space', as
   assert.equal(await jobs(), before);
   assert.equal(await t.redis('EXISTS', 'lm:demo-trades:agents'), 0);
   assert.equal((await t.run(form({ businessType: 'trades', requestId: 'request-002' }))).sample, undefined);
+});
+
+test('the sample goes on when the workspace changes while it is written', async () => {
+  const t = await setup();
+  let calls = 0;
+  const redis = async (...cmd) => {
+    if (++calls === 200 || calls === 500) {
+      const [w] = await listWorkspaces({ userId: session.userId }, { redis: t.redis });
+      const spaceId = Object.keys((await readWorkspace(t.redis, w.id)).w.spaces)[0];
+      await renameSpace({ userId: session.userId, workspaceId: w.id, spaceId, name: `Name ${calls}`, requestId: `rename-${calls}` }, { redis: t.redis });
+    }
+    return t.redis(...cmd);
+  };
+  const { sample } = await runStartAction(session, form({ businessType: 'solo', withSample: true }), { redis, env });
+  assert.equal(await sample(), 'complete');
+  assert.ok(calls > 500);
+});
+
+test('the sample stops when the person loses access', async () => {
+  const t = await setup();
+  const made = await t.run(form({ businessType: 'solo', withSample: true }));
+  const [w] = await listWorkspaces({ userId: session.userId }, { redis: t.redis });
+  await t.redis('HSET', `acmi:cloud:tenant:${w.tenantId}`, 'status', 'suspended');
+  await assert.rejects(made.sample(), code('not_found', 404));
+});
+
+test('a personal space comes before a new workspace, and is offered only when it can open', async () => {
+  const t = await setup();
+  const { tenant } = await accountFor({ clerkUserId: session.userId, email: session.email }, { redis: t.redis, env });
+  const options = () => startOptions(session, { redis: t.redis, env });
+  assert.deepEqual(await options(), { canCreate: false, hasPersonalSpace: true });
+  await assert.rejects(t.run(form()), code('open_personal_space_first', 409));
+  await t.redis('HSET', `acmi:cloud:tenant:${tenant}`, 'deleted_at', '1');
+  assert.deepEqual(await options(), { canCreate: true, hasPersonalSpace: false });
+  await t.redis('HDEL', `acmi:cloud:tenant:${tenant}`, 'deleted_at');
+  await t.run({ action: 'open-personal-space' });
+  assert.deepEqual(await options(), { canCreate: true, hasPersonalSpace: false });
+  // A workspace that is not active is not a space to open.
+  const { w } = await readWorkspace(t.redis, tenant);
+  await t.redis('SET', workspaceKey(tenant), JSON.stringify({ ...w, status: 'closed' }));
+  await assert.rejects(readWorkspace(t.redis, tenant), code('not_found', 404));
+  assert.equal((await options()).hasPersonalSpace, false);
 });
 
 test('a personal space from an earlier connection is offered, and opened with its data', async () => {
