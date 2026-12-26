@@ -116,8 +116,8 @@ a.lm-stat-tile:hover, button.lm-stat-tile:hover { box-shadow: var(--shadow-2); }
 .lm-stat-tile-label { font-size: 13px; }
 .lm-status-strip { border: 0; border-radius: var(--radius-row); padding: 12px 18px; }
 main h2.font-heading { font-family: var(--font-display); font-size: 24px; line-height: 28px; font-weight: var(--display-weight); letter-spacing: -0.02em; }
-/* A count beside a title stays in the text font. */
-main h2.font-heading > span { font-family: var(--font-sans); letter-spacing: 0; }
+/* A count beside a title stays in the text font. A span with no class holds the title itself. */
+main h2.font-heading > span[class] { font-family: var(--font-sans); letter-spacing: 0; }
 
 @media (max-width: 767px) {
   .lm-band { margin-inline: -8px; padding: 22px 20px; border-radius: 24px; background-image: linear-gradient(180deg, var(--band-veil-start) 30%, var(--band-veil-mid) calc(100% - 90px), var(--band-veil-end, var(--band-veil-mid))), var(--band-picture); }

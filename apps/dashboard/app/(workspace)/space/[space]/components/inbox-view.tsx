@@ -812,7 +812,7 @@ export function InboxView({
       </section>
 
       {/* Section 2: Decisions (21st.dev 43819 + 36498 + 23792 Tray) */}
-      <section id="inbox-decisions" aria-labelledby="inbox-decisions-h" className="scroll-mt-16 space-y-2.5">
+      <section id="inbox-decisions" aria-labelledby="inbox-decisions-h" className="scroll-mt-24 space-y-2.5">
         {sectionErrors.decisions ? (
           <>
             <h2 id="inbox-decisions-h" className="font-heading text-base font-semibold">
@@ -857,7 +857,7 @@ export function InboxView({
       </section>
 
       {/* Section 3: Human handoffs & tasks */}
-      <section id="inbox-handoffs" aria-labelledby="inbox-handoffs-h" className="scroll-mt-16 space-y-2.5">
+      <section id="inbox-handoffs" aria-labelledby="inbox-handoffs-h" className="scroll-mt-24 space-y-2.5">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h2 id="inbox-handoffs-h" className="flex items-center gap-2 font-heading text-base font-semibold">
             <span>Human handoffs &amp; tasks</span>
@@ -1008,7 +1008,7 @@ export function InboxView({
       </section>
 
       {/* Section 4: Reviews to confirm */}
-      <section id="inbox-reviews" aria-labelledby="inbox-reviews-h" className="scroll-mt-16 space-y-2.5">
+      <section id="inbox-reviews" aria-labelledby="inbox-reviews-h" className="scroll-mt-24 space-y-2.5">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h2 id="inbox-reviews-h" className="flex items-center gap-2 font-heading text-base font-semibold">
             <span>Reviews to confirm</span>
@@ -1149,7 +1149,7 @@ export function InboxView({
       {/* Section 5: Agent-to-agent handoffs (collapsed by default with count) */}
       <section
         id="inbox-agent-handoffs"
-        className="scroll-mt-16 lm-soft"
+        className="scroll-mt-24 lm-soft"
       >
         <button
           type="button"
@@ -1352,7 +1352,7 @@ export function InboxView({
       {/* Section 6: Accepted handoffs archive (collapsed by default) */}
       <section
         id="inbox-archive"
-        className="scroll-mt-16 lm-soft"
+        className="scroll-mt-24 lm-soft"
       >
         <button
           type="button"

@@ -33,3 +33,16 @@ test("both themes have a still picture, and the loading screen has the band", ()
   assert.doesNotMatch(read("assets/ridges-night.svg"), /<script|<foreignObject|href=|<animate/i);
   assert.match(read("components/ui/state-panel.tsx"), /className="lm-band"/);
 });
+
+test("a jump to an Inbox section leaves room for the sticky bar", () => {
+  // The bar ends 76px from the top on a phone.
+  const margins = [...read(`${SPACE}/components/inbox-view.tsx`).matchAll(/scroll-mt-(\d+)/g)].map((m) => Number(m[1]) * 4);
+  assert.equal(margins.length, 5);
+  assert.ok(margins.every((px) => px >= 80), String(margins));
+});
+
+test("a title in a plain span keeps the title font", () => {
+  const css = read("app/horizon.css");
+  assert.match(css, /main h2\.font-heading > span\[class\]/);
+  assert.doesNotMatch(css, /main h2\.font-heading > span \{/);
+});
