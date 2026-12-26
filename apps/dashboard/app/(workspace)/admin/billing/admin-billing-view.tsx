@@ -238,7 +238,7 @@ export function AdminBillingView({ initial }: { initial: AdminBillingData }) {
         </select>
       </div>
 
-      <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-3.5 xl:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)]">
+      <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-3.5 lg:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)]">
         {/* Workspaces Table */}
         <section className="lm-soft lm-brief-panel overflow-x-auto">
           <table className="lm-grid-table">

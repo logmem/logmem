@@ -97,3 +97,8 @@ test("the admin page says that its sample charts are samples", () => {
   assert.ok(page.indexOf("These charts show sample numbers.") < page.indexOf("<UsageDashboard>"));
   assert.doesNotMatch(page, /LIVE FLEET/);
 });
+
+test("a connected app keeps its name on a line of its own on a phone", () => {
+  assert.match(read(`${SPACE}/components/connected-apps.tsx`), /className="lm-list lm-app-list"/);
+  assert.match(read("app/horizon.css"), /\.lm-app-list > \.lm-item > \.lm-item-main \{ flex-basis: calc\(100% - 54px\); \}/);
+});

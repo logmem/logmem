@@ -433,6 +433,10 @@ fieldset:not(.flex) > .lm-form-check { display: flex; }
   .lm-item-main, .lm-item-actions { flex-basis: 100%; }
   /* A short row keeps its logo beside the text. */
   .lm-list-short > .lm-item > .lm-item-main { flex-basis: 0; }
+  /* An app row has three parts. The name keeps the first line with its logo, and the rest wraps below. */
+  .lm-app-list > .lm-item > .lm-item-main { flex-basis: calc(100% - 54px); }
+  .lm-app-list > .lm-item > p { margin-left: 0; text-align: left; }
+  .lm-app-list > .lm-item > :last-child:not(p) { margin-left: auto; }
   .lm-fold { padding: 10px 18px; }
   .lm-need, .lm-brief-panel, .lm-chart { padding: 18px; }
   .lm-band-back { min-height: 44px; margin-bottom: 0; }

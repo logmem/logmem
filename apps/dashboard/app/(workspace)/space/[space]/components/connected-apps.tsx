@@ -53,7 +53,7 @@ async function AppList({ space, apps: reading, ownAppsOnly, canDisconnect, now }
           {ownAppsOnly ? 'You have not connected an app to this space.' : 'Nobody has connected an app to this space through the sign-in page.'} The setup guide shows how to connect one.
         </p>
       ) : (
-        <ul className="lm-list lm-list-short">
+        <ul className="lm-list lm-app-list">
           {apps.map((app) => (
             <li key={app.id} className="lm-item items-center">
               {/* Some logos are black, so the tile stays white in every theme. */}
