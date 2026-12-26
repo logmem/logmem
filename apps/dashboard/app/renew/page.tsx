@@ -1,5 +1,7 @@
 // Renews an expired sign-in token, then returns to the screen the person asked for.
 import { ClerkLoaded } from '@clerk/nextjs';
+import { Gate } from '../../components/ui/gate';
+import { ACTION_BUTTON } from '../(workspace)/space/[space]/components/action-button';
 import { safeRenewTarget } from '../../lib/server/routes.mjs';
 import { RenewSession } from './renew-session';
 
@@ -8,14 +10,14 @@ export const dynamic = 'force-dynamic';
 export default async function RenewPage({ searchParams }: { searchParams: Promise<{ returnTo?: string }> }) {
   const returnTo = safeRenewTarget((await searchParams).returnTo);
   return (
-    <main className="flex min-h-screen flex-col items-center justify-center gap-3 bg-[var(--bg)] p-4 font-sans text-[var(--text)]">
-      <p role="status" className="text-sm">Renewing your sign-in.</p>
-      <a href={`/sign-in?returnTo=${encodeURIComponent(returnTo)}`} className="inline-flex min-h-[44px] items-center text-sm text-[var(--link)] underline">
+    <Gate>
+      <div role="status"><h1 className="font-heading">Renewing your sign-in.</h1></div>
+      <a href={`/sign-in?returnTo=${encodeURIComponent(returnTo)}`} className={`${ACTION_BUTTON} self-start`}>
         Sign in again
       </a>
       <ClerkLoaded>
         <RenewSession returnTo={returnTo} />
       </ClerkLoaded>
-    </main>
+    </Gate>
   );
 }

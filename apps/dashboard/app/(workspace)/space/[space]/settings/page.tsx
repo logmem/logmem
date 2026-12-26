@@ -20,7 +20,7 @@ export default async function SpaceSettingsPage({
   ]);
 
   return (
-    <div className="space-y-6 font-sans">
+    <div className="space-y-3.5 font-sans">
       <PageHeader
         title="Space settings"
         subtitle={`Members, RBAC, subscription limits, and portable export/import for ${data.spaceName}.`}

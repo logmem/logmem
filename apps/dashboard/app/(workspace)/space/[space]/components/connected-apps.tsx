@@ -12,12 +12,12 @@ export function ConnectedApps(props: Props) {
   return (
     <section
       aria-labelledby="connected-apps-h"
-      className="space-y-3 lm-soft p-5 md:p-6"
+      className="lm-soft lm-brief-panel space-y-4"
     >
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div>
-          <h2 id="connected-apps-h" tabIndex={-1} className="font-heading text-base font-semibold text-[var(--text)] outline-none">Connected apps</h2>
-          <p className="text-xs text-[var(--text-muted)]">
+          <h2 id="connected-apps-h" tabIndex={-1} className="font-heading text-[var(--text)] outline-none">Connected apps</h2>
+          <p className="mt-1 text-sm text-[var(--text-muted)]">
             {ownAppsOnly ? 'The apps you connected to this space through the sign-in page.' : 'Apps that people connected to this space through the sign-in page.'}{' '}
             Agents that use a key are not in this list.
           </p>
@@ -53,25 +53,25 @@ async function AppList({ space, apps: reading, ownAppsOnly, canDisconnect, now }
           {ownAppsOnly ? 'You have not connected an app to this space.' : 'Nobody has connected an app to this space through the sign-in page.'} The setup guide shows how to connect one.
         </p>
       ) : (
-        <ul className="divide-y divide-[var(--border)]">
+        <ul className="lm-list lm-app-list">
           {apps.map((app) => (
-            <li key={app.id} className="flex flex-wrap items-center gap-x-3 gap-y-1 py-2.5">
+            <li key={app.id} className="lm-item items-center">
               {/* Some logos are black, so the tile stays white in every theme. */}
               {app.icon ? (
-                <img src={app.icon} alt="" width={28} height={28} className="size-7 shrink-0 rounded-[var(--radius-sm)] border border-[var(--border)] bg-white p-1" />
+                <img src={app.icon} alt="" width={40} height={40} className="size-10 shrink-0 rounded-[11px] border border-[var(--border)] bg-white p-2" />
               ) : (
-                <span aria-hidden="true" className="inline-flex size-7 shrink-0 items-center justify-center rounded-[var(--radius-sm)] bg-[var(--surface-sunken)] text-xs font-semibold uppercase text-[var(--text-muted)]">
+                <span aria-hidden="true" className="lm-agent-logo uppercase" data-size="lg">
                   {app.name.slice(0, 1)}
                 </span>
               )}
-              <div className="min-w-[11rem] flex-1">
-                <h3 className="truncate text-sm font-medium text-[var(--text)]">{app.name}</h3>
-                <p className="truncate text-xs text-[var(--text-muted)]">
+              <div className="lm-item-main">
+                <h3 className="lm-item-title">{app.name}</h3>
+                <p className="lm-item-meta">
                   {app.agent ? `Agent ${app.agent}. ` : ''}
                   {app.connectedAt ? `Connected ${relativeTime(app.connectedAt, now)}.` : ''}
                 </p>
               </div>
-              <p className="ml-auto shrink-0 text-right text-xs text-[var(--text-muted)]">
+              <p className="ml-auto shrink-0 text-right text-[13px] text-[var(--text-muted)]">
                 {app.state !== 'connected' ? (
                   <span className="block font-medium text-[var(--warning)]">{app.state === 'ended' ? 'Sign-in ended' : 'Lost access'}</span>
                 ) : null}

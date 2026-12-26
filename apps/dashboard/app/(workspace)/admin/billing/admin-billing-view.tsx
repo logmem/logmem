@@ -2,10 +2,10 @@
 
 import { useMemo, useState } from 'react';
 import { Search, ShieldCheck, SlidersHorizontal } from 'lucide-react';
+import { StatTile } from '../../../../components/ui';
+import { MAIN_BUTTON } from '../../space/[space]/components/action-button';
 import type { AdminBillingData } from '../../../../lib/server/billing';
 
-const FOCUS =
-  'focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus)]';
 
 const STATUS_OPTIONS = ['active', 'trialing', 'comped', 'past_due', 'canceled'] as const;
 
@@ -15,17 +15,11 @@ function fmtLimit(val: number | null | undefined): string {
   return val === null || val === undefined ? '∞' : val.toLocaleString();
 }
 
-function statusBadge(status: string): string {
-  if (status === 'comped' || status === 'active') {
-    return 'border-[var(--success)] bg-[var(--success-subtle)] text-[var(--success)]';
-  }
-  if (status === 'trialing') {
-    return 'border-[var(--brand)] bg-[var(--brand-subtle)] text-[var(--brand)]';
-  }
-  if (status === 'past_due' || status === 'canceled') {
-    return 'border-[var(--danger)] bg-[var(--danger-subtle)] text-[var(--danger)]';
-  }
-  return 'border-[var(--border)] bg-[var(--surface-sunken)] text-[var(--text-muted)]';
+function statusTone(status: string): string | undefined {
+  if (status === 'comped' || status === 'active') return 'success';
+  if (status === 'trialing') return 'info';
+  if (status === 'past_due' || status === 'canceled') return 'danger';
+  return undefined;
 }
 
 export function AdminBillingView({ initial }: { initial: AdminBillingData }) {
@@ -195,52 +189,32 @@ export function AdminBillingView({ initial }: { initial: AdminBillingData }) {
   }
 
   return (
-    <div className="space-y-6">
+    <div className="lm-overlap space-y-3.5">
       {/* KPI Strip */}
-      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-        <div className="lm-soft p-5 md:p-6">
-          <p className="text-xs text-[var(--text-muted)]">Total Workspaces</p>
-          <p className="mt-1 font-heading text-2xl font-semibold text-[var(--text)]">
-            {data.summary.totalWorkspaces}
-          </p>
-        </div>
-        <div className="lm-soft p-5 md:p-6">
-          <p className="text-xs text-[var(--text-muted)]">Paid / Comped</p>
-          <p className="mt-1 font-heading text-2xl font-semibold text-[var(--success)]">
-            {data.summary.paidOrCompedCount}
-          </p>
-        </div>
-        <div className="lm-soft p-5 md:p-6">
-          <p className="text-xs text-[var(--text-muted)]">Free Tier</p>
-          <p className="mt-1 font-heading text-2xl font-semibold text-[var(--text)]">
-            {data.summary.freeCount}
-          </p>
-        </div>
-        <div className="lm-soft p-5 md:p-6">
-          <p className="text-xs text-[var(--text-muted)]">Near / Over Limit</p>
-          <p className="mt-1 font-heading text-2xl font-semibold text-[var(--warning)]">
-            {data.summary.nearOrOverLimitCount}
-          </p>
-        </div>
-      </div>
+      <section aria-label="Summary" className="lm-stat-grid">
+        <StatTile label="Total Workspaces" value={data.summary.totalWorkspaces} />
+        <StatTile label="Paid / Comped" value={data.summary.paidOrCompedCount} />
+        <StatTile label="Free Tier" value={data.summary.freeCount} />
+        <StatTile label="Near / Over Limit" value={data.summary.nearOrOverLimitCount} tone="warning" />
+      </section>
 
       {/* Filters */}
-      <div className="flex flex-wrap items-center gap-3 lm-soft p-5">
-        <div className="relative flex-1 min-w-[220px]">
-          <Search className="pointer-events-none absolute left-3 top-2.5 h-3.5 w-3.5 text-[var(--text-subtle)]" />
+      <div className="lm-bar">
+        <label className="lm-bar-search">
+          <Search className="size-4 shrink-0" aria-hidden="true" />
+          <span className="sr-only">Search workspaces</span>
           <input
             type="search"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             placeholder="Search workspace, Clerk user ID, tenant, or billing email…"
-            className={`w-full rounded-[var(--radius-sm)] border border-[var(--border)] bg-[var(--surface-sunken)] pl-8 pr-3 py-1.5 text-xs text-[var(--text)] ${FOCUS}`}
           />
-        </div>
+        </label>
         <select
           aria-label="Filter by plan"
           value={planFilter}
           onChange={(e) => setPlanFilter(e.target.value)}
-          className={`rounded-[var(--radius-sm)] border border-[var(--border)] bg-[var(--surface-sunken)] px-3 py-1.5 text-xs text-[var(--text)] ${FOCUS}`}
+          className="lm-form-field"
         >
           <option value="">All plans</option>
           {data.catalog.plans.map((p) => (
@@ -253,7 +227,7 @@ export function AdminBillingView({ initial }: { initial: AdminBillingData }) {
           aria-label="Filter by billing status"
           value={statusFilter}
           onChange={(e) => setStatusFilter(e.target.value)}
-          className={`rounded-[var(--radius-sm)] border border-[var(--border)] bg-[var(--surface-sunken)] px-3 py-1.5 text-xs text-[var(--text)] ${FOCUS}`}
+          className="lm-form-field"
         >
           <option value="">All statuses</option>
           {STATUS_OPTIONS.map((s) => (
@@ -264,54 +238,52 @@ export function AdminBillingView({ initial }: { initial: AdminBillingData }) {
         </select>
       </div>
 
-      <div className="grid gap-5 lg:grid-cols-[1.4fr_1fr]">
+      <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-3.5 lg:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)]">
         {/* Workspaces Table */}
-        <section className="overflow-x-auto lm-soft">
-          <table className="w-full text-left text-xs">
-            <thead className="border-b border-[var(--border)] bg-[var(--surface-sunken)] text-xs uppercase tracking-wider text-[var(--text-subtle)]">
+        <section className="lm-soft lm-brief-panel overflow-x-auto">
+          <table className="lm-grid-table">
+            <thead>
               <tr>
-                <th className="px-4 py-3">Workspace / Owner</th>
-                <th className="px-3 py-3">Plan</th>
-                <th className="px-3 py-3">Status</th>
-                <th className="px-3 py-3">Spaces · Agents</th>
-                <th className="px-3 py-3">Adds / mo</th>
+                <th>Workspace / Owner</th>
+                <th>Plan</th>
+                <th>Status</th>
+                <th>Spaces · Agents</th>
+                <th>Adds / mo</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-[var(--border)]">
+            <tbody>
               {filtered.map((w) => {
                 const isSel = selected?.workspaceId === w.workspaceId;
                 return (
                   <tr
                     key={w.workspaceId}
                     onClick={() => selectWorkspace(w)}
-                    className={`cursor-pointer transition-colors ${
-                      isSel ? 'bg-[var(--brand-subtle)]' : 'hover:bg-[var(--surface-sunken)]'
-                    }`}
+                    className={`cursor-pointer ${isSel ? 'bg-[var(--brand-subtle)]' : 'hover:bg-[var(--surface-sunken)]'}`}
                   >
-                    <td className="px-4 py-3">
-                      <div className="font-semibold text-[var(--text)]">{w.name}</div>
-                      <div className="font-mono text-xs text-[var(--text-subtle)]">
+                    <td>
+                      <button type="button" aria-current={isSel || undefined} className="min-h-[24px] rounded-[var(--radius-sm)] text-left font-semibold text-[var(--text)] hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus)]">{w.name}</button>
+                      <div className="font-mono text-xs text-[var(--text-muted)]">
                         {w.workspaceId} · {w.ownerIds[0] || 'no owner'}
                       </div>
                     </td>
-                    <td className="px-3 py-3 font-semibold text-[var(--text)]">
+                    <td className="font-semibold text-[var(--text)]">
                       {w.planName}
                       {Object.keys(w.limitOverrides || {}).length > 0 ? (
-                        <span className="ml-1 text-xs font-mono text-[var(--brand)]">*</span>
+                        <span className="ml-1 text-[13px] font-mono text-[var(--brand)]">*</span>
                       ) : null}
                     </td>
-                    <td className="px-3 py-3">
+                    <td>
                       <span
-                        className={`inline-block rounded-full border px-2 py-0.5 text-xs font-semibold uppercase ${statusBadge(w.billingStatus)}`}
+                        className="lm-due capitalize" data-tone={statusTone(w.billingStatus)}
                       >
                         {w.billingStatus.replace('_', ' ')}
                       </span>
                     </td>
-                    <td className="px-3 py-3 font-mono text-[var(--text-muted)]">
+                    <td className="font-mono text-[var(--text-muted)]">
                       {w.usage.spacesUsed}/{fmtLimit(w.effectiveLimits.spaces)} · {w.usage.agentsUsed}/
                       {fmtLimit(w.effectiveLimits.agents)}
                     </td>
-                    <td className="px-3 py-3 font-mono text-[var(--text-muted)]">
+                    <td className="font-mono text-[var(--text-muted)]">
                       {w.usage.addsUsed.toLocaleString()}/{fmtLimit(w.effectiveLimits.add)}
                     </td>
                   </tr>
@@ -319,7 +291,7 @@ export function AdminBillingView({ initial }: { initial: AdminBillingData }) {
               })}
               {filtered.length === 0 ? (
                 <tr>
-                  <td colSpan={5} className="px-4 py-8 text-center text-xs text-[var(--text-muted)]">
+                  <td colSpan={5} className="px-4 py-8 text-center text-[13px] text-[var(--text-muted)]">
                     No workspaces match your current filters.
                   </td>
                 </tr>
@@ -329,18 +301,18 @@ export function AdminBillingView({ initial }: { initial: AdminBillingData }) {
         </section>
 
         {/* Inspector / Editor */}
-        <section className="lm-soft p-5 md:p-6 space-y-4">
+        <section className="lm-soft lm-brief-panel space-y-4">
           {selected ? (
             <form onSubmit={saveChanges} className="space-y-4">
               <div className="flex items-start justify-between gap-2">
                 <div>
-                  <p className="font-mono text-xs uppercase tracking-wider text-[var(--text-subtle)]">
-                    MANAGE WORKSPACE
+                  <p className="text-[13px] text-[var(--text-muted)]">
+                    Manage workspace
                   </p>
-                  <h2 className="font-heading text-base font-semibold text-[var(--text)]">
+                  <h2 className="font-heading text-[var(--text)]">
                     {selected.name}
                   </h2>
-                  <p className="font-mono text-xs text-[var(--text-muted)]">
+                  <p className="font-mono text-xs text-[var(--text-muted)] [overflow-wrap:anywhere]">
                     {selected.workspaceId} · {selected.ownerIds.join(', ') || 'No active owner'}
                   </p>
                 </div>
@@ -350,23 +322,19 @@ export function AdminBillingView({ initial }: { initial: AdminBillingData }) {
               {feedback ? (
                 <div
                   role="status"
-                  className={`rounded-[var(--radius-sm)] border px-3 py-2 text-xs ${
-                    feedback.kind === 'ok'
-                      ? 'border-[var(--success)] bg-[var(--success-subtle)] text-[var(--success)]'
-                      : 'border-[var(--danger)] bg-[var(--danger-subtle)] text-[var(--danger)]'
-                  }`}
+                  className="lm-note" data-tone={feedback.kind === 'ok' ? 'success' : 'danger'}
                 >
                   {feedback.text}
                 </div>
               ) : null}
 
               <div className="grid gap-3 sm:grid-cols-2">
-                <label className="space-y-1 text-xs">
-                  <span className="font-medium text-[var(--text-muted)]">Plan Tier</span>
+                <label className="lm-form-label">
+                  <span>Plan Tier</span>
                   <select
                     value={editPlan}
                     onChange={(e) => setEditPlan(e.target.value)}
-                    className={`w-full rounded-[var(--radius-sm)] border border-[var(--border)] bg-[var(--surface-sunken)] px-2.5 py-2 text-xs text-[var(--text)] ${FOCUS}`}
+                    className="lm-form-field"
                   >
                     {data.catalog.plans.map((p) => (
                       <option key={p.id} value={p.id}>
@@ -376,12 +344,12 @@ export function AdminBillingView({ initial }: { initial: AdminBillingData }) {
                   </select>
                 </label>
 
-                <label className="space-y-1 text-xs">
-                  <span className="font-medium text-[var(--text-muted)]">Billing Status</span>
+                <label className="lm-form-label">
+                  <span>Billing Status</span>
                   <select
                     value={editStatus}
                     onChange={(e) => setEditStatus(e.target.value)}
-                    className={`w-full rounded-[var(--radius-sm)] border border-[var(--border)] bg-[var(--surface-sunken)] px-2.5 py-2 text-xs text-[var(--text)] ${FOCUS}`}
+                    className="lm-form-field"
                   >
                     {STATUS_OPTIONS.map((s) => (
                       <option key={s} value={s}>
@@ -392,95 +360,95 @@ export function AdminBillingView({ initial }: { initial: AdminBillingData }) {
                 </label>
               </div>
 
-              <label className="block space-y-1 text-xs">
-                <span className="font-medium text-[var(--text-muted)]">Billing Email</span>
+              <label className="lm-form-label">
+                <span>Billing Email</span>
                 <input
                   type="email"
                   value={editEmail}
                   onChange={(e) => setEditEmail(e.target.value)}
                   placeholder="owner@company.com"
-                  className={`w-full rounded-[var(--radius-sm)] border border-[var(--border)] bg-[var(--surface-sunken)] px-2.5 py-2 text-xs text-[var(--text)] ${FOCUS}`}
+                  className="lm-form-field"
                 />
               </label>
 
-              <label className="block space-y-1 text-xs">
-                <span className="font-medium text-[var(--text-muted)]">External Customer ID (Stripe / Ref)</span>
+              <label className="lm-form-label">
+                <span>External Customer ID (Stripe / Ref)</span>
                 <input
                   type="text"
                   value={editExtId}
                   onChange={(e) => setEditExtId(e.target.value)}
                   placeholder="cus_..."
-                  className={`w-full rounded-[var(--radius-sm)] border border-[var(--border)] bg-[var(--surface-sunken)] px-2.5 py-2 text-xs text-[var(--text)] ${FOCUS}`}
+                  className="lm-form-field"
                 />
               </label>
 
-              <label className="block space-y-1 text-xs">
-                <span className="font-medium text-[var(--text-muted)]">Admin Note</span>
+              <label className="lm-form-label">
+                <span>Admin Note</span>
                 <input
                   type="text"
                   value={editNote}
                   onChange={(e) => setEditNote(e.target.value)}
                   placeholder="Founder comp, annual invoice, etc."
-                  className={`w-full rounded-[var(--radius-sm)] border border-[var(--border)] bg-[var(--surface-sunken)] px-2.5 py-2 text-xs text-[var(--text)] ${FOCUS}`}
+                  className="lm-form-field"
                 />
               </label>
 
-              <div className="rounded-[var(--radius-sm)] border border-[var(--border)] bg-[var(--surface-sunken)] p-3 space-y-2.5">
+              <div className="lm-tint space-y-2.5">
                 <div className="flex items-center justify-between gap-2">
-                  <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-[var(--text)]">
+                  <span className="inline-flex items-center gap-1.5 text-[13px] font-semibold text-[var(--text)]">
                     <SlidersHorizontal className="h-3.5 w-3.5" aria-hidden="true" />
                     <span>Custom Quota Overrides</span>
                   </span>
                   <button
                     type="button"
                     onClick={clearAllOverrides}
-                    className="text-xs font-medium text-[var(--text-muted)] underline hover:text-[var(--text)]"
+                    className="min-h-[44px] text-[13px] font-medium text-[var(--text-muted)] underline hover:text-[var(--text)]"
                   >
                     Reset to plan defaults
                   </button>
                 </div>
-                <p className="text-xs text-[var(--text-subtle)]">
+                <p className="text-[13px] text-[var(--text-muted)]">
                   Leave blank for plan default, or enter a number or &ldquo;unlimited&rdquo;.
                 </p>
                 <div className="grid grid-cols-2 gap-2">
-                  <label className="space-y-1 text-xs">
-                    <span className="text-[var(--text-muted)]">Spaces</span>
+                  <label className="lm-form-label">
+                    <span>Spaces</span>
                     <input
                       type="text"
                       value={ovSpaces}
                       onChange={(e) => setOvSpaces(e.target.value)}
                       placeholder="default"
-                      className={`w-full rounded-[var(--radius-sm)] border border-[var(--border)] bg-[var(--surface)] px-2 py-1.5 font-mono text-xs text-[var(--text)] ${FOCUS}`}
+                      className="lm-form-field font-mono"
                     />
                   </label>
-                  <label className="space-y-1 text-xs">
-                    <span className="text-[var(--text-muted)]">Agents</span>
+                  <label className="lm-form-label">
+                    <span>Agents</span>
                     <input
                       type="text"
                       value={ovAgents}
                       onChange={(e) => setOvAgents(e.target.value)}
                       placeholder="default"
-                      className={`w-full rounded-[var(--radius-sm)] border border-[var(--border)] bg-[var(--surface)] px-2 py-1.5 font-mono text-xs text-[var(--text)] ${FOCUS}`}
+                      className="lm-form-field font-mono"
                     />
                   </label>
-                  <label className="space-y-1 text-xs">
-                    <span className="text-[var(--text-muted)]">Adds / mo</span>
+                  <label className="lm-form-label">
+                    <span>Adds / mo</span>
                     <input
                       type="text"
                       value={ovAdd}
                       onChange={(e) => setOvAdd(e.target.value)}
                       placeholder="default"
-                      className={`w-full rounded-[var(--radius-sm)] border border-[var(--border)] bg-[var(--surface)] px-2 py-1.5 font-mono text-xs text-[var(--text)] ${FOCUS}`}
+                      className="lm-form-field font-mono"
                     />
                   </label>
-                  <label className="space-y-1 text-xs">
-                    <span className="text-[var(--text-muted)]">Recalls / mo</span>
+                  <label className="lm-form-label">
+                    <span>Recalls / mo</span>
                     <input
                       type="text"
                       value={ovRecall}
                       onChange={(e) => setOvRecall(e.target.value)}
                       placeholder="default"
-                      className={`w-full rounded-[var(--radius-sm)] border border-[var(--border)] bg-[var(--surface)] px-2 py-1.5 font-mono text-xs text-[var(--text)] ${FOCUS}`}
+                      className="lm-form-field font-mono"
                     />
                   </label>
                 </div>
@@ -489,13 +457,13 @@ export function AdminBillingView({ initial }: { initial: AdminBillingData }) {
               <button
                 type="submit"
                 disabled={saving}
-                className={`w-full min-h-[38px] rounded-[var(--radius-sm)] border border-[var(--action)] bg-[var(--action)] px-4 text-xs font-semibold text-[var(--on-action)] hover:bg-[var(--action-hover)] ${FOCUS}`}
+                className={`${MAIN_BUTTON} w-full justify-center`}
               >
                 {saving ? 'Saving changes…' : 'Save plan & limits'}
               </button>
             </form>
           ) : (
-            <p className="text-xs text-[var(--text-muted)]">
+            <p className="text-[13px] text-[var(--text-muted)]">
               Select a workspace from the table to manage its plan and limits.
             </p>
           )}
@@ -504,11 +472,11 @@ export function AdminBillingView({ initial }: { initial: AdminBillingData }) {
 
       {/* Admin Audit Log */}
       {data.auditHistory?.length ? (
-        <section className="lm-soft p-5 md:p-6 space-y-2.5">
-          <h3 className="font-heading text-sm font-semibold text-[var(--text)]">
+        <section className="lm-soft lm-brief-panel space-y-4">
+          <h2 className="font-heading text-[var(--text)]">
             Admin Billing Audit Log
-          </h3>
-          <div className="divide-y divide-[var(--border)] text-xs">
+          </h2>
+          <div className="divide-y divide-[var(--border)] text-[13px]">
             {data.auditHistory.slice(0, 12).map((ev: any, idx: number) => (
               <div key={`${ev.at}-${idx}`} className="flex flex-wrap items-center justify-between gap-2 py-2">
                 <div className="text-[var(--text-muted)]">
@@ -518,7 +486,7 @@ export function AdminBillingView({ initial }: { initial: AdminBillingData }) {
                   {ev.toPlan ? ` → requested ${ev.toPlan}` : ''}
                   {ev.note ? ` · "${ev.note}"` : ''}
                 </div>
-                <div className="font-mono text-xs text-[var(--text-subtle)]">
+                <div className="font-mono text-xs text-[var(--text-muted)]">
                   {ev.actor} · {ev.at ? new Date(ev.at).toLocaleString() : ''}
                 </div>
               </div>

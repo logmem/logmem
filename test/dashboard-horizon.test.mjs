@@ -75,3 +75,30 @@ test("Chat keeps one form for the empty page and the talk, and a source opens it
   assert.match(sources, /\/work\/\$\{encodeURIComponent\(id\)\}/);
   assert.match(sources, /\/knowledge\/\$\{encodeURIComponent\(id\)\}/);
 });
+
+test("every page outside a space stands in the full landscape", () => {
+  const gate = ["app/error.tsx", "app/not-found.tsx", "app/renew/page.tsx", "app/(workspace)/select-space/select-space-client.tsx", "app/(workspace)/invite/page.tsx", "app/(workspace)/space/denied/page.tsx", "app/(workspace)/claim/[token]/page.tsx", "app/(workspace)/claim/[token]/claim-client.tsx", "app/(workspace)/upgrade/[plan]/[interval]/page.tsx"];
+  for (const f of gate) assert.match(read(f), /<Gate[ >]/, f);
+  assert.match(read("app/sign-in/[[...sign-in]]/page.tsx"), /<main className="lm-gate">/);
+  assert.match(read("app/error.tsx"), /<Gate alert>/);
+});
+
+test("the form classes of the dashboard do not reuse a name of the shared design system", () => {
+  const shared = readFileSync(join(import.meta.dirname, "../public/ds/components/bundle.css"), "utf8");
+  const css = read("app/horizon.css");
+  for (const c of ["lm-form-field", "lm-form-label", "lm-form-check", "lm-tint", "lm-grid-table", "lm-note", "lm-gate"]) {
+    assert.ok(css.includes(`.${c}`), c);
+    assert.doesNotMatch(shared, new RegExp(`\\.${c}(?![\\w-])`), c);
+  }
+});
+
+test("the admin page says that its sample charts are samples", () => {
+  const page = read("app/(workspace)/admin/billing/page.tsx");
+  assert.ok(page.indexOf("These charts show sample numbers.") < page.indexOf("<UsageDashboard>"));
+  assert.doesNotMatch(page, /LIVE FLEET/);
+});
+
+test("a connected app keeps its name on a line of its own on a phone", () => {
+  assert.match(read(`${SPACE}/components/connected-apps.tsx`), /className="lm-list lm-app-list"/);
+  assert.match(read("app/horizon.css"), /\.lm-app-list > \.lm-item > \.lm-item-main \{ flex-basis: calc\(100% - 54px\); \}/);
+});

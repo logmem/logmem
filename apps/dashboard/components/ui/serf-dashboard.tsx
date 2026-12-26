@@ -1018,7 +1018,7 @@ export function SerfDashboard({ rosterRows }: { rosterRows?: AgentMetricRow[] })
         }
         .srf-eyebrow {
           display: block;
-          font-size: 11px;
+          font-size: 12px;
           letter-spacing: 0.08em;
           text-transform: uppercase;
           color: var(--srf-ink-3);
@@ -1135,7 +1135,7 @@ export function SerfDashboard({ rosterRows }: { rosterRows?: AgentMetricRow[] })
           transform: translateX(-20%);
           background: none;
           border: none;
-          font-size: 11px;
+          font-size: 12px;
           color: var(--srf-ink-3);
           cursor: pointer;
           padding: 2px 4px;
@@ -1176,7 +1176,7 @@ export function SerfDashboard({ rosterRows }: { rosterRows?: AgentMetricRow[] })
           font-variant-numeric: tabular-nums;
         }
         .srf-kpi-delta {
-          font-size: 11.5px;
+          font-size: 12px;
           font-weight: 500;
         }
         .srf-kpi-delta.pos {
@@ -1216,11 +1216,11 @@ export function SerfDashboard({ rosterRows }: { rosterRows?: AgentMetricRow[] })
           outline: none;
         }
         .srf-axis-lbl {
-          font-size: 10px;
+          font-size: 12px;
           fill: var(--srf-ink-3);
         }
         .srf-ms-lbl {
-          font-size: 9.5px;
+          font-size: 12px;
           fill: var(--srf-ink-2);
         }
         .srf-tri {
@@ -1246,7 +1246,7 @@ export function SerfDashboard({ rosterRows }: { rosterRows?: AgentMetricRow[] })
           fill: var(--srf-ink);
         }
         .srf-donut-sub {
-          font-size: 10px;
+          font-size: 12px;
           fill: var(--srf-ink-3);
         }
         .srf-legend {
@@ -1315,7 +1315,7 @@ export function SerfDashboard({ rosterRows }: { rosterRows?: AgentMetricRow[] })
           height: 100%;
         }
         .srf-col-val {
-          font-size: 10.5px;
+          font-size: 12px;
           color: var(--srf-ink-2);
           font-variant-numeric: tabular-nums;
         }
@@ -1335,7 +1335,7 @@ export function SerfDashboard({ rosterRows }: { rosterRows?: AgentMetricRow[] })
           border-radius: 6px;
         }
         .srf-col-lbl {
-          font-size: 11px;
+          font-size: 12px;
           color: var(--srf-ink-3);
         }
         .srf-table-head {
@@ -1389,7 +1389,7 @@ export function SerfDashboard({ rosterRows }: { rosterRows?: AgentMetricRow[] })
           flex-direction: column;
         }
         .srf-agent-cell span {
-          font-size: 11px;
+          font-size: 12px;
           color: var(--srf-ink-3);
         }
         .srf-code {
@@ -1401,7 +1401,7 @@ export function SerfDashboard({ rosterRows }: { rosterRows?: AgentMetricRow[] })
         }
         .srf-status {
           display: inline-block;
-          font-size: 11px;
+          font-size: 12px;
           font-weight: 600;
           padding: 2px 8px;
           border-radius: 999px;
@@ -1412,11 +1412,11 @@ export function SerfDashboard({ rosterRows }: { rosterRows?: AgentMetricRow[] })
         }
         .srf-status-idle {
           background: color-mix(in oklab, var(--srf-straw) 18%, transparent);
-          color: var(--srf-straw);
+          color: var(--text);
         }
         .srf-status-blocked {
           background: color-mix(in oklab, var(--srf-clay) 18%, transparent);
-          color: var(--srf-clay);
+          color: var(--text);
         }
         @media (max-width: 960px) {
           .srf-kpis {

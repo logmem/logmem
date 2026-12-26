@@ -31,7 +31,7 @@
   border: 1px solid var(--border);
   background: var(--surface-sunken);
   color: var(--text-muted);
-  font-size: 11.5px;
+  font-size: 12px;
   font-weight: 600;
   white-space: nowrap;
 }

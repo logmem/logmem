@@ -3,17 +3,13 @@
 // Agent keys for an owner or admin. A new key is shown once and stays only in this screen's memory.
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { useRouter } from 'next/navigation';
-import { RetryButton, StatePanel } from '../../../../../components/ui';
+import { AgentLogo, RetryButton, StatePanel } from '../../../../../components/ui';
 import { relativeTime } from '../../../../../lib/inbox-model.mjs';
 import type { AccessData } from '../../../../../lib/server/access';
-import { ACTION_BUTTON } from './action-button';
+import { ACTION_BUTTON, MAIN_BUTTON } from './action-button';
 import { EndAccessButton } from './end-access-button';
 import { useSpaceAction } from './use-space-action';
 
-const FOCUS =
-  'focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus)]';
-const INPUT = `min-h-[44px] w-full rounded-[var(--radius-md)] border border-[var(--border)] bg-[var(--bg)] px-3 text-sm text-[var(--text)] ${FOCUS}`;
-const PRIMARY = `min-h-[44px] rounded-[var(--radius-md)] bg-[var(--action)] px-4 text-sm font-semibold text-[var(--on-action)] hover:bg-[var(--action-hover)] disabled:opacity-50 ${FOCUS}`;
 
 const NO_KEYS_HERE = {
   member: 'A workspace owner or admin manages the agent keys of this space.',
@@ -25,11 +21,11 @@ export function AgentKeys({ space, keys, keyAccess, now }: { space: string } & P
   return (
     <section
       aria-labelledby="agent-keys-h"
-      className="space-y-4 lm-soft p-5 md:p-6"
+      className="lm-soft lm-brief-panel space-y-4"
     >
       <div>
-        <h2 id="agent-keys-h" tabIndex={-1} className="font-heading text-base font-semibold text-[var(--text)] outline-none">Agent keys</h2>
-        <p className="text-xs text-[var(--text-muted)]">
+        <h2 id="agent-keys-h" tabIndex={-1} className="font-heading text-[var(--text)] outline-none">Agent keys</h2>
+        <p className="mt-1 text-sm text-[var(--text-muted)]">
           {keyAccess === 'manage'
             ? 'A key lets one agent read and write in this space. It does not expire. Keep it in a password store, not in chat or in a file you share.'
             : NO_KEYS_HERE[keyAccess]}
@@ -43,17 +39,18 @@ export function AgentKeys({ space, keys, keyAccess, now }: { space: string } & P
           ) : keys.length === 0 ? (
             <p className="text-sm text-[var(--text-muted)]">This space has no agent key.</p>
           ) : (
-            <ul className="divide-y divide-[var(--border)]">
+            <ul className="lm-list lm-list-short">
               {keys.map((key) => (
-                <li key={key.id} className="flex items-center gap-3 py-2.5">
-                  <div className="min-w-0 flex-1">
-                    <h3 className="break-words font-mono text-sm font-medium text-[var(--text)]">{key.agent}</h3>
-                    <p className="break-words text-xs text-[var(--text-muted)]">
+                <li key={key.id} className="lm-item items-center">
+                  <AgentLogo id={key.agent} size="lg" />
+                  <div className="lm-item-main">
+                    <h3 className="lm-item-title">{key.agent}</h3>
+                    <p className="lm-item-meta">
                       {key.label ? `${key.label}. ` : ''}
                       {key.createdAt ? `Created ${relativeTime(key.createdAt, now)}.` : ''}
                     </p>
                     {key.state === 'no-access' && (
-                      <p className="text-xs font-medium text-[var(--warning)]">This key is refused. The person who made it no longer manages this space.</p>
+                      <p className="text-[13px] font-medium text-[var(--warning)]">This key is refused. The person who made it no longer manages this space.</p>
                     )}
                   </div>
                   <EndAccessButton
@@ -119,7 +116,7 @@ function NewKey({ space }: { space: string }) {
 
   if (fresh) {
     return (
-      <div role="group" aria-label="New key" className="space-y-3 rounded-[var(--radius-md)] border border-[var(--brand)] bg-[var(--brand-subtle)] p-3">
+      <div role="group" aria-label="New key" className="lm-note lm-lit space-y-3">
         <p id="new-key-note" className="text-sm text-[var(--text)]">
           <strong className="break-words">New key for {fresh.agent}.</strong> Copy it now. It is not shown again. The agent sends it as a Bearer token to https://logmem.si/mcp.
         </p>
@@ -130,12 +127,12 @@ function NewKey({ space }: { space: string }) {
           aria-label={`Key for ${fresh.agent}`}
           aria-describedby="new-key-note"
           onFocus={(e) => e.currentTarget.select()}
-          className={`${INPUT} font-mono`}
+          className="lm-form-field font-mono"
         />
         <div className="flex flex-wrap items-center gap-2">
           <button
             type="button"
-            className={PRIMARY}
+            className={MAIN_BUTTON}
             onClick={async () => {
               try {
                 await navigator.clipboard.writeText(fresh.key);
@@ -167,7 +164,7 @@ function NewKey({ space }: { space: string }) {
   return (
     <form onSubmit={submit} className="space-y-3">
       <div className="grid gap-3 sm:grid-cols-[1fr_1fr_auto] sm:items-end">
-        <label className="block space-y-1 text-xs font-medium text-[var(--text-muted)]">
+        <label className="lm-form-label">
           <span>Agent name</span>
           <input
             ref={agentField}
@@ -179,14 +176,14 @@ function NewKey({ space }: { space: string }) {
             autoCapitalize="none"
             spellCheck={false}
             aria-describedby={error ? 'new-key-error' : undefined}
-            className={`${INPUT} font-mono`}
+            className="lm-form-field font-mono"
           />
         </label>
-        <label className="block space-y-1 text-xs font-medium text-[var(--text-muted)]">
+        <label className="lm-form-label">
           <span>Where the key is used (optional)</span>
-          <input name="label" maxLength={80} autoComplete="off" className={INPUT} />
+          <input name="label" maxLength={80} autoComplete="off" className="lm-form-field" />
         </label>
-        <button type="submit" disabled={busy} className={PRIMARY}>
+        <button type="submit" disabled={busy} className={MAIN_BUTTON}>
           {busy ? 'Creating…' : 'Create key'}
         </button>
       </div>
