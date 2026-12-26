@@ -81,6 +81,7 @@ export function getPlanCatalog() {
       id,
       name: p.name,
       priceUsdMonth: p.price_usd_month ?? null,
+      priceUsdYear: p.price_usd_year ?? null,
       historyDays: p.history_days ?? null,
       spaces: p.spaces ?? null,
       agents: p.agents ?? null,

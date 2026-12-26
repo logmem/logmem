@@ -45,7 +45,8 @@ async function send(body: Record<string, unknown>): Promise<Result> {
   }
 }
 
-function useStart() {
+/** next: the page to open in place of the new space. */
+function useStart(next?: string) {
   const router = useRouter();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
@@ -57,7 +58,7 @@ function useStart() {
     setError('');
     const result = await send(body);
     if (result.open) {
-      router.push(result.open);
+      router.push(next || result.open);
       // Back must not show the start screen as it was before.
       router.refresh();
       return;
@@ -69,8 +70,8 @@ function useStart() {
   return { start, busy, error };
 }
 
-export function CreateWorkspaceForm({ onCancel }: { onCancel?: () => void }) {
-  const { start, busy, error } = useStart();
+export function CreateWorkspaceForm({ onCancel, next }: { onCancel?: () => void; next?: string }) {
+  const { start, busy, error } = useStart(next);
   const [type, setType] = useState('');
   const [requestId] = useState(() => crypto.randomUUID());
 
@@ -131,8 +132,8 @@ export function CreateWorkspaceForm({ onCancel }: { onCancel?: () => void }) {
   );
 }
 
-export function PersonalSpaceCard() {
-  const { start, busy, error } = useStart();
+export function PersonalSpaceCard({ next }: { next?: string }) {
+  const { start, busy, error } = useStart(next);
   return (
     <div className={PANEL}>
       <h2 className="text-sm font-semibold">You already have a personal space</h2>

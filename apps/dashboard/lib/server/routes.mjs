@@ -51,9 +51,33 @@ export function inviteHandoff(pathname, searchParams) {
   return { token: INVITE_TOKEN.test(token) ? token : null };
 }
 
+/** Where an upgrade link leads. The path holds the plan, so it survives sign-in. */
+const UPGRADE_PATH = /^\/upgrade\/(dev|pro|team|scale)\/(monthly|annual)$/;
+
+/**
+ * The plan and interval of an upgrade page, or null.
+ * @returns {{ plan: string, interval: 'monthly' | 'annual' } | null}
+ */
+export function upgradeChoice(path) {
+  const match = UPGRADE_PATH.exec(String(path));
+  return match ? { plan: match[1], interval: /** @type {'monthly' | 'annual'} */ (match[2]) } : null;
+}
+
+/**
+ * The pricing page links to /app?upgrade=pro&interval=annual. Returns the upgrade page for that link, or null.
+ * The plans and the default interval are those of public/app/upgrade-model.js.
+ */
+export function upgradeHandoff(pathname, searchParams) {
+  if (!['/', '/app', SELECT_SPACE_PATH].includes(pathname)) return null;
+  const plan = String(searchParams.get('upgrade') || '').toLowerCase();
+  const interval = String(searchParams.get('interval') || '').toLowerCase();
+  const path = `/upgrade/${plan}/${interval === 'annual' ? 'annual' : 'monthly'}`;
+  return upgradeChoice(path) ? path : null;
+}
+
 /** Only same-site dashboard paths may be a sign-in return target. */
 export function safeReturnTo(path) {
-  if (path === SELECT_SPACE_PATH || path === INVITE_PATH) return path;
+  if (path === SELECT_SPACE_PATH || path === INVITE_PATH || upgradeChoice(path)) return path;
   if (typeof path !== 'string' || path.includes('..') || path.includes('\\') || path.includes('//')) {
     return SELECT_SPACE_PATH;
   }
