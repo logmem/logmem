@@ -91,15 +91,15 @@ async function walkthrough(store, b, by, operator, { viewer, redis }) {
   if (!id || typeof b.job !== "string" || !JOB_ID_RE.test(b.job)) throw new WorkspaceError("invalid_request");
   // The request id is part of the trail, so a second try after a lost answer finds the first save.
   const trail = `walkthrough-${b.job}-${id}`;
-  const old = await getBlocker(store, trail);
+  const [old, now] = await Promise.all([getBlocker(store, trail), store.getNow("job", b.job)]);
   if (old) {
     if (old.by !== by) throw new WorkspaceError("invalid_request");
-    // The first try can stop before the job waits on the task.
-    if (!old.done) await linkOpen(store, b.job, { type: "task", ref: trail, note: old.summary });
+    // The first try can stop before the job waits on the task. A job that waited and moved on stays as it is.
+    if (!old.done && now?.stage !== "done" && !now?.waits?.some((w) => w.ref === trail)) await linkOpen(store, b.job, { type: "task", ref: trail, note: old.summary });
     return { ok: true, replayed: true, task: old };
   }
   // The task would make a finished job wait again.
-  if ((await store.getNow("job", b.job))?.stage === "done") throw new BlockerError("this job is finished. Write the walkthrough on an open job");
+  if (now?.stage === "done") throw new BlockerError("this job is finished. Write the walkthrough on an open job");
   // It can also stop after the log entry. The same time gives the same entry, and the log keeps one.
   const sent = (await store.readLog("job", b.job, { reverse: true, limit: 50 })).find((e) => e.trail === trail);
   return { ok: true, task: await writeWalkthrough(store, { ...draft, job: b.job, mint: () => trail, ...(sent ? { now: () => sent.ts } : {}) }) };

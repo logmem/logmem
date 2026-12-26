@@ -392,7 +392,12 @@ test("an old edit page cannot take a walkthrough back from its new owner, or reo
   await assert.rejects(t.run("write_walkthrough", { trail: task.trail, rev: task.rev, to: `human:${GUEST}`, summary: "Two", walkthrough: WALK }), refused(409));
   const now = await getBlocker(t.store, task.trail);
   assert.deepEqual([now.to, now.summary], [me, "One"]);
-  await t.store.setNow("job", "ship", { stage: "done", waits: [], blocked_on: null });
+  // A second try of a saved walkthrough leaves a job that moved on as it is, linked or not.
+  for (const moved of [{ stage: "active", blocked_on: null }, { stage: "done", blocked_on: null }, { stage: "done", waits: [] }]) {
+    await t.store.setNow("job", "ship", moved);
+    assert.equal((await write(1)).replayed, true);
+    assert.equal((await t.store.getNow("job", "ship")).stage, moved.stage);
+  }
   await assert.rejects(write(2), refused(409));
   assert.equal((await t.store.getNow("job", "ship")).stage, "done");
 });
