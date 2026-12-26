@@ -4,13 +4,14 @@ import * as React from 'react';
 import Link from 'next/link';
 import { Clock, Terminal } from 'lucide-react';
 import {
+  AgentLogo,
   CopyId,
   DailyTimelineScheduler,
   RelativeTime,
   RelativeTimeZone,
-  RelativeTimeZoneDate,
   RelativeTimeZoneDisplay,
   RelativeTimeZoneLabel,
+  ROW_BUTTON,
   Slider,
   Timeline,
   TimelineCurrentTime,
@@ -102,35 +103,13 @@ export function ScheduleTimelineView({
   if (rows.length === 0 || slots.length === 0) return null;
 
   return (
-    <div className="space-y-3">
-      <div className="grid gap-3 lg:grid-cols-12">
-        <div className="flex flex-wrap items-center justify-between gap-3 lm-soft px-5 py-4 md:px-6 lg:col-span-8">
-          <div className="flex flex-wrap items-center gap-3 text-xs text-[var(--text-muted)]">
-            <div
-              role="group"
-              aria-label="Schedule timeline view mode"
-              className="inline-flex rounded-[var(--radius-sm)] border border-[var(--border)] bg-[var(--surface-sunken)] p-0.5"
-            >
-              {(
-                [
-                  ['gantt', 'Shift Gantt'],
-                  ['slots', 'Daily slots'],
-                ] as const
-              ).map(([id, label]) => (
-                <button
-                  key={id}
-                  type="button"
-                  aria-pressed={viewMode === id}
-                  onClick={() => setViewMode(id)}
-                  className={`rounded-[var(--radius-sm)] px-2.5 py-1 text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus)] ${
-                    viewMode === id
-                      ? 'bg-[var(--surface)] text-[var(--text)] shadow-sm'
-                      : 'text-[var(--text-muted)] hover:text-[var(--text)]'
-                  }`}
-                >
-                  {label}
-                </button>
-              ))}
+    <div className="space-y-3.5">
+      <div className="lm-bar">
+        <div className="flex min-w-0 flex-1 basis-80 flex-wrap items-center justify-between gap-3">
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-[13px] text-[var(--text-muted)]">
+            <div role="group" aria-label="Schedule timeline view mode" className="lm-brief-switch" data-size="lg">
+              <button type="button" aria-pressed={viewMode === 'gantt'} onClick={() => setViewMode('gantt')}>Shifts</button>
+              <button type="button" aria-pressed={viewMode === 'slots'} onClick={() => setViewMode('slots')}>Hours of the day</button>
             </div>
 
             {[
@@ -149,7 +128,7 @@ export function ScheduleTimelineView({
             <div className="flex w-full max-w-[210px] items-center gap-3">
               <label
                 htmlFor="schedule-zoom-slider"
-                className="shrink-0 font-mono text-xs font-medium tabular-nums text-[var(--text-subtle)]"
+                className="shrink-0 text-[13px] tabular-nums text-[var(--text-muted)]"
               >
                 Zoom {Math.round((100 / percentageInView) * 100)}%
               </label>
@@ -166,12 +145,11 @@ export function ScheduleTimelineView({
           ) : null}
         </div>
 
-        <div className="lm-soft px-5 py-4 md:px-6 lg:col-span-4">
-          <RelativeTime defaultTime={new Date(now)}>
+        <div className="px-2">
+          <RelativeTime defaultTime={new Date(now)} className="flex flex-wrap gap-x-5 gap-y-1">
             {WORLD_ZONES.map(({ label, zone }) => (
               <RelativeTimeZone key={zone} zone={zone}>
                 <RelativeTimeZoneLabel>{label}</RelativeTimeZoneLabel>
-                <RelativeTimeZoneDate className="hidden xl:block" />
                 <RelativeTimeZoneDisplay />
               </RelativeTimeZone>
             ))}
@@ -204,7 +182,7 @@ export function ScheduleTimelineView({
                           >
                             {typed.label}
                           </Link>
-                          <div className="flex items-center gap-1 truncate font-mono text-xs text-[var(--text-subtle)]">
+                          <div className="flex items-center gap-1 truncate font-mono text-xs text-[var(--text-muted)]">
                             <Terminal aria-hidden="true" className="size-2.5 shrink-0" />
                             <span className="truncate">{typed.surface}</span>
                           </div>
@@ -239,27 +217,15 @@ export function ScheduleTimelineView({
           </TimelineProvider>
 
           {selected ? (
-            <div className="flex flex-wrap items-center justify-between gap-3 rounded-[var(--radius-md)] border border-[var(--border)] bg-[var(--surface-sunken)] px-4 py-3 text-sm">
-              <div className="min-w-0 flex-1 space-y-0.5">
-                <div className="flex flex-wrap items-center gap-2">
-                  <span aria-hidden="true" className={cn('size-2 rounded-full', stateDotClass(selected.state))} />
-                  <span className="font-semibold text-[var(--text)]">{selected.agent}</span>
-                  <span className="font-mono text-xs text-[var(--text-subtle)]">
-                    via {selected.surface} · started {relativeTime(selected.startedAt, now)} ({selected.startTime} UTC)
-                  </span>
-                </div>
-                <p className="truncate text-xs text-[var(--text-muted)]">
-                  {selected.doing || 'No active task recorded for this shift.'}
-                </p>
+            <div className="lm-soft lm-brief-panel flex flex-wrap items-center gap-x-4 gap-y-3">
+              <AgentLogo id={selected.agent} size="lg" />
+              <div className="lm-item-main">
+                <p className="lm-item-title">{selected.doing || 'No active task recorded for this shift.'}</p>
+                <p className="lm-item-meta">{selected.agent} · {selected.statusLabel} · via {selected.surface} · started {relativeTime(selected.startedAt, now)} ({selected.startTime} UTC)</p>
               </div>
-              <div className="flex shrink-0 items-center gap-2">
+              <div className="lm-item-actions">
                 <CopyId id={`agent:${selected.agent}`} label={`Copy agent:${selected.agent}`} />
-                <Link
-                  href={`/space/${encodeURIComponent(space)}/agents/${encodeURIComponent(selected.agent)}`}
-                  className="rounded-[var(--radius-sm)] border border-[var(--border)] bg-[var(--surface)] px-2.5 py-1 text-xs font-medium text-[var(--text)] hover:border-[var(--border-strong)] hover:text-[var(--link)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus)]"
-                >
-                  Inspect agent →
-                </Link>
+                <Link prefetch={false} href={`/space/${encodeURIComponent(space)}/agents/${encodeURIComponent(selected.agent)}`} className={ROW_BUTTON}>Open agent</Link>
               </div>
             </div>
           ) : null}
@@ -270,8 +236,8 @@ export function ScheduleTimelineView({
           endHour={Math.min(23, config.endHour)}
           stepMinutes={60}
           initialEvents={dailyEvents}
-          title="Recorded shifts by UTC hour"
-          subtitle="Recorded shifts are read-only; notes added here stay in this browser session."
+          title="Shifts by hour, UTC"
+          subtitle="Recorded shifts are read-only; notes added here are gone when you leave the page."
         />
       )}
     </div>

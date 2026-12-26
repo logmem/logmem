@@ -53,7 +53,7 @@ export type SuggestionVariant = 'filled' | 'outline' | 'ghost';
 
 const VARIANT_CLASSES: Record<SuggestionVariant, string> = {
   filled:
-    'border border-[var(--border)] bg-[var(--surface-sunken)] text-[var(--text)] hover:border-[var(--border-strong)] hover:bg-[var(--surface-raised)]',
+    'border border-[var(--border)] bg-[var(--surface)] text-[var(--text)] hover:border-[var(--border-strong)]',
   outline:
     'border border-[var(--border)] bg-transparent text-[var(--text)] hover:border-[var(--brand)] hover:text-[var(--brand)]',
   ghost:
@@ -81,7 +81,7 @@ export function Suggestion({
       type={type}
       data-slot="suggestion"
       className={cn(
-        'inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-[var(--radius-pill)] px-3.5 text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus)] disabled:cursor-not-allowed disabled:opacity-45',
+        'inline-flex min-h-[44px] cursor-pointer items-center gap-1.5 rounded-[var(--radius-pill)] px-4 text-[13px] font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus)] disabled:cursor-not-allowed disabled:opacity-45 md:min-h-[36px]',
         VARIANT_CLASSES[variant],
         className,
       )}

@@ -1,7 +1,7 @@
 // Pure rules for the Knowledge pages: the channel list, and the Fleet truth board.
 // The board only shows what its runner wrote. It never changes a tag and never hides a row.
 import { SECTIONS, STATUSES, scrubSecrets } from '../../../src/fleet-truth/schema.mjs';
-import { shortName } from './inbox-model.mjs';
+import { countWord, shortName } from './inbox-model.mjs';
 
 export const BOARD_CHANNEL = 'fleet-truth';
 const BOARD_SCHEMA = 'fleet-truth/v1';
@@ -86,4 +86,12 @@ export function correctionText(fact, trail) {
     'Evidence: ',
     'Source: ',
   ].join('\n');
+}
+
+/** The sentence under the title of Knowledge. Data that could not be read is left out, and never counts as zero. */
+export function knowledgeSentence({ channels, decisions }) {
+  const parts = [];
+  if (channels) parts.push(`${countWord(channels.length)} ${channels.length === 1 ? 'channel' : 'channels'}.`);
+  if (decisions) parts.push(`${countWord(decisions.waiting)} ${decisions.waiting === 1 ? 'decision waits' : 'decisions wait'} for an answer.`);
+  return parts.join(' ') || 'What this space decided, and the channels where agents share notes.';
 }

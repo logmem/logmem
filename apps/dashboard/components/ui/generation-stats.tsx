@@ -43,14 +43,14 @@ export function GenerationStats({
   if (ttftMs !== undefined) {
     parts.push(
       <span key="ttft" className="tabular-nums">
-        TTFT {formatGenerationTime(ttftMs)}
+        first words after {formatGenerationTime(ttftMs)}
       </span>,
     );
   }
   if (durationMs !== undefined) {
     parts.push(
       <span key="dur" className="tabular-nums">
-        {formatGenerationTime(durationMs)}
+        {formatGenerationTime(durationMs)} in all
       </span>,
     );
   }
@@ -97,7 +97,7 @@ export function GenerationStats({
       data-slot="generation-stats"
       aria-busy={live || undefined}
       className={cn(
-        'flex flex-wrap items-center gap-x-2 gap-y-1 font-mono text-xs text-[var(--text-subtle)]',
+        'flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-[var(--text-muted)]',
         className,
       )}
       {...props}

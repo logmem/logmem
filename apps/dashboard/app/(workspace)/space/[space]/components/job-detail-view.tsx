@@ -2,13 +2,14 @@
 
 import Link from 'next/link';
 import { useState } from 'react';
-import { ActivityTimeline, AgentLogo, CopyId, InboxUndoToast, KindChip, PageHeader, ROW_BUTTON } from '../../../../../components/ui';
+import { AgentLogo, CopyId, InboxUndoToast, PageHeader, ROW_BUTTON } from '../../../../../components/ui';
 import { relativeTime, whoLabel } from '../../../../../lib/inbox-model.mjs';
 import type { Comments } from '../../../../../lib/server/discussion';
 import type { JobDetail } from '../../../../../lib/server/job-detail';
 import { CommentsSection } from './comments-section';
 import { MAIN_BUTTON } from './action-button';
 import { ACTION_BUTTON, BlockedJobButton, BlockedJobDialog, type BlockedDialog } from './job-actions';
+import { LogLine } from './log-line';
 import { ReassignDialog, type ReassignTarget } from './reassign-dialog';
 import { StageChip } from './stage-chip';
 import { useSpaceAction } from './use-space-action';
@@ -16,7 +17,6 @@ import { useSpaceAction } from './use-space-action';
 const FOCUS =
   'focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus)]';
 const CARD = 'lm-soft lm-brief-panel';
-const fullTime = new Intl.DateTimeFormat('en-US', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'America/New_York' });
 
 interface Props {
   space: string;
@@ -140,36 +140,11 @@ export function JobDetailView({ space, job, comments, older, person, canWrite, c
 
       <section aria-labelledby="job-log" className="space-y-3 pt-3">
         <h2 id="job-log" className="scroll-mt-16 font-heading text-[var(--text)]">{older ? 'Older entries' : 'Log'}</h2>
-        {log.log.length === 0 ? (
-          <p className="text-sm text-[var(--text-muted)]">No entries here.</p>
-        ) : (
-          <ActivityTimeline
-            label={`Log of ${job.title}`}
-            now={now}
-            timeZone="America/New_York"
-            headingLevel={3}
-            events={log.log.map((e) => ({
-              id: e.key,
-              at: e.ts || now,
-              by: e.byRef,
-              actor: whoLabel(e.byRef, person) ?? 'unknown',
-              title: e.summary,
-              meta: (
-                <>
-                  <KindChip kind={e.kind} />
-                  {e.unverified ? <strong title="LogMem could not verify that a person made this decision." className="font-semibold text-[var(--warning)]">Unverified</strong> : null}
-                </>
-              ),
-              detail: (
-                <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
-                  {e.ts ? <span>{fullTime.format(e.ts)} ET</span> : null}
-                  {e.trail ? <span className="inline-flex items-center gap-1.5">Trail <CopyId id={e.trail} label="Copy trail" /></span> : null}
-                  {e.origin ? <span className="inline-flex items-center gap-1.5">Follows <CopyId id={e.origin} label="Copy origin" /></span> : null}
-                </div>
-              ),
-            }))}
-          />
-        )}
+        <LogLine
+          label={`Log of ${job.title}`}
+          now={now}
+          entries={log.log.map((e) => ({ ...e, by: e.byRef, actor: whoLabel(e.byRef, person) ?? 'unknown' }))}
+        />
         <div className="flex flex-wrap gap-2">
           {older && <Link href={`${href}#job-log`} className={ACTION_BUTTON}>Newest entries</Link>}
           {log.nextCursor && <Link href={`${href}?before=${log.nextCursor}#job-log`} className={ACTION_BUTTON}>Older entries</Link>}

@@ -100,7 +100,7 @@ export const RelativeTimeZone = ({ zone, className, ...props }: RelativeTimeZone
   <RelativeTimeZoneContext.Provider value={{ zone }}>
     <div
       data-slot="relative-time-zone"
-      className={cn('flex items-center justify-between gap-2 text-xs text-[var(--text)]', className)}
+      className={cn('flex items-center justify-between gap-2 text-[13px] text-[var(--text)]', className)}
       {...props}
     />
   </RelativeTimeZoneContext.Provider>
@@ -115,7 +115,7 @@ export const RelativeTimeZoneDisplay = ({
   return (
     <div
       suppressHydrationWarning
-      className={cn('font-mono tabular-nums text-[var(--text)]', className)}
+      className={cn('tabular-nums text-[var(--text)]', className)}
       {...props}
     >
       {formatTime(time, zone, timeFormatOptions)}
@@ -146,7 +146,7 @@ export const RelativeTimeZoneLabel = ({
 }: HTMLAttributes<HTMLDivElement>) => (
   <div
     className={cn(
-      'inline-flex h-5 items-center justify-center rounded-[var(--radius-sm)] border border-[var(--border)] bg-[var(--surface-sunken)] px-1.5 font-mono text-xs font-medium text-[var(--text-muted)]',
+      'inline-flex h-5 items-center justify-center rounded-[var(--radius-sm)] text-[13px] text-[var(--text-muted)]',
       className,
     )}
     {...props}
