@@ -224,7 +224,8 @@ export function InboxView({
   );
 
   const counts = useMemo(() => tabCounts(agentFilteredItems, now), [agentFilteredItems, now]);
-  const shownHumanQueue = useMemo(() => filterItems(humanQueueAll, tab, now), [humanQueueAll, tab, now]);
+  // The age choice belongs to the handoffs between agents. Only the Overdue view narrows both lists.
+  const shownHumanQueue = useMemo(() => filterItems(humanQueueAll, view === 'overdue' ? 'overdue' : 'all', now), [humanQueueAll, view, now]);
   const shownAgentQueue = useMemo(() => filterItems(agentQueueAll, tab, now), [agentQueueAll, tab, now]);
   const pg = useMemo(() => paginate(shownAgentQueue, page, PAGE_SIZE), [shownAgentQueue, page]);
   const map = useMemo(() => handoffMap(items), [items]);
@@ -531,14 +532,14 @@ export function InboxView({
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [mapOpen]);
 
+  const agentCounts = tabCounts(agentQueueAll, now);
   const bucketOptions = [
-    { id: 'all' as BucketTab, label: 'All', count: counts.all, alwaysEnabled: true },
-    { id: 'overdue' as BucketTab, label: 'Overdue', count: counts.overdue },
-    { id: 'awaiting' as BucketTab, label: 'Awaiting response', count: counts.awaiting },
+    { id: 'all' as BucketTab, label: 'All', count: agentCounts.all, alwaysEnabled: true },
+    { id: 'overdue' as BucketTab, label: 'Overdue', count: agentCounts.overdue },
+    { id: 'awaiting' as BucketTab, label: 'Awaiting response', count: agentCounts.awaiting },
   ];
 
   const humanTotal = humanQueueAll.length + shownTasks.length;
-  const agentOverdue = tabCounts(agentQueueAll, now).overdue;
   const waiting = sortedDecisions.length + humanTotal + visibleReviews.length;
   const pageIds = pg.rows.map((r: InboxItem) => r.id);
   const allOnPage = pageIds.length > 0 && pageIds.every((id: string) => selected.has(id));
@@ -612,6 +613,8 @@ export function InboxView({
       (canWrite || allReviews.length === 0),
     partial: unavailable || Boolean(sectionErrors.decisions || sectionErrors.fleet),
   });
+  // An empty list under a filter says so. It does not speak for the whole Inbox.
+  const none = (whole: string) => (agentFilter ? `Nothing here matches the agent filter “${agentFilter}”.` : whole);
   const who = (ref?: string) => whoLabel(ref, person) ?? 'unknown';
   const meta = (...parts: Array<string | null | undefined | false>) => parts.filter(Boolean).join(' · ');
 
@@ -759,7 +762,7 @@ export function InboxView({
                 {sectionErrors.decisions ? (
                   <p role="alert" className="text-sm text-[var(--danger)]">{sectionErrors.decisions}</p>
                 ) : (
-                  <p className="text-sm text-[var(--text-muted)]">No decision waits for an answer.</p>
+                  <p className="text-sm text-[var(--text-muted)]">{none('No decision waits for an answer.')}</p>
                 )}
               </div>
             ) : (
@@ -788,7 +791,7 @@ export function InboxView({
             )}
             {selectionBar(shownHumanQueue)}
             {shownHumanQueue.length + humanRows.length === 0 ? (
-              sectionErrors.fleet || unavailable ? null : <p className="text-sm text-[var(--text-muted)]">No task or handoff waits for you.</p>
+              sectionErrors.fleet || unavailable ? null : <p className="text-sm text-[var(--text-muted)]">{none('No task or handoff waits for you.')}</p>
             ) : (
               <ul>
                 {humanRows.map((t, i) => (
@@ -858,7 +861,7 @@ export function InboxView({
             {sectionErrors.fleet ? (
               <p role="alert" className="text-sm text-[var(--danger)]">Reviews could not be loaded right now.</p>
             ) : visibleReviews.length === 0 ? (
-              <p className="text-sm text-[var(--text-muted)]">No finished work waits for a review.</p>
+              <p className="text-sm text-[var(--text-muted)]">{none('No finished work waits for a review.')}</p>
             ) : (
               <ul>
                 {visibleReviews.map((item, i) => (
@@ -925,7 +928,7 @@ export function InboxView({
                 <span>
                   Handoffs between agents <span className="font-normal text-[var(--text-muted)]">{unavailable ? '' : agentQueueAll.length}</span>
                 </span>
-                {agentOverdue > 0 && <span className="lm-due" data-tone="danger">{agentOverdue} overdue</span>}
+                {agentCounts.overdue > 0 && <span className="lm-due" data-tone="danger">{agentCounts.overdue} overdue</span>}
                 <ChevronDown className={`h-4 w-4 transition-transform motion-reduce:transition-none ${agentSectionOpen ? 'rotate-180' : ''}`} aria-hidden="true" />
               </button>
             </h2>

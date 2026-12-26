@@ -74,3 +74,12 @@ test("the Inbox keys skip lists that the filter hides", () => {
   assert.match(src, /every\.filter\(\(n\) => n\.offsetParent !== null\)/);
   assert.equal(src.match(/hidden=\{!shows\(/g).length, 5);
 });
+
+test("the age choice of the agent handoffs never hides a request to a person", () => {
+  const view = read("apps/dashboard/app/(workspace)/space/[space]/components/inbox-view.tsx");
+  assert.match(view, /filterItems\(humanQueueAll, view === 'overdue' \? 'overdue' : 'all', now\)/);
+  assert.match(view, /const agentCounts = tabCounts\(agentQueueAll, now\)/);
+  for (const text of ["No decision waits for an answer.", "No task or handoff waits for you.", "No finished work waits for a review."]) {
+    assert.ok(view.includes(`none('${text}')`), text);
+  }
+});
