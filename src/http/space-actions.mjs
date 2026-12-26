@@ -12,7 +12,7 @@ import { writeDecision } from "../core/tools.mjs";
 import { interact } from "./interactions.mjs";
 import { disconnectSpaceApp } from "./space-access.mjs";
 import { createWorkspaceAgentKey, revokeWorkspaceAgentKey } from "./workspace-agent-keys.mjs";
-import { JOB_ID_RE, getBlocker, setStep, markDone, cantDo, writeWalkthrough } from "../core/blockers.mjs";
+import { JOB_ID_RE, getBlocker, setStep, markDone, cantDo, normalizeWalkthrough, writeWalkthrough, BlockerError } from "../core/blockers.mjs";
 import { linkOpen } from "../core/links.mjs";
 
 /** HTTP status for each DecisionError code. Any other code is a 400. */
@@ -81,7 +81,11 @@ async function walkthrough(store, b, by, operator, { viewer, redis }) {
   if (b.trail !== undefined) {
     const old = await getBlocker(store, b.trail);
     if (!old || old.by !== by) throw new WorkspaceError("not_found", 404);
-    return { ok: true, task: await writeWalkthrough(store, { ...draft, trail: old.trail }) };
+    if (!Number.isInteger(b.rev)) throw new WorkspaceError("invalid_request");
+    // A second try after a lost answer finds its own text, so there is nothing to change.
+    const text = (to, summary, w) => JSON.stringify([to, String(summary ?? "").trim(), normalizeWalkthrough(w)]);
+    if (text(old.to, old.summary, old.walkthrough) === text(to, b.summary, b.walkthrough || {})) return { ok: true, replayed: true, task: old };
+    return { ok: true, task: await writeWalkthrough(store, { ...draft, trail: old.trail, rev: b.rev }) };
   }
   const id = requestId(b.request_id);
   if (!id || typeof b.job !== "string" || !JOB_ID_RE.test(b.job)) throw new WorkspaceError("invalid_request");
@@ -94,6 +98,8 @@ async function walkthrough(store, b, by, operator, { viewer, redis }) {
     if (!old.done) await linkOpen(store, b.job, { type: "task", ref: trail, note: old.summary });
     return { ok: true, replayed: true, task: old };
   }
+  // The task would make a finished job wait again.
+  if ((await store.getNow("job", b.job))?.stage === "done") throw new BlockerError("this job is finished. Write the walkthrough on an open job");
   // It can also stop after the log entry. The same time gives the same entry, and the log keeps one.
   const sent = (await store.readLog("job", b.job, { reverse: true, limit: 50 })).find((e) => e.trail === trail);
   return { ok: true, task: await writeWalkthrough(store, { ...draft, job: b.job, mint: () => trail, ...(sent ? { now: () => sent.ts } : {}) }) };

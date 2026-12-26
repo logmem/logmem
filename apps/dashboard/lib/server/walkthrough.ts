@@ -19,7 +19,7 @@ export interface WalkDraft {
 export interface Writer {
   job: { id: string; title: string } | null;
   /** The stored walkthrough, when this is an edit. */
-  edit: { trail: string; draft: WalkDraft } | null;
+  edit: { trail: string; rev: number; draft: WalkDraft } | null;
   person: string;
   /** The people to choose from. Null for a fleet admin, who types the person. */
   people: Array<{ id: string; label: string }> | null;
@@ -69,7 +69,7 @@ export async function getTaskWriter(space: string, rawTrail: string): Promise<Re
     const task = rec?.by === viewer.person ? buildTask(rec, viewer.person) : null;
     if (!task) return { writer: null, reason: 'missing' };
     if (!task.canEdit) return { writer: null, reason: 'closed' };
-    return { writer: { job: null, edit: { trail, draft: toDraft(rec) as WalkDraft }, person: viewer.person, people: await people(viewer, task.toRef) } };
+    return { writer: { job: null, edit: { trail, rev: task.rev, draft: toDraft(rec) as WalkDraft }, person: viewer.person, people: await people(viewer, task.toRef) } };
   } catch {
     return { writer: null, reason: 'failed' };
   }

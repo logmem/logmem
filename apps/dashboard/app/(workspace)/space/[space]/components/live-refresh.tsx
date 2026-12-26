@@ -8,8 +8,9 @@ import { useAuth } from '@clerk/nextjs';
 import { createLiveLoop, withTimeout } from '../../../../../lib/live-model.mjs';
 
 /** Settings copies its data once and Chat shows none, so a refresh there changes nothing on screen.
- *  Recall reads every log, so it searches only when a person asks. */
-const STILL_PAGE = /^\/space\/[^/]+\/(settings|chat|recall)$/;
+ *  Recall reads every log, so it searches only when a person asks. The walkthrough pages hold typed text,
+ *  and a refresh that cannot read the job or the task would close them. */
+const STILL_PAGE = /^\/space\/[^/]+\/(settings|chat|recall|work\/[^/]+\/walkthrough|tasks\/[^/]+\/(edit|walk))$/;
 
 export function LiveRefresh({ space, rev }: { space: string; rev: number }) {
   const router = useRouter();

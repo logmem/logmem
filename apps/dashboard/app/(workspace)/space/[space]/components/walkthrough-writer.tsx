@@ -77,7 +77,7 @@ export function WalkthroughWriter({ space, writer }: { space: string; writer: Wr
     const fields = { to: draft.to.trim(), summary: draft.summary.trim(), walkthrough: toWalkthrough(draft) };
     const key = JSON.stringify(fields);
     if (request.current?.key !== key) request.current = { key, id: crypto.randomUUID() };
-    const res = await run('write_walkthrough', { ...fields, ...(edit ? { trail: edit.trail } : { job: job!.id, request_id: request.current.id }) }, { refresh: false });
+    const res = await run('write_walkthrough', { ...fields, ...(edit ? { trail: edit.trail, rev: edit.rev } : { job: job!.id, request_id: request.current.id }) }, { refresh: false });
     if (!res.ok) {
       setSaving(false);
       setError(res.error);

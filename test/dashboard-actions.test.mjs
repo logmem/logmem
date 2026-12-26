@@ -367,16 +367,34 @@ test("only the writer edits a walkthrough, and only before the first tick", asyn
   const t = await team();
   await t.run("create_job", { job: "ship", title: "Ship it" });
   const { task } = await t.run("write_walkthrough", { job: "ship", to: `human:${GUEST}`, summary: "One", walkthrough: WALK, request_id: "99999991-2222" });
-  const edit = (summary, user, extra = {}) => t.run("write_walkthrough", { trail: task.trail, to: `human:${GUEST}`, summary, walkthrough: { steps: [{ title: "Only step" }] }, ...extra }, user);
+  const edit = (summary, user, extra = {}) => t.run("write_walkthrough", { trail: task.trail, to: `human:${GUEST}`, summary, walkthrough: { steps: [{ title: "Only step" }] }, rev: 1, ...extra }, user);
   await assert.rejects(edit("Two", GUEST), refused("not_found"));
   await assert.rejects(edit("Two", OWNER, { trail: "" }), refused("not_found"));
+  await assert.rejects(edit("Two", OWNER, { rev: undefined }), refused("invalid_request"));
   assert.equal((await edit("Two")).task.rev, 2);
+  // A second try after a lost answer changes nothing. Other text on the old version is refused.
+  assert.deepEqual([(await edit("Two")).replayed, (await getBlocker(t.store, task.trail)).rev], [true, 2]);
+  await assert.rejects(edit("Older"), refused(409));
   const canEdit = async (who) => buildTask(await getBlocker(t.store, task.trail), who).canEdit;
   assert.deepEqual([await canEdit(me), await canEdit(`human:${GUEST}`)], [true, false]);
   await t.run("task_step", { trail: task.trail, step: 0, checked: true, rev: 2 }, GUEST);
   await t.run("task_step", { trail: task.trail, step: 0, checked: false, rev: 2 }, GUEST);
   assert.equal(await canEdit(me), false);
-  await assert.rejects(edit("Three"), refused(409));
+  await assert.rejects(edit("Three", OWNER, { rev: 2 }), refused(409));
+});
+
+test("an old edit page cannot take a walkthrough back from its new owner, or reopen a finished job", async () => {
+  const t = await team();
+  await t.run("create_job", { job: "ship", title: "Ship it" });
+  const write = (n) => t.run("write_walkthrough", { job: "ship", to: `human:${GUEST}`, summary: "One", walkthrough: WALK, request_id: `9999999${n}-2222` });
+  const { task } = await write(1);
+  await t.run("reassign", { type: "task", id: task.trail, to: me, expected_owner: `human:${GUEST}`, reason: "Mine", request_id: "88888888-1111" });
+  await assert.rejects(t.run("write_walkthrough", { trail: task.trail, rev: task.rev, to: `human:${GUEST}`, summary: "Two", walkthrough: WALK }), refused(409));
+  const now = await getBlocker(t.store, task.trail);
+  assert.deepEqual([now.to, now.summary], [me, "One"]);
+  await t.store.setNow("job", "ship", { stage: "done", waits: [], blocked_on: null });
+  await assert.rejects(write(2), refused(409));
+  assert.equal((await t.store.getNow("job", "ship")).stage, "done");
 });
 
 test("the writer's form keeps the server's limits and round-trips a stored walkthrough", () => {

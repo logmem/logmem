@@ -1,6 +1,7 @@
 'use client';
 
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 import { ArrowLeft } from 'lucide-react';
 import type { TaskDetail } from '../../../../../lib/server/job-detail';
@@ -12,9 +13,10 @@ const FOCUS =
   'focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus)]';
 
 export function TaskWalkView({ space, task, canWrite }: { space: string; task: TaskDetail; canWrite: boolean }) {
+  const router = useRouter();
   const run = useSpaceAction(space);
   const [cantFinish, setCantFinish] = useState(false);
-  // The ticks just saved. They show until the refresh brings the new task.
+  // The ticks just saved. They show until a refresh brings the new task.
   const [sent, setSent] = useState<{ task: TaskDetail; ticks: Record<number, boolean> }>({ task, ticks: {} });
   const ticks = sent.task === task ? sent.ticks : {};
   const canAct = task.canFinish && canWrite;
@@ -43,8 +45,12 @@ export function TaskWalkView({ space, task, canWrite }: { space: string; task: T
             canAct={canAct}
             onTick={async (step, checked) => {
               // rev names the instructions on screen. If they changed, the server refuses the tick.
-              const res = await run('task_step', { trail: task.trail, step, checked, rev: task.rev });
-              if (!res.ok) return res.error;
+              // A saved tick needs no refresh. One that cannot read the task would close this page.
+              const res = await run('task_step', { trail: task.trail, step, checked, rev: task.rev }, { refresh: false });
+              if (!res.ok) {
+                if (res.status === 409 || res.unknown) router.refresh();
+                return res.error;
+              }
               setSent((s) => ({ task, ticks: { ...(s.task === task ? s.ticks : {}), [step]: checked } }));
               return null;
             }}
