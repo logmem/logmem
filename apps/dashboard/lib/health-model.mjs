@@ -1,7 +1,7 @@
 // Pure rules for the Health page: requests that wait, the daily check, and the saved receipts.
 // The page only shows what the server recorded. A field that was not recorded is said to be unknown.
 import { decisionJobHref } from './decisions-model.mjs';
-import { shortName } from './inbox-model.mjs';
+import { countWord, shortName } from './inbox-model.mjs';
 
 const DAY = 86_400_000;
 const OLD_MS = 48 * 3600e3;
@@ -163,4 +163,10 @@ export function buildHealth(view, space, now = Date.now()) {
     check,
     receipts,
   };
+}
+
+/** The sentence under the title of Health. */
+export function healthSentence({ total, overdue }) {
+  if (!total) return 'No request waits for an answer.';
+  return `${countWord(total)} ${total === 1 ? 'request waits' : 'requests wait'} for an answer. ${overdue ? `${countWord(overdue)} ${overdue === 1 ? 'is' : 'are'} overdue.` : 'None is overdue.'}`;
 }

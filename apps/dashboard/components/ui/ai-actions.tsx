@@ -42,10 +42,10 @@ export function Action({
       aria-label={label}
       aria-pressed={active ? true : undefined}
       className={cn(
-        'inline-flex h-7 min-w-7 cursor-pointer items-center justify-center gap-1 rounded-[var(--radius-sm)] border px-2 text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus)] disabled:cursor-not-allowed disabled:opacity-45',
+        'inline-flex min-h-[44px] min-w-[44px] cursor-pointer items-center justify-center gap-1 rounded-[var(--radius-sm)] border px-2 text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus)] disabled:cursor-not-allowed disabled:opacity-45 md:min-h-[34px] md:min-w-[34px]',
         active
           ? 'border-[var(--brand)] bg-[var(--brand-subtle)] text-[var(--brand)]'
-          : 'border-transparent bg-transparent text-[var(--text-subtle)] hover:border-[var(--border)] hover:bg-[var(--surface-sunken)] hover:text-[var(--text)]',
+          : 'border-transparent bg-transparent text-[var(--text-muted)] hover:border-[var(--border)] hover:bg-[var(--surface-sunken)] hover:text-[var(--text)]',
         className,
       )}
       {...props}

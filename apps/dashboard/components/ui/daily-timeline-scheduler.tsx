@@ -43,7 +43,9 @@ export function DailyTimelineScheduler({
   allowLocalAdd = true,
   className,
 }: DailyTimelineSchedulerProps) {
-  const [events, setEvents] = React.useState<DailyTimelineEvent[]>(initialEvents);
+  // Only the notes of this person are state. The recorded shifts come from the page, so they stay up to date.
+  const [notes, setNotes] = React.useState<DailyTimelineEvent[]>([]);
+  const events = [...initialEvents, ...notes];
   const [composerHour, setComposerHour] = React.useState<number | null>(null);
   const [draftTitle, setDraftTitle] = React.useState('');
   const [draftMinute, setDraftMinute] = React.useState('00');
@@ -85,11 +87,11 @@ export function DailyTimelineScheduler({
     if (composerHour === null || !draftTitle.trim()) return;
     const minutes = composerHour * 60 + Number(draftMinute);
     if (editingId) {
-      setEvents((prev) =>
+      setNotes((prev) =>
         prev.map((ev) => (ev.id === editingId ? { ...ev, title: draftTitle.trim(), minutes } : ev)),
       );
     } else {
-      setEvents((prev) => [
+      setNotes((prev) => [
         ...prev,
         {
           id: `local-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
@@ -106,7 +108,7 @@ export function DailyTimelineScheduler({
   }
 
   function deleteEvent(id: string) {
-    setEvents((prev) => prev.filter((ev) => ev.id !== id));
+    setNotes((prev) => prev.filter((ev) => ev.id !== id));
     if (editingId === id) {
       setEditingId(null);
       setComposerHour(null);
@@ -117,16 +119,16 @@ export function DailyTimelineScheduler({
     <section
       data-slot="daily-timeline-scheduler"
       className={cn(
-        'lm-soft',
+        'lm-soft lm-brief-panel',
         className,
       )}
     >
-      <header className="border-b border-[var(--border)] px-4 py-3">
-        <h3 className="font-heading text-sm font-semibold text-[var(--text)]">{title}</h3>
-        {subtitle ? <p className="mt-0.5 text-xs text-[var(--text-subtle)]">{subtitle}</p> : null}
+      <header className="mb-3">
+        <h3 className="text-[15px] font-semibold text-[var(--text)]">{title}</h3>
+        {subtitle ? <p className="mt-0.5 text-[13px] text-[var(--text-muted)]">{subtitle}</p> : null}
       </header>
 
-      <div className="max-h-[420px] divide-y divide-[var(--border)] overflow-y-auto px-4">
+      <div className="max-h-[420px] divide-y divide-[var(--border)] overflow-y-auto pr-3">
         {slots.map(({ hour, minute, startMin }) => {
           const nextMin = startMin + Math.max(15, Math.min(60, stepMinutes));
           const slotEvents = events.filter((ev) => ev.minutes >= startMin && ev.minutes < nextMin);
@@ -135,14 +137,14 @@ export function DailyTimelineScheduler({
           return (
             <div key={`${hour}-${minute}`} className="py-3">
               <div className="flex items-center justify-between gap-2">
-                <span className="font-mono text-xs font-medium tabular-nums text-[var(--text-muted)]">
+                <span className="text-[13px] tabular-nums text-[var(--text-muted)]">
                   {formatHourMinute(startMin)} UTC
                 </span>
                 {allowLocalAdd ? (
                   <button
                     type="button"
                     onClick={() => (isComposing ? setComposerHour(null) : openAdd(hour))}
-                    className="inline-flex items-center gap-1 rounded-[var(--radius-sm)] border border-[var(--border)] bg-[var(--surface-sunken)] px-2 py-1 text-xs font-medium text-[var(--text-muted)] hover:border-[var(--border-strong)] hover:text-[var(--text)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus)]"
+                    className="inline-flex min-h-[44px] items-center gap-1 rounded-[var(--radius-md)] border border-[var(--border)] bg-[var(--surface)] px-3 text-[13px] md:min-h-[34px] font-medium text-[var(--text-muted)] hover:border-[var(--border-strong)] hover:text-[var(--text)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus)]"
                   >
                     {isComposing ? (
                       <>
@@ -162,7 +164,7 @@ export function DailyTimelineScheduler({
               {isComposing ? (
                 <form
                   onSubmit={saveEvent}
-                  className="mt-2.5 flex flex-wrap items-center gap-2 rounded-[var(--radius-sm)] border border-[var(--border)] bg-[var(--surface-sunken)] p-2.5"
+                  className="mt-2.5 flex flex-wrap items-center gap-2 rounded-[var(--radius-md)] bg-[var(--surface-sunken)] p-3"
                 >
                   <label htmlFor={`slot-title-${hour}`} className="sr-only">
                     Note title
@@ -173,7 +175,7 @@ export function DailyTimelineScheduler({
                     value={draftTitle}
                     onChange={(e) => setDraftTitle(e.target.value)}
                     placeholder="Add local slot note…"
-                    className="min-w-[160px] flex-1 rounded-[var(--radius-sm)] border border-[var(--border)] bg-[var(--surface)] px-2.5 py-1.5 text-xs text-[var(--text)] placeholder:text-[var(--text-subtle)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus)]"
+                    className="min-w-[160px] flex-1 rounded-[var(--radius-sm)] border border-[var(--border)] bg-[var(--surface)] px-3 min-h-[44px] text-sm md:min-h-[38px] text-[var(--text)] placeholder:text-[var(--text-subtle)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus)]"
                   />
                   <label htmlFor={`slot-min-${hour}`} className="sr-only">
                     Minute
@@ -182,7 +184,7 @@ export function DailyTimelineScheduler({
                     id={`slot-min-${hour}`}
                     value={draftMinute}
                     onChange={(e) => setDraftMinute(e.target.value)}
-                    className="rounded-[var(--radius-sm)] border border-[var(--border)] bg-[var(--surface)] px-2 py-1.5 font-mono text-xs text-[var(--text)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus)]"
+                    className="rounded-[var(--radius-sm)] border border-[var(--border)] bg-[var(--surface)] px-2 min-h-[44px] text-sm md:min-h-[38px] text-[var(--text)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus)]"
                   >
                     {['00', '15', '30', '45'].map((m) => (
                       <option key={m} value={m}>
@@ -192,7 +194,7 @@ export function DailyTimelineScheduler({
                   </select>
                   <button
                     type="submit"
-                    className="rounded-[var(--radius-sm)] bg-[var(--action)] px-3 py-1.5 text-xs font-medium text-[var(--on-action)] hover:bg-[var(--action-hover)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus)]"
+                    className="rounded-[var(--radius-sm)] bg-[var(--action)] px-4 min-h-[44px] text-[13px] md:min-h-[38px] font-medium text-[var(--on-action)] hover:bg-[var(--action-hover)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus)]"
                   >
                     {editingId ? 'Update' : 'Save'}
                   </button>
@@ -204,16 +206,16 @@ export function DailyTimelineScheduler({
                   {slotEvents.map((ev) => (
                     <li
                       key={ev.id}
-                      className="flex items-center justify-between gap-2 rounded-[var(--radius-sm)] border border-[var(--border)] bg-[var(--surface-raised)] px-2.5 py-1.5 text-xs"
+                      className="flex items-center justify-between gap-2 rounded-[var(--radius-md)] bg-[var(--surface-sunken)] px-3 py-2 text-[13px]"
                     >
                       <div className="flex min-w-0 items-center gap-2">
                         <Clock aria-hidden="true" className="size-3 shrink-0 text-[var(--brand)]" />
-                        <span className="shrink-0 font-mono tabular-nums text-[var(--text-subtle)]">
+                        <span className="shrink-0 tabular-nums text-[var(--text-muted)]">
                           {formatHourMinute(ev.minutes)}
                         </span>
                         <span className="truncate font-medium text-[var(--text)]">{ev.title}</span>
                         {ev.meta ? (
-                          <span className="hidden truncate font-mono text-xs text-[var(--text-subtle)] sm:inline">
+                          <span className="hidden truncate text-[var(--text-muted)] sm:inline">
                             · {ev.meta}
                           </span>
                         ) : null}
@@ -224,7 +226,7 @@ export function DailyTimelineScheduler({
                             type="button"
                             aria-label={`Edit ${ev.title}`}
                             onClick={() => openEdit(ev)}
-                            className="rounded-[var(--radius-sm)] p-1 text-[var(--text-muted)] hover:bg-[var(--surface-sunken)] hover:text-[var(--text)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus)]"
+                            className="grid size-11 md:size-8 place-items-center rounded-[var(--radius-sm)] text-[var(--text-muted)] hover:bg-[var(--surface-sunken)] hover:text-[var(--text)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus)]"
                           >
                             <Pencil aria-hidden="true" className="size-3.5" />
                           </button>
@@ -232,7 +234,7 @@ export function DailyTimelineScheduler({
                             type="button"
                             aria-label={`Delete ${ev.title}`}
                             onClick={() => deleteEvent(ev.id)}
-                            className="rounded-[var(--radius-sm)] p-1 text-[var(--danger)] hover:bg-[var(--danger-subtle)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus)]"
+                            className="grid size-11 md:size-8 place-items-center rounded-[var(--radius-sm)] text-[var(--danger)] hover:bg-[var(--danger-subtle)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus)]"
                           >
                             <Trash2 aria-hidden="true" className="size-3.5" />
                           </button>

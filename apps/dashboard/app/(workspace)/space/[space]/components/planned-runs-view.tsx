@@ -72,7 +72,7 @@ function total(c: PlannedRunCounts) {
 
 function CountChips({ counts, compact = false }: { counts: PlannedRunCounts; compact?: boolean }) {
   const shown = STATUS_ORDER.filter((s) => counts[s] > 0);
-  if (shown.length === 0) return <span className="font-mono text-xs text-[var(--text-subtle)]">none</span>;
+  if (shown.length === 0) return <span className="font-mono text-xs text-[var(--text-muted)]">none</span>;
   return (
     <span className="inline-flex flex-wrap items-center gap-1.5">
       {shown.map((s) => (
@@ -115,44 +115,21 @@ export function PlannedRunsView({ data }: { data: PlannedRunsData }) {
   return (
     <div className="space-y-3">
       {/* Toolbar */}
-      <div className="flex flex-wrap items-center justify-between gap-3 lm-soft px-5 py-4 md:px-6">
+      <div className="lm-bar justify-between">
         <div className="flex flex-wrap items-center gap-3">
-          <div
-            role="group"
-            aria-label="Planned runs scale"
-            className="inline-flex rounded-[var(--radius-sm)] border border-[var(--border)] bg-[var(--surface-sunken)] p-0.5"
-          >
-            {(
-              [
-                ['day', 'Day'],
-                ['week', 'Week'],
-              ] as const
-            ).map(([id, label]) => (
-              <button
-                key={id}
-                type="button"
-                aria-pressed={scale === id}
-                onClick={() => setScale(id)}
-                className={cn(
-                  'rounded-[var(--radius-sm)] px-3 py-1 text-xs font-semibold transition-colors',
-                  scale === id
-                    ? 'bg-[var(--surface)] text-[var(--text)] shadow-sm'
-                    : 'text-[var(--text-muted)] hover:text-[var(--text)]',
-                )}
-              >
-                {label}
-              </button>
-            ))}
+          <div role="group" aria-label="Planned runs scale" className="lm-brief-switch" data-size="lg">
+            <button type="button" aria-pressed={scale === 'day'} onClick={() => setScale('day')}>Day</button>
+            <button type="button" aria-pressed={scale === 'week'} onClick={() => setScale('week')}>Week</button>
           </div>
-          <span className="inline-flex items-center gap-1.5 rounded-[var(--radius-pill)] border border-[var(--border)] px-2 py-0.5 font-mono text-xs text-[var(--text-muted)]">
+          <span className="lm-due gap-1.5">
             <Lock className="size-3" aria-hidden />
             Read only
           </span>
-          <span className="font-mono text-xs text-[var(--text-subtle)]">Times in ET (America/New_York)</span>
+          <span className="text-[13px] text-[var(--text-muted)]">Times in ET (America/New_York)</span>
         </div>
-        <ul className="flex flex-wrap items-center gap-3" aria-label="Legend">
+        <ul className="flex flex-wrap items-center gap-x-4 gap-y-1.5 px-2" aria-label="Legend">
           {STATUS_ORDER.map((s) => (
-            <li key={s} className="inline-flex items-center gap-1.5 text-xs text-[var(--text-muted)]">
+            <li key={s} className="inline-flex items-center gap-1.5 text-[13px] text-[var(--text-muted)]">
               <span aria-hidden className={cn('inline-block size-2.5 rounded-full', STATUS_META[s].dot)} />
               {STATUS_META[s].label}
             </li>
@@ -164,7 +141,7 @@ export function PlannedRunsView({ data }: { data: PlannedRunsData }) {
       <div
         role="tablist"
         aria-label="Days this week"
-        className="grid grid-cols-7 gap-1.5 lm-soft p-1.5"
+        className="lm-soft grid grid-cols-7 gap-1 p-2"
       >
         {data.days.map((d, i) => (
           <button
@@ -177,19 +154,19 @@ export function PlannedRunsView({ data }: { data: PlannedRunsData }) {
               setScale('day');
             }}
             className={cn(
-              'flex min-w-0 flex-col items-start gap-1 rounded-[var(--radius-sm)] px-2 py-1.5 text-left transition-colors',
+              'flex min-w-0 flex-col items-start gap-1 rounded-[var(--radius-lg)] px-2 py-2.5 text-left md:px-3 focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--focus)]',
               scale === 'day' && i === dayIndex
-                ? 'bg-[var(--brand-subtle)] ring-1 ring-[var(--brand)]'
+                ? 'bg-[var(--brand-subtle)]'
                 : 'hover:bg-[var(--surface-sunken)]',
             )}
           >
             <span className="flex w-full items-baseline justify-between gap-1">
-              <span className="text-xs font-semibold text-[var(--text)]">
+              <span className="text-[13px] font-semibold text-[var(--text)]">
                 {WEEKDAY_SHORT[d.weekday]} {d.day}
               </span>
               {d.isToday ? (
                 <>
-                  <span className="hidden rounded-[var(--radius-pill)] bg-[var(--brand)] px-1.5 font-mono text-xs text-[var(--on-brand)] sm:inline">
+                  <span className="hidden rounded-[var(--radius-pill)] bg-[var(--brand)] px-1.5 text-xs text-[var(--on-brand)] sm:inline">
                     today
                   </span>
                   <span aria-label="today" className="inline-block size-1.5 rounded-full bg-[var(--brand)] sm:hidden" />
@@ -199,20 +176,20 @@ export function PlannedRunsView({ data }: { data: PlannedRunsData }) {
             <span className="hidden sm:inline">
               <CountChips counts={d.counts} compact />
             </span>
-            <span className="font-mono text-xs text-[var(--text-subtle)] sm:hidden">{total(d.counts)}</span>
+            <span className="font-mono text-xs text-[var(--text-muted)] sm:hidden">{total(d.counts)}</span>
           </button>
         ))}
       </div>
 
-      <div className="grid gap-3 lg:grid-cols-12">
-        <div className="min-w-0 space-y-3 lg:col-span-8">
+      <div className="grid items-start gap-3.5 lg:grid-cols-12">
+        <div className="min-w-0 space-y-3.5 lg:col-span-8">
           {scale === 'day' && day ? (
             <div className="overflow-hidden lm-soft">
-              <div className="flex items-center justify-between border-b border-[var(--border)] px-4 py-2">
-                <h3 className="text-sm font-semibold text-[var(--text)]">
+              <div className="flex items-center flex-wrap justify-between gap-x-4 border-b border-[var(--border)] px-5 py-3.5">
+                <h3 className="text-[15px] font-semibold text-[var(--text)]">
                   {WEEKDAY_LONG[day.weekday]}, {MONTH_SHORT[day.month - 1]} {day.day}
                 </h3>
-                <span className="font-mono text-xs text-[var(--text-subtle)]">
+                <span className="text-[13px] text-[var(--text-muted)]">
                   {hourLabel(startHour)} to {hourLabel(endHour)}
                   {day.outsideWindow > 0 ? ` · ${day.outsideWindow} more outside this window` : ''}
                 </span>
@@ -226,7 +203,7 @@ export function PlannedRunsView({ data }: { data: PlannedRunsData }) {
                       {hours.map((h) => (
                         <span
                           key={h}
-                          className="absolute -translate-x-1/2 font-mono text-xs text-[var(--text-subtle)]"
+                          className="absolute -translate-x-1/2 font-mono text-xs text-[var(--text-muted)]"
                           style={{ left: `${pct(h * 60)}%`, top: 4 }}
                         >
                           {h === endHour ? '' : hourLabel(h)}
@@ -246,7 +223,7 @@ export function PlannedRunsView({ data }: { data: PlannedRunsData }) {
                           <span className="truncate text-xs font-semibold text-[var(--text)]">{row.label}</span>
                           <CountChips counts={day.byRow[row.id]} compact />
                           {idle.length > 0 && blocks.length > 0 ? (
-                            <span className="truncate text-xs text-[var(--text-subtle)]" title={idle.map((r) => r.note ?? r.title).join(' ')}>
+                            <span className="truncate text-xs text-[var(--text-muted)]" title={idle.map((r) => r.note ?? r.title).join(' ')}>
                               {idle.map((r) => `${r.title}: owner open`).join(' · ')}
                             </span>
                           ) : null}
@@ -312,7 +289,7 @@ export function PlannedRunsView({ data }: { data: PlannedRunsData }) {
                               </span>
                             ))}
                           {blocks.length === 0 ? (
-                            <span className="absolute inset-y-0 left-3 flex items-center text-xs text-[var(--text-subtle)]">
+                            <span className="absolute inset-y-0 left-3 flex items-center text-xs text-[var(--text-muted)]">
                               {idle.length > 0 ? idle.map((r) => `${r.title}: no times, owner open`).join(' · ') : 'Nothing planned this day.'}
                             </span>
                           ) : null}
@@ -366,7 +343,7 @@ export function PlannedRunsView({ data }: { data: PlannedRunsData }) {
             </div>
           )}
 
-          <p className="text-xs text-[var(--text-subtle)]">
+          <p className="px-2 text-[13px] leading-relaxed text-[var(--text-muted)]">
             A time counts as ran only when an entry with trail <code className="font-mono">ID-YYYYMMDD-HHMM</code> exists.
             Proposed and paused runs show as planned, never missed.
             {data.coverage.complete
@@ -381,41 +358,39 @@ export function PlannedRunsView({ data }: { data: PlannedRunsData }) {
         </div>
 
         {/* Side panel */}
-        <aside className="space-y-3 lg:col-span-4" aria-label="Run details and open items">
+        <aside className="lg:col-span-4 lg:col-start-9 lg:row-start-1" aria-label="Run details">
           {selectedRun ? <RunDetail run={selectedRun} block={selected.block} /> : null}
+        </aside>
 
-          <section className="lm-soft p-5 md:p-6">
-            <h3 className="mb-2 flex items-center gap-1.5 text-sm font-semibold text-[var(--text)]">
+        {/* Beside the details of the run these two left a large hole under the grid. */}
+        <div className="grid items-start gap-3.5 md:grid-cols-2 lg:col-span-12">
+          <section className="lm-soft lm-brief-panel">
+            <h3 className="lm-card-title mb-2 flex items-center gap-2">
               <AlertTriangle className="size-4 text-[var(--warning)]" aria-hidden />
               Urgent triggers ({data.urgentTriggers.length})
             </h3>
-            <p className="mb-2 text-xs text-[var(--text-muted)]">
+            <p className="mb-3 text-[13px] text-[var(--text-muted)]">
               Only these reach Mikey outside the 8:30 AM digest. Quiet hours are 11 PM to 8 AM ET.
             </p>
-            <ol className="list-decimal space-y-1 pl-4 text-xs text-[var(--text)]">
+            <ol className="list-decimal space-y-1.5 pl-4 text-[13px] text-[var(--text)]">
               {data.urgentTriggers.map((t) => (
                 <li key={t}>{t}</li>
               ))}
             </ol>
           </section>
 
-          <section className="lm-soft p-5 md:p-6">
-            <h3 className="mb-2 flex items-center gap-1.5 text-sm font-semibold text-[var(--text)]">
+          <section className="lm-soft lm-brief-panel">
+            <h3 className="lm-card-title mb-2 flex items-center gap-2">
               <CircleDot className="size-4 text-[var(--text-muted)]" aria-hidden />
               Open items
             </h3>
             <ul className="space-y-2">
               {data.openItems.map((item) => (
-                <li key={item.id} className="text-xs">
+                <li key={item.id} className="text-[13px]">
                   <div className="flex items-center gap-2">
                     <span className="font-semibold text-[var(--text)]">{item.label}</span>
                     <span
-                      className={cn(
-                        'rounded-[var(--radius-pill)] px-1.5 font-mono text-xs',
-                        item.state === 'open'
-                          ? 'bg-[var(--warning-subtle)] text-[var(--text)]'
-                          : 'bg-[var(--success-subtle)] text-[var(--text)]',
-                      )}
+                      className="lm-due" data-tone={item.state === 'open' ? 'warning' : 'success'}
                     >
                       {item.state}
                     </span>
@@ -425,7 +400,7 @@ export function PlannedRunsView({ data }: { data: PlannedRunsData }) {
               ))}
             </ul>
           </section>
-        </aside>
+        </div>
       </div>
     </div>
   );
@@ -434,11 +409,11 @@ export function PlannedRunsView({ data }: { data: PlannedRunsData }) {
 function RunDetail({ run, block }: { run: PlannedRunDef; block: PlannedRunBlock | null }) {
   const picker = run.picker;
   return (
-    <section className="lm-soft p-5 md:p-6">
+    <section className="lm-soft lm-brief-panel">
       <div className="mb-2 flex items-start justify-between gap-2">
         <div className="min-w-0">
-          <h3 className="text-sm font-semibold text-[var(--text)]">{run.title}</h3>
-          <p className="font-mono text-xs text-[var(--text-subtle)]">
+          <h3 className="lm-card-title">{run.title}</h3>
+          <p className="mt-1 text-[13px] text-[var(--text-muted)]">
             {run.owner ? run.owner.replace(/^agent:/, '') : 'owner open'} · {run.kind === 'box' ? 'box script' : 'agent run'} ·{' '}
             {run.status}
           </p>
@@ -447,7 +422,7 @@ function RunDetail({ run, block }: { run: PlannedRunDef; block: PlannedRunBlock 
       </div>
 
       {block ? (
-        <div className="mb-3 flex flex-wrap items-center gap-2 rounded-[var(--radius-sm)] bg-[var(--surface-sunken)] px-2 py-1.5 text-xs">
+        <div className="mb-3 flex flex-wrap items-center gap-2 rounded-[var(--radius-md)] bg-[var(--surface-sunken)] px-3 py-2 text-[13px]">
           <span aria-hidden className={cn('inline-block size-2.5 rounded-full', STATUS_META[block.status].dot)} />
           <span className="text-[var(--text)]">
             {clock(block.time)} ET · {STATUS_META[block.status].label}
@@ -458,19 +433,19 @@ function RunDetail({ run, block }: { run: PlannedRunDef; block: PlannedRunBlock 
 
       {/* Cadence, shown read only */}
       <fieldset disabled aria-describedby={`cadence-${run.id}`} className="mb-3 space-y-2">
-        <legend className="mb-1 text-xs font-semibold uppercase tracking-wide text-[var(--text-muted)]">Cadence</legend>
+        <legend className="mb-1 text-[13px] font-medium text-[var(--text-muted)]">Cadence</legend>
         {picker ? (
           <>
-            <div className="inline-flex rounded-[var(--radius-sm)] border border-[var(--border)] bg-[var(--surface-sunken)] p-0.5">
+            <div className="inline-flex rounded-[var(--radius-md)] bg-[var(--surface-sunken)] p-1">
               {FREQUENCIES.map(([id, label]) => (
                 <span
                   key={id}
                   aria-current={picker.frequency === id ? 'true' : undefined}
                   className={cn(
-                    'cursor-not-allowed rounded-[var(--radius-sm)] px-2.5 py-1 text-xs',
+                    'cursor-not-allowed rounded-[9px] px-3 py-1.5 text-[13px]',
                     picker.frequency === id
                       ? 'bg-[var(--surface)] font-semibold text-[var(--text)]'
-                      : 'text-[var(--text-subtle)]',
+                      : 'text-[var(--text-muted)]',
                   )}
                 >
                   {label}
@@ -478,17 +453,17 @@ function RunDetail({ run, block }: { run: PlannedRunDef; block: PlannedRunBlock 
               ))}
             </div>
             <div className="flex flex-wrap items-center gap-2">
-              <label className="flex items-center gap-1.5 text-xs text-[var(--text-muted)]">
+              <label className="flex items-center gap-1.5 text-[13px] text-[var(--text-muted)]">
                 Time
                 <input
                   type="time"
                   value={picker.time}
                   readOnly
                   disabled
-                  className="cursor-not-allowed rounded-[var(--radius-sm)] border border-[var(--border)] bg-[var(--surface-sunken)] px-1.5 py-0.5 font-mono text-xs text-[var(--text)]"
+                  className="cursor-not-allowed rounded-[var(--radius-sm)] border border-[var(--border)] bg-[var(--surface-sunken)] px-2 py-1 text-[13px] text-[var(--text)]"
                 />
               </label>
-              <span className="font-mono text-xs text-[var(--text-subtle)]">America/New_York</span>
+              <span className="font-mono text-xs text-[var(--text-muted)]">America/New_York</span>
             </div>
             {picker.frequency !== 'daily' ? (
               <div className="flex flex-wrap gap-1">
@@ -496,10 +471,10 @@ function RunDetail({ run, block }: { run: PlannedRunDef; block: PlannedRunBlock 
                   <span
                     key={d}
                     className={cn(
-                      'cursor-not-allowed rounded-[var(--radius-pill)] border px-1.5 font-mono text-xs',
+                      'cursor-not-allowed rounded-[var(--radius-pill)] border px-2 py-0.5 text-xs',
                       picker.days.includes(i)
                         ? 'border-[var(--brand)] bg-[var(--brand-subtle)] text-[var(--text)]'
-                        : 'border-[var(--border)] text-[var(--text-subtle)]',
+                        : 'border-[var(--border)] text-[var(--text-muted)]',
                     )}
                   >
                     {d}
@@ -509,12 +484,12 @@ function RunDetail({ run, block }: { run: PlannedRunDef; block: PlannedRunBlock 
             ) : null}
           </>
         ) : null}
-        <p id={`cadence-${run.id}`} className="text-xs text-[var(--text)]">
+        <p id={`cadence-${run.id}`} className="text-[13px] text-[var(--text)]">
           {run.cadence}
         </p>
       </fieldset>
 
-      <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-xs">
+      <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1.5 text-[13px]">
         <dt className="text-[var(--text-muted)]">Next run</dt>
         <dd className="text-[var(--text)]">
           {run.nextRun ? `${WEEKDAY_LONG[run.nextRun.weekday]} ${clock(run.nextRun.time)} ET` : 'Not scheduled'}
@@ -530,8 +505,8 @@ function RunDetail({ run, block }: { run: PlannedRunDef; block: PlannedRunBlock 
           </>
         ) : null}
       </dl>
-      {run.note ? <p className="mt-2 text-xs text-[var(--text-muted)]">{run.note}</p> : null}
-      <p className="mt-3 border-t border-[var(--border)] pt-2 text-xs text-[var(--text-subtle)]">
+      {run.note ? <p className="mt-3 text-[13px] text-[var(--text-muted)]">{run.note}</p> : null}
+      <p className="mt-3 border-t border-[var(--border)] pt-3 text-[13px] text-[var(--text-muted)]">
         Read only. Edits come when the runner works.
       </p>
     </section>

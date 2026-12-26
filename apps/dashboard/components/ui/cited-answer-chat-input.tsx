@@ -1,7 +1,8 @@
 'use client';
 
 import * as React from 'react';
-import { ArrowUp, BookOpen, ExternalLink, Square } from 'lucide-react';
+import Link from 'next/link';
+import { ArrowUp, BookOpen, Square } from 'lucide-react';
 import { cn } from '../../lib/utils';
 
 export type CitedStatus = 'idle' | 'reading' | 'answering' | 'done';
@@ -21,7 +22,8 @@ export function extractLogmemSources(text: string, space?: string): CitedSource[
   const seen = new Set<string>();
   const out: CitedSource[] = [];
   for (const match of text.matchAll(REF_RE)) {
-    const raw = match[1];
+    // A full stop after an id ends the sentence. It is not part of the id.
+    const raw = match[1]?.replace(/[._-]+$/, '');
     if (!raw || seen.has(raw)) continue;
     seen.add(raw);
     const [kind, ...rest] = raw.split(':');
@@ -30,8 +32,8 @@ export function extractLogmemSources(text: string, space?: string): CitedSource[
     if (space) {
       const sp = encodeURIComponent(space);
       if (kind === 'agent') href = `/space/${sp}/agents/${encodeURIComponent(id)}`;
-      else if (kind === 'job') href = `/space/${sp}/work`;
-      else if (kind === 'channel') href = `/space/${sp}/activity`;
+      else if (kind === 'job') href = `/space/${sp}/work/${encodeURIComponent(id)}`;
+      else if (kind === 'channel') href = `/space/${sp}/knowledge/${encodeURIComponent(id)}`;
     }
     out.push({
       id: raw,
@@ -45,68 +47,27 @@ export function extractLogmemSources(text: string, space?: string): CitedSource[
   return out;
 }
 
-export interface CitedSourcesBarProps {
-  sources: CitedSource[];
-  activeSource?: string | null;
-  onActiveSourceChange?: (id: string | null) => void;
-  onSourceClick?: (source: CitedSource) => void;
-}
-
-export function CitedSourcesBar({
-  sources,
-  activeSource,
-  onActiveSourceChange,
-  onSourceClick,
-}: CitedSourcesBarProps) {
+export function CitedSourcesBar({ sources }: { sources: CitedSource[] }) {
   if (sources.length === 0) return null;
+  const chip = 'inline-flex min-h-[44px] max-w-full items-center gap-2 rounded-[var(--radius-md)] bg-[var(--surface-sunken)] px-3 py-1.5 font-mono text-xs text-[var(--text)] md:min-h-[34px]';
   return (
-    <div data-slot="cited-sources" className="mt-2 space-y-1.5">
-      <div className="inline-flex items-center gap-1.5 font-mono text-xs text-[var(--text-subtle)]">
-        <BookOpen aria-hidden="true" className="size-3" />
-        <span>
-          {sources.length} {sources.length === 1 ? 'referenced record' : 'referenced records'}
-        </span>
-      </div>
+    <div data-slot="cited-sources" className="space-y-2">
+      <p className="inline-flex items-center gap-1.5 text-[13px] text-[var(--text-muted)]">
+        <BookOpen aria-hidden="true" className="size-3.5" />
+        {sources.length} {sources.length === 1 ? 'referenced record' : 'referenced records'}
+      </p>
       <ul className="flex flex-wrap gap-1.5">
         {sources.map((src, idx) => {
-          const highlighted = activeSource === src.id;
           const inner = (
             <>
-              <span className="inline-flex size-4 shrink-0 items-center justify-center rounded-[var(--radius-sm)] bg-[var(--brand-subtle)] font-mono text-xs font-semibold text-[var(--brand)]">
-                {idx + 1}
-              </span>
-              <span className="truncate font-mono text-xs text-[var(--text)]">{src.title}</span>
-              {src.href ? <ExternalLink aria-hidden="true" className="size-3 shrink-0 text-[var(--text-subtle)]" /> : null}
+              <span className="font-sans font-semibold text-[var(--brand)]">{idx + 1}</span>
+              <span className="min-w-0 truncate">{src.title}</span>
             </>
           );
-          const cls = cn(
-            'inline-flex max-w-[220px] items-center gap-1.5 rounded-[var(--radius-sm)] border px-2 py-1 text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus)]',
-            highlighted
-              ? 'border-[var(--brand)] bg-[var(--brand-subtle)]'
-              : 'border-[var(--border)] bg-[var(--surface-sunken)] hover:border-[var(--border-strong)]',
-          );
           return (
-            <li key={src.id}>
-              {src.href ? (
-                <a
-                  href={src.href}
-                  onMouseEnter={() => onActiveSourceChange?.(src.id)}
-                  onMouseLeave={() => onActiveSourceChange?.(null)}
-                  className={cls}
-                >
-                  {inner}
-                </a>
-              ) : (
-                <button
-                  type="button"
-                  onMouseEnter={() => onActiveSourceChange?.(src.id)}
-                  onMouseLeave={() => onActiveSourceChange?.(null)}
-                  onClick={() => onSourceClick?.(src)}
-                  className={cls}
-                >
-                  {inner}
-                </button>
-              )}
+            <li key={src.id} className="min-w-0 max-w-full">
+              {/* A trail has no page of its own, so it is text and not a button that does nothing. */}
+              {src.href ? <Link prefetch={false} href={src.href} className={`${chip} hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus)]`}>{inner}</Link> : <span className={chip}>{inner}</span>}
             </li>
           );
         })}
@@ -154,7 +115,7 @@ export function CitedAnswerChatInput({
         submit();
       }}
       className={cn(
-        'rounded-[var(--radius-lg)] border border-[var(--border)] bg-[var(--surface-raised)] p-3 shadow-sm transition-colors focus-within:border-[var(--brand)]',
+        'lm-soft p-4 focus-within:outline focus-within:outline-2 focus-within:outline-[var(--focus)]',
         className,
       )}
     >
@@ -175,32 +136,32 @@ export function CitedAnswerChatInput({
             submit();
           }
         }}
-        className="block min-h-[52px] w-full resize-none rounded-[var(--radius-sm)] bg-transparent px-1 py-0.5 text-sm leading-6 text-[var(--text)] outline-none placeholder:text-[var(--text-subtle)] focus-visible:ring-2 focus-visible:ring-[var(--focus)] disabled:opacity-50"
+        className="block min-h-[52px] w-full resize-none rounded-[var(--radius-sm)] bg-transparent px-1 py-0.5 text-base leading-6 text-[var(--text)] outline-none placeholder:text-[var(--text-muted)] disabled:opacity-50"
       />
-      <div className="mt-2 flex flex-wrap items-center justify-between gap-2 border-t border-[var(--border)] pt-2">
-        <span className="inline-flex items-center gap-1.5 text-xs text-[var(--text-subtle)]">
+      <div className="mt-2 flex items-center justify-between gap-3 border-t border-[var(--border)] pt-2">
+        <span className="inline-flex items-center gap-1.5 text-xs text-[var(--text-muted)]">
           <BookOpen aria-hidden="true" className="size-3 shrink-0" />
           <span>{footerNote}</span>
         </span>
         <div className="flex items-center gap-2">
-          <span className="font-mono text-xs tabular-nums text-[var(--text-subtle)]">
-            Enter ↵
+          <span className="hidden text-xs text-[var(--text-muted)] md:inline">
+            Enter sends
           </span>
           {busy && onStop ? (
             <button
               type="button"
               aria-label="Stop generating"
               onClick={onStop}
-              className="inline-flex size-8 cursor-pointer items-center justify-center rounded-[var(--radius-md)] bg-[var(--danger)] text-[var(--text-inverse)] transition-opacity hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus)]"
+              className="inline-flex size-11 cursor-pointer items-center justify-center rounded-[var(--radius-md)] bg-[var(--danger)] text-[var(--text-inverse)] transition-opacity hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus)]"
             >
-              <Square aria-hidden="true" className="size-3 fill-current" />
+              <Square aria-hidden="true" className="size-3.5 fill-current" />
             </button>
           ) : (
             <button
               type="submit"
               aria-label="Send message"
               disabled={disabled || busy || !value.trim()}
-              className="inline-flex size-8 cursor-pointer items-center justify-center rounded-[var(--radius-md)] bg-[var(--action)] text-[var(--on-action)] transition-colors hover:bg-[var(--action-hover)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus)] disabled:cursor-not-allowed disabled:opacity-35"
+              className="inline-flex size-11 cursor-pointer items-center justify-center rounded-[var(--radius-md)] bg-[var(--action)] text-[var(--on-action)] transition-colors hover:bg-[var(--action-hover)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus)] disabled:cursor-not-allowed disabled:opacity-35"
             >
               <ArrowUp aria-hidden="true" className="size-4" />
             </button>

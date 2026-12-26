@@ -3,6 +3,9 @@
 // Never invents cron schedules or synthetic dates.
 import { shortName } from './inbox-model.mjs';
 
+/** The server sends the state and no words for it. */
+const STATE_LABEL = { active: 'Active', idle: 'Idle', offline: 'Quiet' };
+
 export function buildSchedule(rawAgents = [], rawJobs = []) {
   const shifts = (Array.isArray(rawAgents) ? rawAgents : [])
     .filter((a) => a && typeof a === 'object' && a.shift && Number(a.shift.ts) > 0)
@@ -13,7 +16,7 @@ export function buildSchedule(rawAgents = [], rawJobs = []) {
       startedAt: Number(a.shift.ts),
       lastAt: Number(a.last?.ts) > 0 ? Number(a.last.ts) : Number(a.shift.ts),
       state: typeof a.seen?.state === 'string' ? a.seen.state : 'unknown',
-      statusLabel: typeof a.seen?.label === 'string' ? a.seen.label : 'unknown',
+      statusLabel: typeof a.seen?.label === 'string' ? a.seen.label : STATE_LABEL[a.seen?.state] ?? 'Unknown',
       doing: typeof a.now?.doing === 'string' && a.now.doing.trim() ? a.now.doing.trim() : null,
     }))
     .sort((a, b) => b.startedAt - a.startedAt);
@@ -100,4 +103,11 @@ export function buildShiftTimeline(shifts = [], now = Date.now()) {
     slots,
     config: { startHour: spanStart, endHour: spanEnd, columnWidth: 156 },
   };
+}
+
+/** The sentence under the title of Schedule: the planned runs of today. A run with no proof stays "unknown". */
+export function scheduleSentence(counts) {
+  const parts = counts ? [[counts.ran, 'ran'], [counts.missed, 'missed'], [counts.upcoming, 'to come'], [counts.planned, 'proposed'], [counts.unknown, 'unknown']].filter(([n]) => n > 0) : [];
+  if (!parts.length) return 'Planned runs, recorded shifts and dated milestones.';
+  return `Planned runs today: ${parts.map(([n, word]) => `${n} ${word}`).join(', ')}.`;
 }

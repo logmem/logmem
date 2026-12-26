@@ -10,12 +10,16 @@ import {
   CitedSourcesBar,
   GenerationStats,
   IllosAiChatEmptyState,
+  PageHeader,
+  ROW_BUTTON,
+  ROW_MAIN,
   Suggestion,
   SuggestionList,
   Suggestions,
   extractLogmemSources,
   type CitedSource,
 } from '../../../../../components/ui';
+import { ACTION_BUTTON } from './action-button';
 
 type Act = { id: string; label: string; detail: string; state: 'pending' | 'approved' | 'declined' };
 type Msg = {
@@ -39,13 +43,6 @@ const SUGGEST = [
   'Which agents are active?',
 ];
 
-const panel = 'lm-soft';
-const focus =
-  'focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus)]';
-const btn = `inline-flex min-h-[36px] items-center justify-center rounded-[var(--radius-md)] px-3.5 text-xs font-semibold transition-colors ${focus}`;
-const quiet = `${btn} border border-[var(--border)] bg-[var(--surface)] font-medium text-[var(--text)] hover:border-[var(--border-strong)] hover:bg-[var(--surface-sunken)]`;
-const decide = `${btn} bg-[var(--decision)] text-[var(--text-inverse)] hover:opacity-90`;
-
 function countWords(text: string): number {
   const trimmed = text.trim();
   return trimmed ? trimmed.split(/\s+/).length : 0;
@@ -56,7 +53,6 @@ export function ChatPanel({ space }: { space: string }) {
   const [input, setInput] = useState('');
   const [busy, setBusy] = useState(false);
   const [copiedId, setCopiedId] = useState<number | null>(null);
-  const [activeSource, setActiveSource] = useState<string | null>(null);
   const abort = useRef<AbortController | null>(null);
   const end = useRef<HTMLDivElement>(null);
   const seq = useRef(0);
@@ -178,32 +174,26 @@ export function ChatPanel({ space }: { space: string }) {
 
   const lastBotId = [...msgs].reverse().find((m) => m.role === 'assistant')?.id;
 
-  return (
-    <div className={`${panel} flex min-h-[68vh] flex-col overflow-hidden`}>
-      {msgs.length > 0 ? (
-        <div className="flex items-center justify-between gap-2 border-b border-[var(--border)] bg-[var(--surface-sunken)] px-4 py-2 text-xs">
-          <span className="font-mono text-[var(--text-subtle)]">
-            space:{space} · {msgs.filter((m) => m.role === 'user').length}{' '}
-            {msgs.filter((m) => m.role === 'user').length === 1 ? 'turn' : 'turns'}
-          </span>
-          <button
-            type="button"
-            disabled={busy}
-            onClick={() => setMsgs([])}
-            className="inline-flex items-center gap-1 rounded-[var(--radius-sm)] border border-[var(--border)] bg-[var(--surface)] px-2.5 py-1 text-xs font-medium text-[var(--text-muted)] hover:border-[var(--border-strong)] hover:text-[var(--text)] disabled:opacity-45"
-          >
-            <RotateCcw aria-hidden="true" className="size-3" />
-            New chat
-          </button>
-        </div>
-      ) : null}
+  const turns = msgs.filter((m) => m.role === 'user').length;
 
-      <div
-        role="log"
-        aria-live="polite"
-        aria-label="Conversation"
-        className="flex flex-1 flex-col gap-5 overflow-y-auto p-5"
-      >
+  // The form keeps its place in the tree, so the first question does not take the focus away.
+  return (
+    <div className="lm-chat font-sans" data-empty={msgs.length === 0 || undefined}>
+      <PageHeader
+        title="Chat"
+        subtitle="Read only. Answers come from this space. Nothing runs without your approval."
+        actions={turns > 0 ? (
+          <>
+            <span className="text-[13px] text-[var(--text-muted)]">{turns} {turns === 1 ? 'question' : 'questions'}</span>
+            <button type="button" disabled={busy} onClick={() => setMsgs([])} className={ACTION_BUTTON}>
+              <RotateCcw aria-hidden="true" className="size-4" />
+              New chat
+            </button>
+          </>
+        ) : undefined}
+      />
+
+      <div role="log" aria-live="polite" aria-label="Conversation" className="lm-chat-log">
         {msgs.length === 0 ? (
           <IllosAiChatEmptyState suggestions={SUGGEST} onSelectSuggestion={send} disabled={busy} />
         ) : (
@@ -211,27 +201,20 @@ export function ChatPanel({ space }: { space: string }) {
             const isStreaming = busy && m.id === lastBotId && m.role === 'assistant';
             if (m.role === 'user') {
               return (
-                <div key={m.id} className="ml-auto max-w-[82%]">
-                  <div className="rounded-[var(--radius-lg)] rounded-br-[var(--radius-sm)] border border-[var(--border)] bg-[var(--surface-sunken)] px-4 py-2.5 text-sm leading-relaxed text-[var(--text)]">
-                    <p className="whitespace-pre-wrap break-words">{m.text}</p>
-                  </div>
-                </div>
+                <p key={m.id} className="lm-chat-you whitespace-pre-wrap">{m.text}</p>
               );
             }
 
             return (
-              <div key={m.id} className="max-w-[68ch] space-y-2">
-                <div className="flex items-center gap-2 text-xs font-semibold text-[var(--text-muted)]">
-                  <span>LogMem</span>
-                  {m.via ? <span className="font-mono font-normal text-[var(--text-subtle)]">· {m.via}</span> : null}
-                </div>
+              <article key={m.id} aria-label="Answer" className="lm-soft lm-brief-panel w-full max-w-[760px] space-y-3">
+                <p className="text-[13px] font-medium text-[var(--text-muted)]">
+                  LogMem{m.via ? <span className="font-normal"> · {m.via}</span> : null}
+                </p>
 
                 {m.text ? (
                   <p
                     role={m.failed ? 'alert' : undefined}
-                    className={`whitespace-pre-wrap break-words text-sm leading-6 ${
-                      m.failed ? 'text-[var(--danger)]' : 'text-[var(--text)]'
-                    }`}
+                    className={`whitespace-pre-wrap text-base leading-relaxed [overflow-wrap:anywhere] ${m.failed ? 'text-[var(--danger)]' : 'text-[var(--text)]'}`}
                   >
                     {m.text}
                   </p>
@@ -239,61 +222,37 @@ export function ChatPanel({ space }: { space: string }) {
                   <ChatStateOrb state="working" label="Reading space memory…" />
                 ) : null}
 
-                {m.sources && m.sources.length > 0 ? (
-                  <CitedSourcesBar
-                    sources={m.sources}
-                    activeSource={activeSource}
-                    onActiveSourceChange={setActiveSource}
-                  />
-                ) : null}
+                {m.sources && m.sources.length > 0 ? <CitedSourcesBar sources={m.sources} /> : null}
 
                 {m.actions.map((a) => (
-                  <div
-                    key={a.id}
-                    className="mt-2 rounded-[var(--radius-md)] border border-[var(--border)] bg-[var(--surface-sunken)] p-3.5 text-sm"
-                  >
+                  <div key={a.id} className="rounded-[var(--radius-lg)] bg-[var(--surface-sunken)] p-4 text-sm">
                     <div className="flex items-center gap-2 font-semibold text-[var(--decision)]">
                       <span className="lm-orb" data-state="waiting" aria-hidden="true" />
                       <span>Needs your approval: {a.label}</span>
                     </div>
-                    <p className="mt-1 break-words text-[var(--text)]">{a.detail}</p>
-                    <p className="mt-1 text-xs text-[var(--text-muted)]">
-                      Cannot be undone. Nothing runs until you approve.
-                    </p>
+                    <p className="mt-1.5 text-[var(--text)] [overflow-wrap:anywhere]">{a.detail}</p>
+                    <p className="mt-1 text-[13px] text-[var(--text-muted)]">Cannot be undone. Nothing runs until you approve.</p>
                     {a.state === 'pending' ? (
                       <div className="mt-3 flex flex-wrap gap-2">
-                        <button type="button" onClick={() => settle(m.id, a.id, 'approved')} className={decide}>
-                          Approve
-                        </button>
-                        <button type="button" onClick={() => settle(m.id, a.id, 'declined')} className={quiet}>
-                          Decline
-                        </button>
+                        <button type="button" onClick={() => settle(m.id, a.id, 'approved')} className={ROW_MAIN}>Approve</button>
+                        <button type="button" onClick={() => settle(m.id, a.id, 'declined')} className={ROW_BUTTON}>Decline</button>
                       </div>
                     ) : (
-                      <p role="status" className="mt-2 font-mono text-xs text-[var(--text-muted)]">
+                      <p role="status" className="mt-2 text-[13px] text-[var(--text-muted)]">
                         {a.state === 'approved' ? 'Approved.' : 'Declined.'} Nothing ran. Chat cannot act yet.
                       </p>
                     )}
                   </div>
                 ))}
 
-                {(m.text || isStreaming) ? (
-                  <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
+                {m.text || isStreaming ? (
+                  <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[var(--border)] pt-3">
                     <GenerationStats
                       live={isStreaming}
-                      model={m.via}
                       ttftMs={m.ttftMs}
                       durationMs={m.durationMs}
                       wordCount={countWords(m.text)}
-                      finishReason={
-                        isStreaming
-                          ? undefined
-                          : m.failed
-                            ? 'error'
-                            : m.stopped
-                              ? 'stopped'
-                              : 'stop'
-                      }
+                      finishReason={isStreaming ? undefined : m.failed ? 'error' : m.stopped ? 'stopped' : 'stop'}
                     />
                     {!isStreaming && m.text ? (
                       <Actions>
@@ -314,25 +273,22 @@ export function ChatPanel({ space }: { space: string }) {
                     ) : null}
                   </div>
                 ) : null}
-              </div>
+              </article>
             );
           })
         )}
-        <div ref={end} />
       </div>
+      {/* Only the form stays in view. The suggestions scroll, so they never cover an answer. */}
+      {msgs.length > 0 && !busy ? (
+        <Suggestions onSelect={send}>
+          <SuggestionList>
+            {SUGGEST.slice(0, 3).map((s) => <Suggestion key={s} value={s}>{s}</Suggestion>)}
+          </SuggestionList>
+        </Suggestions>
+      ) : null}
+      <div ref={end} className="lm-chat-end" />
 
-      <div className="space-y-2.5 border-t border-[var(--border)] bg-[var(--surface-sunken)] p-4">
-        {msgs.length > 0 && !busy ? (
-          <Suggestions onSelect={send}>
-            <SuggestionList>
-              {SUGGEST.slice(0, 3).map((s) => (
-                <Suggestion key={s} value={s} variant="outline">
-                  {s}
-                </Suggestion>
-              ))}
-            </SuggestionList>
-          </Suggestions>
-        ) : null}
+      <div className="lm-chat-ask">
         <CitedAnswerChatInput
           value={input}
           onValueChange={setInput}

@@ -2,6 +2,9 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
+import { healthSentence } from "../apps/dashboard/lib/health-model.mjs";
+import { knowledgeSentence } from "../apps/dashboard/lib/knowledge-model.mjs";
+import { buildSchedule, scheduleSentence } from "../apps/dashboard/lib/schedule-model.mjs";
 
 const APP = join(import.meta.dirname, "../apps/dashboard");
 const read = (f) => readFileSync(join(APP, f), "utf8");
@@ -45,4 +48,30 @@ test("a title in a plain span keeps the title font", () => {
   const css = read("app/horizon.css");
   assert.match(css, /main h2\.font-heading > span\[class\]/);
   assert.doesNotMatch(css, /main h2\.font-heading > span \{/);
+});
+
+test("the sentence under a title counts what was read, and leaves out what was not", () => {
+  assert.equal(knowledgeSentence({ channels: [{}], decisions: { waiting: 2 } }), "One channel. Two decisions wait for an answer.");
+  assert.equal(knowledgeSentence({ channels: null, decisions: { waiting: 1 } }), "One decision waits for an answer.");
+  assert.doesNotMatch(knowledgeSentence({ channels: null, decisions: null }), /No |0/);
+  assert.equal(healthSentence({ total: 0, overdue: 0 }), "No request waits for an answer.");
+  assert.equal(healthSentence({ total: 5, overdue: 1 }), "Five requests wait for an answer. One is overdue.");
+  assert.equal(healthSentence({ total: 1, overdue: 0 }), "One request waits for an answer. None is overdue.");
+  assert.equal(scheduleSentence({ ran: 3, missed: 0, upcoming: 2, planned: 0, unknown: 4 }), "Planned runs today: 3 ran, 2 to come, 4 unknown.");
+  assert.doesNotMatch(scheduleSentence(undefined), /\d/);
+});
+
+test("a shift names the state that the server sent, and an agent with no entry stays unknown", () => {
+  const shift = (state) => buildSchedule([{ id: "a", shift: { ts: 1 }, seen: { state } }]).shifts[0].statusLabel;
+  assert.deepEqual(["active", "idle", "offline", "unknown", undefined].map(shift), ["Active", "Idle", "Quiet", "Unknown", "Unknown"]);
+});
+
+test("Chat keeps one form for the empty page and the talk, and a source opens its record", () => {
+  const chat = read(`${SPACE}/components/chat-panel.tsx`);
+  assert.equal(chat.match(/<CitedAnswerChatInput/g).length, 1);
+  assert.match(chat, /<CitedSourcesBar sources=\{m\.sources\}/);
+  assert.match(chat, /Nothing ran\. Chat cannot act yet\./);
+  const sources = read("components/ui/cited-answer-chat-input.tsx");
+  assert.match(sources, /\/work\/\$\{encodeURIComponent\(id\)\}/);
+  assert.match(sources, /\/knowledge\/\$\{encodeURIComponent\(id\)\}/);
 });

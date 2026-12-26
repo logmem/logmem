@@ -3,10 +3,9 @@
 import Link from 'next/link';
 import { useState } from 'react';
 import { Check, Minus, Pause, TriangleAlert, X } from 'lucide-react';
-import { RetryButton, StatePanel } from '../../../../../components/ui';
+import { AgeBucketChips, RetryButton, StatePanel } from '../../../../../components/ui';
 import { CHECK_JOB, filterDays } from '../../../../../lib/health-model.mjs';
 import type { HealthData, HealthDay } from '../../../../../lib/server/health';
-import { FilterPills } from './filter-pills';
 
 const CHART_DAYS = 14;
 type Filter = 'all' | 'mirror' | 'unanswered' | 'degraded';
@@ -15,10 +14,10 @@ const ICON = { pass: Check, fail: X, low: Minus, paused: Pause, unknown: Minus }
 
 export function DailyCheck({ space, check }: { space: string; check: HealthData['check'] }) {
   const [filter, setFilter] = useState<Filter>('all');
-  const title = <h2 id="health-check" className="scroll-mt-16 font-heading text-base font-semibold text-[var(--text)]">Daily check</h2>;
+  const title = <h2 id="health-check" className="scroll-mt-16 font-heading text-[var(--text)]">Daily check</h2>;
   if (!check || check.days.length === 0) {
     return (
-      <section aria-labelledby="health-check" className="space-y-3">
+      <section aria-labelledby="health-check" className="space-y-3 pt-3">
         {title}
         {check ? <StatePanel variant="empty" title="No daily check has run in this space." detail="The first check writes its result here." /> : <StatePanel variant="error" title="The daily check could not be read right now." action={<RetryButton />} />}
       </section>
@@ -29,17 +28,17 @@ export function DailyCheck({ space, check }: { space: string; check: HealthData[
   const shown = filterDays(days, filter) as HealthDay[];
   const n = (key: string) => filterDays(days, key).length;
   return (
-    <section aria-labelledby="health-check" className="space-y-3">
+    <section aria-labelledby="health-check" className="space-y-3.5 pt-3">
       {title}
-      <div className="space-y-4 lm-soft p-5 md:p-6">
+      <div className="lm-soft lm-brief-panel space-y-4">
         {check.missed > 0 && (
-          <p className="flex items-start gap-2 rounded-[var(--radius-md)] bg-[var(--danger-subtle)] p-3 text-sm font-semibold text-[var(--danger)]">
+          <p className="flex items-start gap-2 rounded-[var(--radius-md)] bg-[var(--danger-subtle)] px-4 py-3 text-sm font-semibold text-[var(--danger)]">
             <TriangleAlert aria-hidden="true" className="mt-0.5 size-4 shrink-0" />
             The daily check did not run for {check.missed} {check.missed === 1 ? 'day' : 'days'}. It last ran on {days[0].date}, so the numbers below are old.
           </p>
         )}
         <div className="space-y-1">
-          <p className="text-lg font-semibold text-[var(--text)]">{check.pass ? '7-day gate passed' : `7-day gate: ${check.passing} of 7 days pass`}</p>
+          <p className="lm-card-title">{check.pass ? '7-day gate passed' : `7-day gate: ${check.passing} of 7 days pass`}</p>
           <p className="text-sm text-[var(--text-muted)]">
             The gate needs 7 passing days in a row and a finished deliverable.
             {earliest && <> The earliest pass is <strong className="text-[var(--text)]">{earliest.date}</strong>, if every day passes.</>}
@@ -53,11 +52,18 @@ export function DailyCheck({ space, check }: { space: string; check: HealthData[
         <EntriesChart days={days.slice(0, CHART_DAYS).toReversed()} />
       </div>
 
-      <FilterPills label="Filter days" value={filter} onChange={setFilter} options={[['all', 'All days', days.length], ['mirror', 'Missing copies', n('mirror')], ['unanswered', 'Unanswered', n('unanswered')], ['degraded', 'Degraded', n('degraded')]]} />
+      <div className="lm-bar">
+        <AgeBucketChips
+          ariaLabel="Filter days"
+          value={filter}
+          onChange={setFilter}
+          options={([['all', 'All days'], ['mirror', 'Missing copies'], ['unanswered', 'Unanswered'], ['degraded', 'Degraded']] as Array<[Filter, string]>).map(([id, label]) => ({ id, label, count: id === 'all' ? days.length : n(id), alwaysEnabled: true }))}
+        />
+      </div>
       {shown.length === 0 ? (
         <StatePanel variant="empty" title="No days match this filter." />
       ) : (
-        <ul className="divide-y divide-[var(--border)] lm-soft">
+        <ul className="lm-soft lm-brief-panel lm-list lm-list-tight">
           {shown.map((d) => <DayRow key={d.date} d={d} space={space} />)}
         </ul>
       )}
@@ -70,7 +76,7 @@ function EntriesChart({ days }: { days: HealthDay[] }) {
   const max = Math.max(1, ...days.map((d) => d.entries ?? 0));
   return (
     <figure className="space-y-2">
-      <figcaption className="text-xs text-[var(--text-muted)]">Entries checked each day, highest {max}</figcaption>
+      <figcaption className="text-[13px] text-[var(--text-muted)]">Entries checked each day, highest {max}</figcaption>
       <ol className="flex max-w-xl gap-0.5">
         {days.map((d) => {
           const Icon = ICON[d.result.kind];
@@ -80,11 +86,11 @@ function EntriesChart({ days }: { days: HealthDay[] }) {
               <span aria-hidden="true" className="flex h-24 items-end justify-center border-b border-[var(--border-strong)] group-hover:bg-[var(--surface-sunken)]">
                 {d.entries ? <span className="w-full max-w-6 rounded-t-[4px] bg-[var(--brand)]" style={{ height: `${Math.max(3, (d.entries / max) * 100)}%` }} /> : null}
               </span>
-              <span aria-hidden="true" className="mt-1 flex flex-col items-center gap-0.5 font-mono text-xs tabular-nums text-[var(--text-muted)]">
+              <span aria-hidden="true" className="mt-1 flex flex-col items-center gap-0.5 text-xs tabular-nums text-[var(--text-muted)]">
                 <Icon className={`size-3.5 ${TONE[d.result.tone]}`} />
                 {d.date.slice(8)}
               </span>
-              <span aria-hidden="true" className="pointer-events-none absolute bottom-full left-1/2 z-10 mb-1 hidden w-32 -translate-x-1/2 rounded-[var(--radius-md)] border border-[var(--border)] bg-[var(--surface)] p-2 text-xs text-[var(--text)] shadow-sm group-first:left-0 group-first:translate-x-0 group-last:left-auto group-last:right-0 group-last:translate-x-0 group-hover:block group-focus:block">
+              <span aria-hidden="true" className="pointer-events-none absolute bottom-full left-1/2 z-10 mb-1 hidden w-32 -translate-x-1/2 rounded-[var(--radius-md)] bg-[var(--surface-raised)] p-2.5 text-xs text-[var(--text)] shadow-[var(--shadow-2)] group-first:left-0 group-first:translate-x-0 group-last:left-auto group-last:right-0 group-last:translate-x-0 group-hover:block group-focus:block">
                 {label}
               </span>
             </li>
@@ -100,18 +106,18 @@ function DayRow({ d, space }: { d: HealthDay; space: string }) {
   const active = d.signals.filter((s) => s.active);
   const utc = (ms: number) => new Date(ms).toISOString().slice(0, 16).replace('T', ' ');
   return (
-    <li>
-      <details className="px-4 py-3">
-        <summary className="flex min-h-[32px] cursor-pointer flex-wrap items-center gap-x-4 gap-y-1 text-sm focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus)]">
-          <time className="font-mono tabular-nums text-[var(--text)]">{d.date}</time>
+    <li className="lm-item">
+      <details className="w-full">
+        <summary className="flex min-h-[44px] cursor-pointer md:min-h-[32px] flex-wrap items-center gap-x-4 gap-y-1 text-sm focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus)]">
+          <time className="text-[15px] font-medium tabular-nums text-[var(--text)]">{d.date}</time>
           <span className={`inline-flex items-center gap-1 font-semibold ${TONE[d.result.tone]}`}><Icon aria-hidden="true" className="size-3.5" />{d.result.label}</span>
-          <span className="text-xs text-[var(--text-muted)]">
+          <span className="text-[13px] text-[var(--text-muted)]">
             {d.entries ?? 'Unknown'} entries{active.map((s) => ` · ${s.value} ${s.short}`).join('')}
           </span>
         </summary>
         <div className="mt-3 grid gap-4 text-sm sm:grid-cols-2">
           <div>
-            <h3 className="text-xs font-semibold text-[var(--text-muted)]">Signals</h3>
+            <h3 className="text-[13px] font-semibold text-[var(--text-muted)]">Signals</h3>
             <ul className="mt-1 space-y-1">
               {d.signals.map((s) => (
                 <li key={s.key}><strong className={`font-mono tabular-nums ${s.active ? 'text-[var(--danger)]' : ''}`}>{s.value ?? 'Unknown'}</strong> {s.label} <span className="text-xs text-[var(--text-muted)]">({s.note})</span></li>
@@ -119,7 +125,7 @@ function DayRow({ d, space }: { d: HealthDay; space: string }) {
             </ul>
           </div>
           <div>
-            <h3 className="text-xs font-semibold text-[var(--text-muted)]">Volume</h3>
+            <h3 className="text-[13px] font-semibold text-[var(--text-muted)]">Volume</h3>
             <ul className="mt-1 space-y-1">
               {d.volume.map((v) => (
                 <li key={v.label}>{v.label}: <strong>{v.pass === null ? 'unknown' : v.pass ? 'yes' : 'no'}</strong> <span className="text-xs text-[var(--text-muted)]">({v.value ?? 'not recorded'})</span></li>

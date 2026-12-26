@@ -81,6 +81,9 @@ export interface TimelineProviderProps {
   className?: string;
 }
 
+/** The label of an hour is 36px wide. With this width a full day still fits a desktop page. */
+const MIN_HOUR_WIDTH = 40;
+
 export function TimelineProvider({
   children,
   config,
@@ -97,7 +100,7 @@ export function TimelineProvider({
   useEffect(() => {
     const measure = () => {
       if (timelineRef.current) {
-        setViewportWidth(Math.max(320, timelineRef.current.clientWidth - columnWidth));
+        setViewportWidth(Math.max((config.endHour - config.startHour) * MIN_HOUR_WIDTH, timelineRef.current.clientWidth - columnWidth));
       }
     };
     measure();
@@ -107,7 +110,7 @@ export function TimelineProvider({
       window.removeEventListener('resize', measure);
       window.clearTimeout(timeout);
     };
-  }, [columnWidth]);
+  }, [columnWidth, config.startHour, config.endHour]);
 
   const totalMinutes = Math.max(60, (config.endHour - config.startHour) * 60);
   const safePercent = Math.max(25, Math.min(100, percentageInView));
@@ -258,7 +261,7 @@ export function TimelineHeader({ className, columnLabel = 'Agent' }: TimelineHea
         <div
           ref={columnRef}
           data-slot="timeline-header-column"
-          className="sticky left-0 z-20 flex w-[var(--timeline-column-width)] shrink-0 items-center border-r border-[var(--border)] bg-[var(--surface-sunken)] px-3 font-mono text-xs font-semibold uppercase tracking-wide text-[var(--text-subtle)]"
+          className="sticky left-0 z-20 flex w-[var(--timeline-column-width)] shrink-0 items-center border-r border-[var(--border)] bg-[var(--surface-sunken)] px-3 text-xs font-medium text-[var(--text-muted)]"
         >
           {columnLabel}
         </div>
@@ -267,7 +270,7 @@ export function TimelineHeader({ className, columnLabel = 'Agent' }: TimelineHea
             <div
               key={marker.hour}
               data-slot="timeline-hour-marker"
-              className="absolute inset-y-0 flex items-center pl-1.5 font-mono text-xs tabular-nums text-[var(--text-subtle)]"
+              className="absolute inset-y-0 flex items-center pl-1.5 font-mono text-xs tabular-nums text-[var(--text-muted)]"
               style={{ left: `${marker.position}px` }}
             >
               {marker.label}
@@ -495,7 +498,7 @@ export function TimelineCurrentTime({
     return () => window.clearInterval(interval);
   }, []);
 
-  const currentMinutes = now.getHours() * 60 + now.getMinutes();
+  const currentMinutes = now.getUTCHours() * 60 + now.getUTCMinutes();
   if (currentMinutes < config.startHour * 60 || currentMinutes > config.endHour * 60) {
     return null;
   }
