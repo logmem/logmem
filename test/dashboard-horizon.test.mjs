@@ -92,10 +92,11 @@ test("the form classes of the dashboard do not reuse a name of the shared design
   }
 });
 
-test("the admin page says that its sample charts are samples", () => {
+test("the admin billing page shows real workspace numbers only", () => {
   const page = read("app/(workspace)/admin/billing/page.tsx");
-  assert.ok(page.indexOf("These charts show sample numbers.") < page.indexOf("<UsageDashboard>"));
-  assert.doesNotMatch(page, /LIVE FLEET/);
+  assert.match(page, /<AdminBillingView initial=\{initial\} \/>/);
+  assert.doesNotMatch(page, /[Ss]ample|LIVE FLEET|UsageDashboard|SerfDashboard|<Meter/);
+  assert.match(read("app/(workspace)/admin/billing/admin-billing-view.tsx"), /label="Total Workspaces" value=\{data\.summary\.totalWorkspaces\}/);
 });
 
 test("a connected app keeps its name on a line of its own on a phone", () => {
