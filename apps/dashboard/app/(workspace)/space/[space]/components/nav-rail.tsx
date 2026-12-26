@@ -12,6 +12,7 @@ import {
   CalendarDays,
   Check,
   ChevronDown,
+  HeartPulse,
   Inbox,
   KeyRound,
   Library,
@@ -109,6 +110,7 @@ export function NavRail({
   const secondaryLinks = [
     { href: `/space/${space}/knowledge`, label: 'Knowledge', icon: Library },
     { href: `/space/${space}/schedule`, label: 'Schedule', icon: CalendarDays },
+    { href: `/space/${space}/health`, label: 'Health', icon: HeartPulse },
     { href: `/space/${space}/access`, label: 'Agent access', icon: KeyRound },
     { href: `/space/${space}/settings`, label: 'Space settings', icon: Settings },
   ];
@@ -126,6 +128,7 @@ export function NavRail({
     { href: `/space/${space}/agents`, label: 'Agents', icon: Bot },
     { href: `/space/${space}/knowledge`, label: 'Knowledge', icon: Library },
     { href: `/space/${space}/schedule`, label: 'Schedule', icon: CalendarDays },
+    { href: `/space/${space}/health`, label: 'Health', icon: HeartPulse },
     { href: `/space/${space}/access`, label: 'Agent access', icon: KeyRound },
     { href: `/space/${space}/settings`, label: 'Space settings', icon: Settings },
   ];

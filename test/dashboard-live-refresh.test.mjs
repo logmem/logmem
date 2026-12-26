@@ -5,7 +5,7 @@ import assert from "node:assert/strict";
 import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { createLiveLoop, nextDelay, POLL_MS, MAX_BACKOFF_MS, retryOnce, withTimeout } from "../apps/dashboard/lib/live-model.mjs";
-import { hasSessionCookie, renewHref, safeRenewTarget } from "../apps/dashboard/lib/server/routes.mjs";
+import { hasSessionCookie, renewHref, safeRenewTarget, signInHref } from "../apps/dashboard/lib/server/routes.mjs";
 
 const ROOT = join(import.meta.dirname, "..");
 const SPACE_DIR = join(ROOT, "apps/dashboard/app/(workspace)/space/[space]");
@@ -139,11 +139,18 @@ test("stop ends the loop, even with a read in flight", async () => {
   assert.deepEqual([log.refreshes, timers.length], [0, 0]);
 });
 
+test("sign-in returns to the page the person asked for, and only to a dashboard page", () => {
+  const back = (path, fallback = "/space/abc/today") => new URLSearchParams(signInHref(path, fallback).split("?")[1]).get("returnTo");
+  for (const page of ["/space/abc/inbox", "/space/abc/work", "/space/abc/plans", "/space/abc/work/x", "/space/abc/plans/Old%20plan", "/space/abc/settings"]) assert.equal(back(page), page);
+  for (const other of ["//evil.example", "https://evil.example/space/abc/work", "/space/abc/work/a..b", "/api/space/abc/pulse", "/space/denied", "", null, undefined]) assert.equal(back(other), "/space/abc/today", String(other));
+  assert.equal(back("/api/x", "https://evil.example"), "/select-space");
+});
+
 test("renewal returns only to a dashboard page", () => {
   assert.equal(safeRenewTarget("/space/abc/work"), "/space/abc/work");
   assert.equal(safeRenewTarget("/space/abc/settings"), "/space/abc/settings");
   assert.equal(safeRenewTarget("/space/abc/agents/claude-code"), "/space/abc/agents/claude-code");
-  for (const page of ["/space/abc/work/job-1", "/space/abc/plans", "/space/abc/decisions", "/space/abc/knowledge", "/space/abc/knowledge/fleet-truth", "/space/abc/plans/launch-q1", "/space/abc/plans/Old%20plan", "/space/abc/plans/caf%C3%A9", "/space/abc/tasks/handoff-1:2", "/space/abc/tasks/handoff-1%3A2", "/space/abc/work/a%40b"]) assert.equal(safeRenewTarget(page), page);
+  for (const page of ["/space/abc/work/job-1", "/space/abc/plans", "/space/abc/decisions", "/space/abc/health", "/space/abc/knowledge", "/space/abc/knowledge/fleet-truth", "/space/abc/plans/launch-q1", "/space/abc/plans/Old%20plan", "/space/abc/plans/caf%C3%A9", "/space/abc/tasks/handoff-1:2", "/space/abc/tasks/handoff-1%3A2", "/space/abc/work/a%40b"]) assert.equal(safeRenewTarget(page), page);
   for (const bad of ["//evil.example", "https://evil.example/space/abc/work", "/space/abc/../x", "/space/abc/agents/a%2f..%2fb",
     "/space/abc/agents/%5cevil", "/space/abc/agents/a/b", "/space/abc/work/a..b", "/space/abc/plans/a%2F..%2Fb", "/space/abc/plans/a%5Cb", "/space/abc/plans/..", "/space/abc/plans/%2e%2e", "/space/abc/plans/%0Aa", "/space/abc/plans/%E0", "/space/abc/tasks/a/b", "/space/abc/knowledge/a/b", "/space/abc/unknown", "/sign-in", "", null]) {
     assert.equal(safeRenewTarget(bad), "/select-space", String(bad));

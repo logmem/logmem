@@ -21,6 +21,7 @@ import {
   renewHref,
   safeReturnTo,
   SELECT_SPACE_PATH,
+  signInHref,
   spacePath,
   validSpaceId,
 } from './routes.mjs';
@@ -41,12 +42,8 @@ async function nodeRequest() {
 
 export { safeReturnTo, spacePath, validSpaceId };
 
-export function signInHref(returnTo: string): string {
-  return `/sign-in?returnTo=${encodeURIComponent(safeReturnTo(returnTo))}`;
-}
-
-function redirectForAccessError(error: unknown, returnTo: string): never {
-  if (isSignInRequired(error)) redirect(signInHref(returnTo));
+async function redirectForAccessError(error: unknown, returnTo: string): Promise<never> {
+  if (isSignInRequired(error)) redirect(signInHref((await headers()).get(PATH_HEADER), returnTo));
   if (isMembershipDenial(error)) redirect(ACCESS_DENIED_PATH);
   throw error;
 }
@@ -77,10 +74,9 @@ export async function requireSession(returnTo: string) {
   if (session.status !== 'signed-in' || !session.userId) {
     // Clerk tokens last 60 s, so a sleeping tab returns with a stale one. Renew it on the same
     // screen first. /renew goes to sign-in when that fails.
-    if (hasSessionCookie(req.headers.cookie)) {
-      redirect(renewHref((await headers()).get(PATH_HEADER) ?? returnTo));
-    }
-    redirect(signInHref(returnTo));
+    const path = (await headers()).get(PATH_HEADER);
+    if (hasSessionCookie(req.headers.cookie)) redirect(renewHref(path ?? returnTo));
+    redirect(signInHref(path, returnTo));
   }
   return { req, session: session as Required<Pick<Session, 'userId'>> & Session };
 }
@@ -118,7 +114,7 @@ export const requireSpace = cache(async (space: string, action: SpaceAction = 'r
   try {
     workspaces = await listViewerWorkspaces(session.userId);
   } catch (error) {
-    redirectForAccessError(error, returnTo);
+    return redirectForAccessError(error, returnTo);
   }
   const workspace = workspaces.find((w) => w.spaces.some((s) => s.id === space));
   if (!workspace) redirect(ACCESS_DENIED_PATH);
@@ -129,6 +125,6 @@ export const requireSpace = cache(async (space: string, action: SpaceAction = 'r
       { session: async () => session },
     );
   } catch (error) {
-    redirectForAccessError(error, returnTo);
+    return redirectForAccessError(error, returnTo);
   }
 });
