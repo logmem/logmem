@@ -1,10 +1,14 @@
+import { Suspense } from 'react';
 import { RetryButton, StatePanel } from '../../../../../components/ui';
 import { relativeTime } from '../../../../../lib/inbox-model.mjs';
 import type { AccessData } from '../../../../../lib/server/access';
 import { EndAccessButton } from './end-access-button';
 
+type Props = { space: string } & Pick<AccessData, 'apps' | 'ownAppsOnly' | 'canDisconnect' | 'now'>;
+
 /** The apps that signed in to this space. It shows recorded connections only, not whether an app is online. */
-export function ConnectedApps({ space, apps, ownAppsOnly, canDisconnect, now }: { space: string } & Pick<AccessData, 'apps' | 'ownAppsOnly' | 'canDisconnect' | 'now'>) {
+export function ConnectedApps(props: Props) {
+  const { ownAppsOnly } = props;
   return (
     <section
       aria-labelledby="connected-apps-h"
@@ -25,6 +29,18 @@ export function ConnectedApps({ space, apps, ownAppsOnly, canDisconnect, now }: 
           Open the setup guide
         </a>
       </div>
+      {/* The storage of the sign-ins is separate, so a slow one delays only this list. */}
+      <Suspense fallback={<p role="status" className="text-sm text-[var(--text-muted)]">Reading the connected apps…</p>}>
+        <AppList {...props} />
+      </Suspense>
+    </section>
+  );
+}
+
+async function AppList({ space, apps: reading, ownAppsOnly, canDisconnect, now }: Props) {
+  const apps = await reading;
+  return (
+    <>
       {apps === null ? (
         <StatePanel
           variant="error"
@@ -76,6 +92,6 @@ export function ConnectedApps({ space, apps, ownAppsOnly, canDisconnect, now }: 
           ))}
         </ul>
       )}
-    </section>
+    </>
   );
 }

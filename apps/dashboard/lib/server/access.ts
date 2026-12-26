@@ -47,8 +47,8 @@ export interface AccessData {
   /** manage: may make and revoke keys. Any other value says why not. */
   keyAccess: 'manage' | 'member' | 'fleet' | 'archived';
   canDisconnect: boolean;
-  /** null: the sign-in storage could not be read. */
-  apps: ConnectedApp[] | null;
+  /** Not awaited: the keys must not wait for the sign-in storage. null: it could not be read. */
+  apps: Promise<ConnectedApp[] | null>;
   ownAppsOnly: boolean;
   now: number;
   flags: AccessFlag[];
@@ -61,9 +61,9 @@ export async function getAccessData(space: string): Promise<AccessData> {
   const now = Date.now();
   const snippets = buildConnectSnippets(space) as ConnectSnippet[];
   const keyAccess = viewer.isFleetAdmin ? 'fleet' : !viewer.permissions.canManageConnections ? 'member' : viewer.space.status === 'archived' ? 'archived' : 'manage';
-  const [view, apps, keys] = await Promise.all([
+  const apps = listSpaceApps(viewer).then((list: any[]) => buildAppRows(list) as ConnectedApp[]).catch(() => null);
+  const [view, keys] = await Promise.all([
     buildView(viewer.redis, viewer.namespace, 'settings', {}, now).catch(() => null),
-    listSpaceApps(viewer).then((list: any[]) => buildAppRows(list) as ConnectedApp[]).catch(() => null),
     keyAccess === 'manage'
       ? (async () => buildKeyRows(await listSpaceKeys(viewer, { redis: customerRedis(process.env) })) as AgentKey[])().catch(() => null)
       : [],
