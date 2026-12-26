@@ -113,7 +113,7 @@ export function ReassignDialog({
         if (request.current?.key !== key) request.current = { key, id: crypto.randomUUID() };
         const res = await run('reassign', { type: target.type, id: target.id, to, reason, expected_owner: target.owner, request_id: request.current.id }, { refresh });
         if (!res.ok) return res.error;
-        onSaved(`Reassigned to ${name}.`);
+        onSaved(`Reassigned to ${name === 'You' ? 'you' : name.replace(/^human:/, '')}.`);
         return null;
       }}
       onClose={onClose}

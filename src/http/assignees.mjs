@@ -19,12 +19,12 @@ export async function agentAssignees(store) {
   return out;
 }
 
-/** The members of a workspace who can edit this space. */
+/** The members of a workspace who can edit this space. The label is their email, as on the Team page. */
 export function memberAssignees(workspace, spaceId) {
   return Object.keys(workspace.members).flatMap((id) => {
     try {
       accessPolicy(workspace, id, spaceId, "write");
-      return [{ id: `human:${id}`, label: workspace.members[id].name || `human:${id}` }];
+      return [{ id: `human:${id}`, label: workspace.members[id].label || workspace.members[id].name || `human:${id}` }];
     } catch {
       return [];
     }

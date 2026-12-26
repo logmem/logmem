@@ -259,6 +259,21 @@ test("a manager gives a job to an agent or to a person who can edit the space", 
   assert.equal(view.ownerRef, `human:${GUEST}`);
 });
 
+test("a job with no owner can get one, and only while it still has none", async () => {
+  const t = await team();
+  const give = (id, n) => t.run("reassign", { type: "job", id, to: "agent:atlas", expected_owner: "", reason: "Nobody has it", request_id: `8888888${n}-2222` });
+  await t.store.setWho("job", "bare", { title: "No Now" });
+  await t.store.setWho("job", "staged", { title: "Only a stage" });
+  await t.store.setNow("job", "staged", { stage: "open" });
+  await t.store.setWho("job", "empty", { title: "Null owner", owner: null });
+  await t.store.setNow("job", "empty", { stage: "open", owner: null });
+  for (const [n, id] of ["bare", "staged", "empty"].entries()) {
+    await give(id, n);
+    assert.equal((await t.store.getNow("job", id)).owner, "agent:atlas");
+    await assert.rejects(give(id, n + 5), refused(409));
+  }
+});
+
 test("a manager gives a task to another person, and its ticks stay", async () => {
   const t = await team();
   await createBlocker(t.store, { trail: "t-1", to: me, by: "agent:atlas", where: "job:ship", summary: "Add the token", created_at: 1, walkthrough: normalizeWalkthrough({ steps: [{ title: "Open", go: "Settings" }, { title: "Save", go: "Settings" }], reply: "Done" }) });
@@ -278,6 +293,8 @@ test("the list of new owners holds registered agents and people who can edit", a
   assert.deepEqual((await agentAssignees(t.store)).map((a) => a.id).sort(), ["agent:atlas", "agent:nova"]);
   assert.deepEqual(memberAssignees(w, t.space.id).map((a) => a.id).sort(), [me, `human:${GUEST}`].sort());
   assert.deepEqual(memberAssignees(w, "another"), []);
+  w.members[GUEST].label = "sam@example.com";
+  assert.equal(memberAssignees(w, t.space.id).find((a) => a.id === `human:${GUEST}`).label, "sam@example.com");
 });
 
 test("a manager resolves a request with a reply, and only once", async () => {

@@ -18,7 +18,7 @@ export async function GET(req: Request, { params }: { params: Promise<{ space: s
   if (!viewer.permissions.canManageMembers) return Response.json({ error: 'forbidden' }, { status: 403, headers });
   try {
     const { w } = await readWorkspace(customerRedis(process.env), viewer.workspaceId);
-    const people = memberAssignees(w, viewer.spaceId);
+    const people = memberAssignees(w, viewer.spaceId).map((p) => (p.id === viewer.person ? { ...p, label: 'You' } : p));
     // A task is work for a person. Only a job can go to an agent.
     const agents = new URL(req.url).searchParams.get('type') === 'job' ? await agentAssignees(readStore(viewer)) : [];
     return Response.json({ agents, people }, { headers });
