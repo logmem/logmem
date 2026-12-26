@@ -115,7 +115,7 @@ export function PlannedRunsView({ data }: { data: PlannedRunsData }) {
   return (
     <div className="space-y-3">
       {/* Toolbar */}
-      <div className="flex flex-wrap items-center justify-between gap-3 rounded-[var(--radius-md)] border border-[var(--border)] bg-[var(--surface)] px-4 py-3">
+      <div className="flex flex-wrap items-center justify-between gap-3 lm-soft px-5 py-4 md:px-6">
         <div className="flex flex-wrap items-center gap-3">
           <div
             role="group"
@@ -164,7 +164,7 @@ export function PlannedRunsView({ data }: { data: PlannedRunsData }) {
       <div
         role="tablist"
         aria-label="Days this week"
-        className="grid grid-cols-7 gap-1.5 rounded-[var(--radius-md)] border border-[var(--border)] bg-[var(--surface)] p-1.5"
+        className="grid grid-cols-7 gap-1.5 lm-soft p-1.5"
       >
         {data.days.map((d, i) => (
           <button
@@ -207,7 +207,7 @@ export function PlannedRunsView({ data }: { data: PlannedRunsData }) {
       <div className="grid gap-3 lg:grid-cols-12">
         <div className="min-w-0 space-y-3 lg:col-span-8">
           {scale === 'day' && day ? (
-            <div className="overflow-hidden rounded-[var(--radius-md)] border border-[var(--border)] bg-[var(--surface)]">
+            <div className="overflow-hidden lm-soft">
               <div className="flex items-center justify-between border-b border-[var(--border)] px-4 py-2">
                 <h3 className="text-sm font-semibold text-[var(--text)]">
                   {WEEKDAY_LONG[day.weekday]}, {MONTH_SHORT[day.month - 1]} {day.day}
@@ -324,7 +324,7 @@ export function PlannedRunsView({ data }: { data: PlannedRunsData }) {
               </div>
             </div>
           ) : (
-            <div className="overflow-x-auto rounded-[var(--radius-md)] border border-[var(--border)] bg-[var(--surface)]">
+            <div className="overflow-x-auto lm-soft">
               <table className="w-full min-w-[720px] text-left text-xs">
                 <caption className="sr-only">Planned runs this week by owner and day, ET</caption>
                 <thead>
@@ -384,7 +384,7 @@ export function PlannedRunsView({ data }: { data: PlannedRunsData }) {
         <aside className="space-y-3 lg:col-span-4" aria-label="Run details and open items">
           {selectedRun ? <RunDetail run={selectedRun} block={selected.block} /> : null}
 
-          <section className="rounded-[var(--radius-md)] border border-[var(--border)] bg-[var(--surface)] p-4">
+          <section className="lm-soft p-5 md:p-6">
             <h3 className="mb-2 flex items-center gap-1.5 text-sm font-semibold text-[var(--text)]">
               <AlertTriangle className="size-4 text-[var(--warning)]" aria-hidden />
               Urgent triggers ({data.urgentTriggers.length})
@@ -399,7 +399,7 @@ export function PlannedRunsView({ data }: { data: PlannedRunsData }) {
             </ol>
           </section>
 
-          <section className="rounded-[var(--radius-md)] border border-[var(--border)] bg-[var(--surface)] p-4">
+          <section className="lm-soft p-5 md:p-6">
             <h3 className="mb-2 flex items-center gap-1.5 text-sm font-semibold text-[var(--text)]">
               <CircleDot className="size-4 text-[var(--text-muted)]" aria-hidden />
               Open items
@@ -434,7 +434,7 @@ export function PlannedRunsView({ data }: { data: PlannedRunsData }) {
 function RunDetail({ run, block }: { run: PlannedRunDef; block: PlannedRunBlock | null }) {
   const picker = run.picker;
   return (
-    <section className="rounded-[var(--radius-md)] border border-[var(--border)] bg-[var(--surface)] p-4">
+    <section className="lm-soft p-5 md:p-6">
       <div className="mb-2 flex items-start justify-between gap-2">
         <div className="min-w-0">
           <h3 className="text-sm font-semibold text-[var(--text)]">{run.title}</h3>

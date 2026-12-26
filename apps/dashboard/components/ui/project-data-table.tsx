@@ -89,7 +89,7 @@ export const ProjectDataTable = ({
   ];
 
   return (
-    <div className="rounded-[var(--radius-lg)] border border-[var(--border)] bg-[var(--surface)] text-[var(--text)] shadow-[var(--shadow-1)]">
+    <div className="lm-soft text-[var(--text)]">
       <div className="relative w-full overflow-x-auto">
         <Table className="min-w-[44rem]">
           <TableHeader>

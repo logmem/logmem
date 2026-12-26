@@ -42,7 +42,7 @@ export function CommentsSection({
       ) : items.length === 0 ? (
         <p className="text-sm text-[var(--text-muted)]">{problem === 'missing' ? missingText : 'No comments yet.'}</p>
       ) : (
-        <ul className="divide-y divide-[var(--border)] rounded-[var(--radius-md)] border border-[var(--border)] bg-[var(--surface)]">
+        <ul className="divide-y divide-[var(--border)] lm-soft">
           {items.map((c) => (
             <li key={c.trail ?? c.ts} className="space-y-1 px-4 py-3">
               <p className="text-xs text-[var(--text-muted)] break-all">

@@ -46,7 +46,7 @@ export default async function WorkspaceSpaceLayout({
         canImport={Boolean(viewer.permissions?.canImport)}
       />
       <div className="flex min-w-0 flex-1 flex-col">
-        <main className="mx-auto w-full max-w-[var(--content-max)] flex-1 p-4 pb-20 md:p-8 md:pb-8">
+        <main className="mx-auto w-full max-w-[var(--content-max)] flex-1 p-4 pb-20 md:px-9 md:pb-10">
           <LiveRefresh key={space} space={space} rev={rev} />
           {/* One boundary for every page. It shows on the first load of a space. On a tab change
               React keeps the old page until the new one is ready. A loading.tsx would not. */}

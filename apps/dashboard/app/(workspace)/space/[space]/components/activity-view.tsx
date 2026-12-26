@@ -133,7 +133,7 @@ export function ActivityView({ entries, now }: { entries: ActivityEntry[]; now: 
           label="Space activity timeline"
         />
       ) : (
-        <ul className="overflow-hidden rounded-[var(--radius-md)] border border-[var(--border)] bg-[var(--surface)]">
+        <ul className="overflow-hidden lm-soft">
           {shown.map((e) => (
             <EntryRow
               key={e.key}

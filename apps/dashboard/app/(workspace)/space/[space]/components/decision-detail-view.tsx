@@ -2,7 +2,6 @@
 
 import Link from 'next/link';
 import { useState } from 'react';
-import { ArrowLeft } from 'lucide-react';
 import { CopyId, DecisionApprovalTray, InboxUndoToast, PageHeader } from '../../../../../components/ui';
 import { toTrayItem } from '../../../../../lib/decisions-model.mjs';
 import type { DecisionDetail } from '../../../../../lib/server/decisions';
@@ -18,15 +17,14 @@ export function DecisionDetailView({ space, title, waiting, answered, action, jo
   const answer = useDecisionAnswer(space, setNotice);
 
   return (
-    <div className="max-w-3xl space-y-6 font-sans">
-      <div className="space-y-2">
-        <Link href={`/space/${space}/decisions`} className={`inline-flex min-h-[32px] items-center gap-1.5 text-xs font-medium text-[var(--text-muted)] hover:text-[var(--link)] ${FOCUS}`}>
-          <ArrowLeft aria-hidden="true" className="h-3.5 w-3.5" />
-          Back to Decisions
-        </Link>
-        <PageHeader title={title} actions={<CopyId id={comments.target.id} label={`Copy ${comments.target.id}`} />} />
+    <div className="lm-narrow space-y-6 font-sans">
+      <PageHeader
+        back={{ href: `/space/${space}/decisions`, label: 'Back to Decisions' }}
+        title={title}
+        actions={<CopyId id={comments.target.id} label={`Copy ${comments.target.id}`} />}
+      >
         {jobHref && <Link href={jobHref} className={`inline-flex min-h-[32px] items-center text-sm text-[var(--link)] hover:underline ${FOCUS}`}>Open its job</Link>}
-      </div>
+      </PageHeader>
 
       {waiting ? (
         <DecisionApprovalTray
@@ -39,7 +37,7 @@ export function DecisionDetailView({ space, title, waiting, answered, action, jo
           onAction={answer}
         />
       ) : answered ? (
-        <ul className="rounded-[var(--radius-md)] border border-[var(--border)] bg-[var(--surface)]">
+        <ul className="lm-soft">
           <AnsweredRow d={answered} now={now} />
         </ul>
       ) : (

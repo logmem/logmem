@@ -281,14 +281,14 @@ export function ActivityTimeline({
       role="region"
       aria-label={label}
       className={cn(
-        'rounded-[var(--radius-md)] border border-[var(--border)] bg-[var(--surface)]',
+        'lm-soft',
         className,
       )}
     >
       <div
         ref={scrollerRef}
         onKeyDown={onKeyDown}
-        className={cn('px-4 py-3', maxHeight !== undefined && 'overflow-y-auto')}
+        className={cn('px-4 pb-4 pt-5', maxHeight !== undefined && 'overflow-y-auto')}
         style={
           maxHeight !== undefined
             ? { maxHeight: typeof maxHeight === 'number' ? `${maxHeight}px` : maxHeight }

@@ -13,7 +13,7 @@ export default async function InvitePage() {
   const token = (await cookies()).get(INVITE_COOKIE)?.value;
   return (
     <main className="flex min-h-screen items-center justify-center bg-[var(--bg)] p-4 font-sans text-[var(--text)] antialiased">
-      <div className="w-full max-w-lg space-y-4 rounded-[var(--radius-md)] border border-[var(--border)] bg-[var(--surface)] p-6 shadow-sm">
+      <div className="w-full max-w-lg space-y-4 lm-soft p-6">
         {token ? <OpenInvitation token={token} /> : <NoInvitation />}
       </div>
     </main>

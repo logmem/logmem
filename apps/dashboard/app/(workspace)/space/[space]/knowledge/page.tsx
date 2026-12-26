@@ -31,7 +31,7 @@ export default async function KnowledgePage({ params }: { params: Promise<{ spac
         ) : channels.length === 0 ? (
           <StatePanel variant="empty" title="No channels yet." detail="A channel appears here when an agent writes a note to it." />
         ) : (
-          <ul className="divide-y divide-[var(--border)] rounded-[var(--radius-md)] border border-[var(--border)] bg-[var(--surface)]">
+          <ul className="divide-y divide-[var(--border)] lm-soft">
             {channels.map((c) => (
               <li key={c.id} className="space-y-1 px-4 py-3">
                 <h3 className="flex flex-wrap items-center gap-2 text-sm font-semibold text-[var(--text)]">

@@ -16,7 +16,7 @@ export default async function WorkPage({ params }: { params: Promise<{ space: st
     <div className="space-y-6 font-sans">
       <PageHeader
         title="Work"
-        subtitle={`Jobs in space:${space} · one owner, one stage, and its own log.`}
+        subtitle="Each job has one owner, one stage and its own log."
       />
       <WorkTabs space={space} current="work" />
       {unavailable ? (

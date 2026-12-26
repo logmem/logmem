@@ -16,7 +16,7 @@ export default async function PlanPage({ params }: { params: Promise<{ space: st
 
   return (
     <div className="space-y-6 font-sans">
-      <PageHeader title="Plan" subtitle={`space:${space}`} />
+      <PageHeader title="Plan" />
       {unavailable ? (
         <StatePanel variant="error" title="This plan could not be read right now." detail="Nothing is shown because an empty plan would be wrong." action={<RetryButton />} />
       ) : (

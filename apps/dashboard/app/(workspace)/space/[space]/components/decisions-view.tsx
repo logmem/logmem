@@ -42,7 +42,7 @@ export function DecisionsView({ space, open, later, answered, person, canApprove
   );
 
   return (
-    <div className="space-y-6">
+    <div className="lm-overlap space-y-6">
       <section aria-labelledby={open.length ? 'decisions-open' : undefined} aria-label={open.length ? undefined : 'Open'}>
         {open.length ? tray('decisions-open', 'Open', 'irreversible first, then oldest', open) : <StatePanel variant="empty" title="No open decisions." detail="New questions from agents appear here." />}
       </section>
@@ -91,7 +91,7 @@ function AnsweredSection({ space, answered, now }: { space: string; answered: An
           {shown.length === 0 ? (
             <StatePanel variant="empty" title="No answered decisions match." detail="Clear the search or pick All agents." />
           ) : (
-            <ul className="divide-y divide-[var(--border)] rounded-[var(--radius-md)] border border-[var(--border)] bg-[var(--surface)]">
+            <ul className="divide-y divide-[var(--border)] lm-soft">
               {shown.slice(0, showAll ? undefined : FIRST).map((d) => (
                 <AnsweredRow key={d.trail} d={d} now={now} commentsHref={decisionCommentsHref(space, d.trail)} />
               ))}

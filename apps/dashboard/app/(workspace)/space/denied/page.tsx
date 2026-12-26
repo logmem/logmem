@@ -6,7 +6,7 @@ export default async function SpaceDeniedPage() {
   await requireSession('/select-space');
   return (
     <main className="min-h-screen flex items-center justify-center bg-[var(--bg)] text-[var(--text)] p-4">
-      <div className="w-full max-w-lg p-8 border border-[var(--border)] rounded-lg bg-[var(--surface)] shadow-sm">
+      <div className="w-full max-w-lg p-8 lm-soft">
         <h1 className="text-xl mb-2">You don&apos;t have access to this space</h1>
         <p className="text-sm text-[var(--text-muted)] mb-6">
           Your account is signed in. This space is not one you can open. Ask a workspace admin if you need an invitation.

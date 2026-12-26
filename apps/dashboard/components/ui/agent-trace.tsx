@@ -574,7 +574,7 @@ export function AgentTrace({
         } as React.CSSProperties
       }
       className={cn(
-        'group/trace @container/trace w-full overflow-hidden rounded-[var(--radius-md)] border border-[var(--border)] bg-[var(--surface)] text-[var(--text)]',
+        'group/trace @container/trace w-full overflow-hidden lm-soft text-[var(--text)]',
         className,
       )}
       {...rest}

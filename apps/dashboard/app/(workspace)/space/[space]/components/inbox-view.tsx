@@ -51,6 +51,7 @@ import {
   InboxSectionTabs,
   InboxUndoToast,
   KnowledgeGraph,
+  PageHeader,
   StatePanel,
   StatusStrip,
 } from '../../../../../components/ui';
@@ -565,13 +566,32 @@ export function InboxView({
 
   return (
     <div className="space-y-3.5 font-sans text-[var(--text)]">
-      {/* Header row — compact, no eyebrow above H1 */}
-      <header className="flex flex-wrap items-center justify-between gap-2.5">
-        <div className="flex flex-wrap items-baseline gap-2.5">
-          <h1 className="font-heading text-lg font-bold tracking-tight text-[var(--text)]">
-            Inbox
-          </h1>
-          <span className="hidden items-center gap-1 font-mono text-xs text-[var(--text-subtle)] sm:inline-flex">
+      <PageHeader
+        title="Inbox"
+        subtitle="What waits for your answer, and what your agents asked each other."
+        actions={
+          <>
+            <AgentCombobox
+              options={agentOptions}
+              value={agentFilter}
+              onChange={(val) => {
+                setAgentFilter(val);
+                setPage(1);
+              }}
+              inputRef={comboboxInputRef}
+            />
+            <button
+              type="button"
+              onClick={() => setMapOpen(true)}
+              className={`inline-flex min-h-[44px] items-center gap-1.5 rounded-[var(--radius-md)] border border-[var(--border)] bg-[var(--surface)] px-4 text-sm font-medium text-[var(--text)] hover:border-[var(--border-strong)] ${FOCUS}`}
+            >
+              <Network className="h-3.5 w-3.5 text-[var(--brand)]" aria-hidden="true" />
+              Request map
+            </button>
+          </>
+        }
+      >
+          <span className="hidden items-center gap-1 font-mono text-xs text-[var(--text-muted)] md:inline-flex">
             <kbd className="rounded border border-[var(--border)] bg-[var(--surface)] px-1.5 py-0.5 text-xs">j</kbd>
             <kbd className="rounded border border-[var(--border)] bg-[var(--surface)] px-1.5 py-0.5 text-xs">k</kbd>
             move ·
@@ -582,28 +602,7 @@ export function InboxView({
             <kbd className="rounded border border-[var(--border)] bg-[var(--surface)] px-1.5 py-0.5 text-xs">/</kbd>
             filter
           </span>
-        </div>
-
-        <div className="flex flex-wrap items-center gap-2">
-          <AgentCombobox
-            options={agentOptions}
-            value={agentFilter}
-            onChange={(val) => {
-              setAgentFilter(val);
-              setPage(1);
-            }}
-            inputRef={comboboxInputRef}
-          />
-          <button
-            type="button"
-            onClick={() => setMapOpen(true)}
-            className={`inline-flex min-h-[38px] items-center gap-1.5 rounded-[var(--radius-md)] border border-[var(--border)] bg-[var(--surface)] px-3 text-xs font-semibold text-[var(--text)] hover:border-[var(--border-strong)] ${FOCUS}`}
-          >
-            <Network className="h-3.5 w-3.5 text-[var(--brand)]" aria-hidden="true" />
-            Request map
-          </button>
-        </div>
-      </header>
+      </PageHeader>
 
       {unavailable && (
         <StatePanel
@@ -752,7 +751,7 @@ export function InboxView({
         </div>
 
         {/* Fleet right now */}
-        <div className="space-y-2 rounded-[var(--radius-md)] border border-[var(--border)] bg-[var(--surface)] p-3.5">
+        <div className="space-y-2 lm-soft p-5">
           <div className="flex flex-wrap items-center gap-2">
             <span className="text-xs font-semibold text-[var(--text)]">Fleet right now</span>
             <span className="text-xs text-[var(--text-muted)]">
@@ -839,7 +838,7 @@ export function InboxView({
                 All decisions
               </Link>
             </div>
-            <p className="rounded-[var(--radius-md)] border border-[var(--border)] bg-[var(--surface)] px-3.5 py-2.5 text-sm text-[var(--text-muted)]">
+            <p className="lm-soft px-5 py-4 md:px-6 text-sm text-[var(--text-muted)]">
               All clear — no decisions waiting on you.
             </p>
           </>
@@ -875,11 +874,11 @@ export function InboxView({
         </div>
 
         {humanTotal === 0 ? (
-          <p className="rounded-[var(--radius-md)] border border-[var(--border)] bg-[var(--surface)] px-3.5 py-2.5 text-sm text-[var(--text-muted)]">
+          <p className="lm-soft px-5 py-4 md:px-6 text-sm text-[var(--text-muted)]">
             All clear — no handoffs or tasks addressed directly to you.
           </p>
         ) : (
-          <ul className="divide-y divide-[var(--border)] rounded-[var(--radius-md)] border border-[var(--border)] bg-[var(--surface)]">
+          <ul className="divide-y divide-[var(--border)] lm-soft">
             {shownHumanQueue.map((r: InboxItem) => {
               const kind = classify(r, now);
               return (
@@ -1057,11 +1056,11 @@ export function InboxView({
         </div>
 
         {visibleReviews.length === 0 ? (
-          <p className="rounded-[var(--radius-md)] border border-[var(--border)] bg-[var(--surface)] px-3.5 py-2.5 text-sm text-[var(--text-muted)]">
+          <p className="lm-soft px-5 py-4 md:px-6 text-sm text-[var(--text-muted)]">
             All clear — no reviews waiting.
           </p>
         ) : (
-          <ul className="divide-y divide-[var(--border)] rounded-[var(--radius-md)] border border-[var(--border)] bg-[var(--surface)]">
+          <ul className="divide-y divide-[var(--border)] lm-soft">
             {visibleReviews.map((item) => (
               <li
                 key={item.job}
@@ -1150,7 +1149,7 @@ export function InboxView({
       {/* Section 5: Agent-to-agent handoffs (collapsed by default with count) */}
       <section
         id="inbox-agent-handoffs"
-        className="scroll-mt-16 rounded-[var(--radius-md)] border border-[var(--border)] bg-[var(--surface)]"
+        className="scroll-mt-16 lm-soft"
       >
         <button
           type="button"
@@ -1220,7 +1219,7 @@ export function InboxView({
               </div>
             )}
 
-            <div className="rounded-[var(--radius-md)] border border-[var(--border)] bg-[var(--surface)]">
+            <div className="lm-soft">
               <div className="flex items-center gap-3 border-b border-[var(--border)] px-3 py-1 text-xs text-[var(--text-subtle)]">
                 <label className="flex min-h-[36px] items-center">
                   <input
@@ -1353,7 +1352,7 @@ export function InboxView({
       {/* Section 6: Accepted handoffs archive (collapsed by default) */}
       <section
         id="inbox-archive"
-        className="scroll-mt-16 rounded-[var(--radius-md)] border border-[var(--border)] bg-[var(--surface)]"
+        className="scroll-mt-16 lm-soft"
       >
         <button
           type="button"

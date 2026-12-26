@@ -103,7 +103,7 @@ export function SetupGuide({ space, person, facts, canManage }: { space: string;
   };
 
   return (
-    <section aria-labelledby="setup-h" className="rounded-[var(--radius-md)] border border-[var(--brand)] bg-[var(--surface)] font-sans">
+    <section aria-labelledby="setup-h" className="lm-soft font-sans">
       <div className="flex flex-wrap items-center justify-between gap-3 px-4 py-3">
         <div className="min-w-0">
           <h2 id="setup-h" className="font-heading text-base font-semibold text-[var(--text)]">{facts.fresh ? 'Your space is ready' : 'Set up this space'}</h2>

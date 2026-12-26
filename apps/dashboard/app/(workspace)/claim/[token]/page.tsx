@@ -42,7 +42,7 @@ export default async function ClaimSpacePage({
           signedInEmail={session.email || ''}
         />
       ) : (
-        <div className="w-full max-w-lg rounded-[var(--radius-md)] border border-[var(--border)] bg-[var(--surface)] p-6 space-y-4">
+        <div className="w-full max-w-lg lm-soft p-6 space-y-4">
           <h1 className="font-heading text-xl font-bold text-[var(--text)]">
             Claim link unavailable
           </h1>

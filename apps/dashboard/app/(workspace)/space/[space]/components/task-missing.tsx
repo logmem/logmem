@@ -5,7 +5,7 @@ import { PageHeader, RetryButton, StatePanel } from '../../../../../components/u
 export function TaskMissing({ space, unavailable }: { space: string; unavailable: boolean }) {
   return (
     <div className="space-y-6 font-sans">
-      <PageHeader title="Task" subtitle={`space:${space}`} />
+      <PageHeader title="Task" />
       {unavailable ? (
         <StatePanel
           variant="error"

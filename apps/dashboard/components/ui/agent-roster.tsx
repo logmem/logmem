@@ -200,7 +200,7 @@ export function AgentRoster({
       </p>
 
       {shown.length === 0 ? (
-        <p className="rounded-[var(--radius-md)] border border-[var(--border)] bg-[var(--surface)] px-4 py-8 text-center text-sm text-[var(--text-muted)]">
+        <p className="lm-soft px-4 py-8 text-center text-sm text-[var(--text-muted)]">
           No agents match this filter.
         </p>
       ) : (

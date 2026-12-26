@@ -117,7 +117,7 @@ export function DailyTimelineScheduler({
     <section
       data-slot="daily-timeline-scheduler"
       className={cn(
-        'rounded-[var(--radius-md)] border border-[var(--border)] bg-[var(--surface)]',
+        'lm-soft',
         className,
       )}
     >

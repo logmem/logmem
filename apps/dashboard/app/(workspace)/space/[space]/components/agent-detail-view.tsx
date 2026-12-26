@@ -2,7 +2,6 @@
 
 import * as React from 'react';
 import Link from 'next/link';
-import { ArrowLeft } from 'lucide-react';
 import {
   ActivityTimeline,
   AgentStatus,
@@ -48,23 +47,15 @@ export function AgentDetailView({ space, agent, now }: AgentDetailViewProps) {
 
   return (
     <div className="space-y-6 font-sans">
-      <div className="space-y-2">
-        <Link
-          href={`/space/${encodeURIComponent(space)}/agents`}
-          className="inline-flex items-center gap-1.5 text-xs font-medium text-[var(--text-muted)] hover:text-[var(--link)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus)]"
-        >
-          <ArrowLeft aria-hidden="true" className="size-3.5" />
-          Back to Agents
-        </Link>
-        <PageHeader
-          title={agent.name}
-          subtitle={
-            agent.role ||
-            `agent:${agent.id} in space:${space} · reporting activity, not runtime reachability.`
-          }
-          actions={<CopyId id={`agent:${agent.id}`} label={`Copy agent:${agent.id}`} />}
-        />
-      </div>
+      <PageHeader
+        back={{ href: `/space/${encodeURIComponent(space)}/agents`, label: 'Back to Agents' }}
+        title={agent.name}
+        subtitle={
+          agent.role ||
+          `agent:${agent.id} in space:${space} · reporting activity, not runtime reachability.`
+        }
+        actions={<CopyId id={`agent:${agent.id}`} label={`Copy agent:${agent.id}`} />}
+      />
 
       <section aria-label="Agent summary metrics" className="lm-stat-grid">
         <StatTile label="Status" value={agent.statusLabel} note={agent.surface ? `via ${agent.surface}` : 'reporting status'} />
@@ -134,7 +125,7 @@ export function AgentDetailView({ space, agent, now }: AgentDetailViewProps) {
       {agent.recap?.summary ? (
         <section
           aria-labelledby="agent-recap-h"
-          className="rounded-[var(--radius-md)] border border-[var(--border)] bg-[var(--surface)] p-4"
+          className="lm-soft p-5 md:p-6"
         >
           <div className="flex flex-wrap items-center justify-between gap-2">
             <h2 id="agent-recap-h" className="font-heading text-sm font-semibold text-[var(--text)]">
@@ -162,7 +153,7 @@ export function AgentDetailView({ space, agent, now }: AgentDetailViewProps) {
           <h2 id="agent-handoffs-h" className="font-heading text-base font-semibold text-[var(--text)]">
             Open handoffs ({agent.handoffs.length})
           </h2>
-          <ul className="divide-y divide-[var(--border)] rounded-[var(--radius-md)] border border-[var(--border)] bg-[var(--surface)]">
+          <ul className="divide-y divide-[var(--border)] lm-soft">
             {agent.handoffs.map((h) => (
               <li key={h.id} className="space-y-1 px-4 py-3 text-sm">
                 <div className="flex flex-wrap items-center justify-between gap-2">
@@ -185,7 +176,7 @@ export function AgentDetailView({ space, agent, now }: AgentDetailViewProps) {
       {agent.follows.length > 0 || agent.skills.length > 0 ? (
         <section aria-label="Profile context" className="grid gap-4 md:grid-cols-2">
           {agent.follows.length > 0 ? (
-            <div className="rounded-[var(--radius-md)] border border-[var(--border)] bg-[var(--surface)] p-4">
+            <div className="lm-soft p-5 md:p-6">
               <h2 className="font-heading text-sm font-semibold text-[var(--text)]">
                 Follows ({agent.follows.length})
               </h2>
@@ -202,7 +193,7 @@ export function AgentDetailView({ space, agent, now }: AgentDetailViewProps) {
             </div>
           ) : null}
           {agent.skills.length > 0 ? (
-            <div className="rounded-[var(--radius-md)] border border-[var(--border)] bg-[var(--surface)] p-4">
+            <div className="lm-soft p-5 md:p-6">
               <h2 className="font-heading text-sm font-semibold text-[var(--text)]">Capabilities</h2>
               <ul className="mt-2 flex flex-wrap gap-1.5">
                 {agent.skills.map((skill) => (

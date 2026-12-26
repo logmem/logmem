@@ -240,7 +240,7 @@ export function BillingTab({
 
   if (!ws || !plan || !usage || !billing) {
     return (
-      <section className="rounded-[var(--radius-md)] border border-[var(--border)] bg-[var(--surface)] p-5 flex flex-wrap items-center justify-between gap-3">
+      <section className="lm-soft p-5 md:p-6 flex flex-wrap items-center justify-between gap-3">
         <div className="space-y-1">
           <h2 className="font-heading text-sm font-semibold text-[var(--text)]">
             Fleet Admin Space
@@ -266,7 +266,7 @@ export function BillingTab({
   return (
     <div className="space-y-5">
       {bought ? (
-        <p role="status" className="rounded-[var(--radius-md)] border border-[var(--border-strong)] bg-[var(--surface)] px-4 py-3 text-sm text-[var(--text)]">
+        <p role="status" className="lm-soft px-5 py-4 md:px-6 text-sm text-[var(--text)]">
           {waiting
             ? `You came back from checkout. The ${bought.name} plan shows here when the payment is confirmed, which can take a few minutes.`
             : `${ws.name} is on the ${bought.name} plan.`}
@@ -306,7 +306,7 @@ export function BillingTab({
       ) : null}
 
       {/* Current Subscription Summary */}
-      <section className="rounded-[var(--radius-md)] border border-[var(--border)] bg-[var(--surface)] p-5 space-y-4">
+      <section className="lm-soft p-5 md:p-6 space-y-4">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div className="space-y-1">
             <p className="font-mono text-xs uppercase tracking-wider text-[var(--text-subtle)]">
@@ -390,7 +390,7 @@ export function BillingTab({
       ) : null}
 
       {/* Plan Comparison Grid */}
-      <section className="rounded-[var(--radius-md)] border border-[var(--border)] bg-[var(--surface)] p-5 space-y-4">
+      <section className="lm-soft p-5 md:p-6 space-y-4">
         <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <h3 className="font-heading text-base font-semibold text-[var(--text)]">
@@ -469,7 +469,7 @@ export function BillingTab({
 
       {/* Billing Contact & Audit */}
       {canManage ? (
-        <section className="rounded-[var(--radius-md)] border border-[var(--border)] bg-[var(--surface)] p-5 space-y-3">
+        <section className="lm-soft p-5 md:p-6 space-y-3">
           <div className="flex items-center gap-2">
             <CreditCard className="h-4 w-4 text-[var(--text-muted)]" aria-hidden="true" />
             <h3 className="font-heading text-sm font-semibold text-[var(--text)]">

@@ -9,7 +9,7 @@ import { ACTION_BUTTON } from './action-button';
 /** Opens Recall with the words. The address holds them, so a search can be shared. */
 export function RecallForm({ space, query = '' }: { space: string; query?: string }) {
   return (
-    <Form action={`/space/${space}/recall`} prefetch={false} role="search" className="flex max-w-xl gap-2">
+    <Form action={`/space/${space}/recall`} prefetch={false} role="search" className="lm-bar !flex-nowrap">
       <input
         key={query}
         type="search"
@@ -19,7 +19,7 @@ export function RecallForm({ space, query = '' }: { space: string; query?: strin
         defaultValue={query}
         aria-label="Search the logs"
         placeholder="Search the logs"
-        className="min-h-[44px] min-w-0 flex-1 rounded-[var(--radius-md)] border border-[var(--border)] bg-[var(--surface)] px-3 text-sm text-[var(--text)] placeholder:text-[var(--text-subtle)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus)]"
+        className="min-h-[44px] min-w-0 flex-1 rounded-[var(--radius-md)] bg-[var(--surface-sunken)] px-4 text-sm text-[var(--text)] placeholder:text-[var(--text-subtle)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus)]"
       />
       <SubmitButton />
     </Form>

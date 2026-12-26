@@ -198,25 +198,25 @@ export function AdminBillingView({ initial }: { initial: AdminBillingData }) {
     <div className="space-y-6">
       {/* KPI Strip */}
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-        <div className="rounded-[var(--radius-md)] border border-[var(--border)] bg-[var(--surface)] p-4">
+        <div className="lm-soft p-5 md:p-6">
           <p className="text-xs text-[var(--text-muted)]">Total Workspaces</p>
           <p className="mt-1 font-heading text-2xl font-semibold text-[var(--text)]">
             {data.summary.totalWorkspaces}
           </p>
         </div>
-        <div className="rounded-[var(--radius-md)] border border-[var(--border)] bg-[var(--surface)] p-4">
+        <div className="lm-soft p-5 md:p-6">
           <p className="text-xs text-[var(--text-muted)]">Paid / Comped</p>
           <p className="mt-1 font-heading text-2xl font-semibold text-[var(--success)]">
             {data.summary.paidOrCompedCount}
           </p>
         </div>
-        <div className="rounded-[var(--radius-md)] border border-[var(--border)] bg-[var(--surface)] p-4">
+        <div className="lm-soft p-5 md:p-6">
           <p className="text-xs text-[var(--text-muted)]">Free Tier</p>
           <p className="mt-1 font-heading text-2xl font-semibold text-[var(--text)]">
             {data.summary.freeCount}
           </p>
         </div>
-        <div className="rounded-[var(--radius-md)] border border-[var(--border)] bg-[var(--surface)] p-4">
+        <div className="lm-soft p-5 md:p-6">
           <p className="text-xs text-[var(--text-muted)]">Near / Over Limit</p>
           <p className="mt-1 font-heading text-2xl font-semibold text-[var(--warning)]">
             {data.summary.nearOrOverLimitCount}
@@ -225,7 +225,7 @@ export function AdminBillingView({ initial }: { initial: AdminBillingData }) {
       </div>
 
       {/* Filters */}
-      <div className="flex flex-wrap items-center gap-3 rounded-[var(--radius-md)] border border-[var(--border)] bg-[var(--surface)] p-3.5">
+      <div className="flex flex-wrap items-center gap-3 lm-soft p-5">
         <div className="relative flex-1 min-w-[220px]">
           <Search className="pointer-events-none absolute left-3 top-2.5 h-3.5 w-3.5 text-[var(--text-subtle)]" />
           <input
@@ -266,7 +266,7 @@ export function AdminBillingView({ initial }: { initial: AdminBillingData }) {
 
       <div className="grid gap-5 lg:grid-cols-[1.4fr_1fr]">
         {/* Workspaces Table */}
-        <section className="overflow-x-auto rounded-[var(--radius-md)] border border-[var(--border)] bg-[var(--surface)]">
+        <section className="overflow-x-auto lm-soft">
           <table className="w-full text-left text-xs">
             <thead className="border-b border-[var(--border)] bg-[var(--surface-sunken)] text-xs uppercase tracking-wider text-[var(--text-subtle)]">
               <tr>
@@ -329,7 +329,7 @@ export function AdminBillingView({ initial }: { initial: AdminBillingData }) {
         </section>
 
         {/* Inspector / Editor */}
-        <section className="rounded-[var(--radius-md)] border border-[var(--border)] bg-[var(--surface)] p-5 space-y-4">
+        <section className="lm-soft p-5 md:p-6 space-y-4">
           {selected ? (
             <form onSubmit={saveChanges} className="space-y-4">
               <div className="flex items-start justify-between gap-2">
@@ -504,7 +504,7 @@ export function AdminBillingView({ initial }: { initial: AdminBillingData }) {
 
       {/* Admin Audit Log */}
       {data.auditHistory?.length ? (
-        <section className="rounded-[var(--radius-md)] border border-[var(--border)] bg-[var(--surface)] p-5 space-y-2.5">
+        <section className="lm-soft p-5 md:p-6 space-y-2.5">
           <h3 className="font-heading text-sm font-semibold text-[var(--text)]">
             Admin Billing Audit Log
           </h3>

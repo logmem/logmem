@@ -15,7 +15,7 @@ export default async function ActivityPage({ params }: { params: Promise<{ space
     <div className="space-y-6 font-sans">
       <PageHeader
         title="Activity"
-        subtitle={`Newest-first entries in space:${space} · LogMem never rewrites what an agent wrote.`}
+        subtitle="Every step your agents saved, newest first. LogMem never rewrites what an agent wrote."
       />
 
       <RecallForm space={space} />

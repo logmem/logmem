@@ -167,23 +167,23 @@ export function NavRail({
       <QuickSearch key={space} space={space} open={searchOpen} onOpen={openSearch} onClose={closeSearch} />
       <aside
         aria-label="LogMem navigation"
-        className="sticky top-0 hidden h-screen w-[var(--rail-width)] shrink-0 flex-col border-r border-[var(--border)] bg-[var(--surface)] font-sans md:flex"
+        className="sticky top-0 hidden h-screen w-[var(--rail-width)] shrink-0 flex-col font-sans md:flex"
       >
-        <div className="flex h-14 items-center justify-between border-b border-[var(--border)] px-4">
+        <div className="flex items-center px-4 pb-3 pt-6">
           <Link href="/select-space" className={`flex items-center gap-2 rounded-[var(--radius-sm)] ${FOCUS}`}>
-            <Logo />
+            <Logo className="h-[34px] w-auto" />
           </Link>
         </div>
 
-        <div ref={switcherRef} className="relative border-b border-[var(--border)] p-3">
+        <div ref={switcherRef} className="relative px-3 pb-3">
           <button
             type="button"
             aria-haspopup="menu"
             aria-expanded={switcherOpen}
             onClick={() => setSwitcherOpen((o) => !o)}
-            className={`flex min-h-[36px] w-full items-center justify-between rounded-[var(--radius-md)] border border-[var(--border)] bg-[var(--surface-sunken)] px-2.5 py-1.5 font-mono text-xs transition-colors hover:border-[var(--border-strong)] ${FOCUS}`}
+            className={`flex min-h-[44px] w-full items-center justify-between rounded-[14px] border border-[var(--border)] bg-[var(--surface)] px-3.5 py-1.5 text-sm transition-colors hover:border-[var(--border-strong)] ${FOCUS}`}
           >
-            <span className="truncate font-semibold text-[var(--text)]">{spaceName}</span>
+            <span className="truncate font-medium text-[var(--text)]">{spaceName}</span>
             <ChevronDown className="h-3.5 w-3.5 shrink-0 text-[var(--text-subtle)]" aria-hidden="true" />
           </button>
 
@@ -191,7 +191,7 @@ export function NavRail({
             <div
               role="menu"
               aria-label="Switch space"
-              className="absolute left-3 right-3 top-14 z-50 rounded-[var(--radius-md)] border border-[var(--border-strong)] bg-[var(--surface)] p-2 shadow-lg space-y-2"
+              className="absolute left-3 right-3 top-12 z-50 rounded-[var(--radius-lg)] bg-[var(--surface)] p-2 shadow-[var(--shadow-3)] space-y-2"
             >
               {spaces.length > 1 ? (
                 <div className="relative">
@@ -270,13 +270,13 @@ export function NavRail({
           ) : null}
         </div>
 
-        <nav className="flex-1 space-y-1 overflow-y-auto px-2 py-3" aria-label="Workspace">
+        <nav className="flex-1 space-y-0.5 overflow-y-auto px-3 py-0.5" aria-label="Workspace">
           <button
             type="button"
             aria-haspopup="dialog"
             aria-keyshortcuts="Meta+K Control+K"
             onClick={openSearch}
-            className={`mb-2 flex min-h-[36px] w-full items-center gap-2.5 rounded-[var(--radius-md)] border border-[var(--border)] px-2.5 text-xs text-[var(--text-muted)] hover:border-[var(--border-strong)] hover:text-[var(--text)] ${FOCUS}`}
+            className={`mb-3 flex min-h-[44px] w-full items-center gap-2.5 rounded-[14px] bg-[var(--surface-sunken)] px-3.5 text-sm text-[var(--text-muted)] hover:text-[var(--text)] ${FOCUS}`}
           >
             <Search className="h-4 w-4" aria-hidden="true" />
             <span>Search</span>
@@ -290,15 +290,15 @@ export function NavRail({
                 key={link.href}
                 href={link.href}
                 aria-current={active ? 'page' : undefined}
-                className={`flex min-h-[36px] items-center justify-between rounded-[var(--radius-md)] px-3 py-2 text-xs font-medium transition-colors ${FOCUS} ${
+                className={`flex min-h-[40px] items-center justify-between rounded-[14px] px-3 text-sm transition-colors ${FOCUS} ${
                   active
                     ? 'bg-[var(--brand-subtle)] font-semibold text-[var(--brand)]'
                     : 'text-[var(--text-muted)] hover:bg-[var(--surface-sunken)] hover:text-[var(--text)]'
                 }`}
               >
-                <span className="flex items-center gap-2.5">
+                <span className="flex items-center gap-3">
                   <Icon
-                    className={`h-4 w-4 ${active ? 'text-[var(--brand)]' : 'text-[var(--text-subtle)]'}`}
+                    className={`h-[18px] w-[18px] ${active ? 'text-[var(--brand)]' : 'text-[var(--text-subtle)]'}`}
                     aria-hidden="true"
                   />
                   <span>{link.label}</span>
@@ -308,7 +308,7 @@ export function NavRail({
             );
           })}
 
-          <div className="my-2 border-t border-[var(--border)]" role="separator" />
+          <div className="h-3" role="separator" />
 
           {secondaryLinks.map((link) => {
             const active = isActive(link.href);
@@ -318,15 +318,15 @@ export function NavRail({
                 key={link.href}
                 href={link.href}
                 aria-current={active ? 'page' : undefined}
-                className={`flex min-h-[36px] items-center justify-between rounded-[var(--radius-md)] px-3 py-2 text-xs font-medium transition-colors ${FOCUS} ${
+                className={`flex min-h-[40px] items-center justify-between rounded-[14px] px-3 text-sm transition-colors ${FOCUS} ${
                   active
                     ? 'bg-[var(--brand-subtle)] font-semibold text-[var(--brand)]'
                     : 'text-[var(--text-muted)] hover:bg-[var(--surface-sunken)] hover:text-[var(--text)]'
                 }`}
               >
-                <span className="flex items-center gap-2.5">
+                <span className="flex items-center gap-3">
                   <Icon
-                    className={`h-4 w-4 ${active ? 'text-[var(--brand)]' : 'text-[var(--text-subtle)]'}`}
+                    className={`h-[18px] w-[18px] ${active ? 'text-[var(--brand)]' : 'text-[var(--text-subtle)]'}`}
                     aria-hidden="true"
                   />
                   <span>{link.label}</span>
@@ -337,7 +337,7 @@ export function NavRail({
           })}
         </nav>
 
-        <div className="flex items-center justify-between border-t border-[var(--border)] p-3 font-mono text-xs text-[var(--text-subtle)]">
+        <div className="flex items-center justify-between p-3 pl-6 font-mono text-xs text-[var(--text-subtle)]">
           <span className="truncate">space:{space}</span>
           <span className="flex shrink-0 items-center gap-1">
             <ThemeSwitch className="h-9 w-9" />
@@ -395,7 +395,7 @@ export function NavRail({
             aria-modal="true"
             aria-label="More workspace pages"
             onClick={(e) => e.stopPropagation()}
-            className="w-full rounded-t-[var(--radius-lg)] border-t border-[var(--border)] bg-[var(--surface)] p-4 shadow-[var(--shadow-3)]"
+            className="w-full rounded-t-[var(--radius-pane)] bg-[var(--surface)] p-5 shadow-[var(--shadow-3)]"
           >
             <div className="mb-3 flex items-center justify-between border-b border-[var(--border)] pb-3">
               <span className="font-heading text-base font-bold text-[var(--text)]">More</span>

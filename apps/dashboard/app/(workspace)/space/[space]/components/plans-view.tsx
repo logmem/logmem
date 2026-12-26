@@ -64,7 +64,7 @@ export function PlansView({ space, plans, canWrite }: { space: string; plans: Pl
       {shown.length === 0 ? (
         <StatePanel variant="empty" title="No plans match." detail="Clear the search or pick All." />
       ) : (
-        <ul className="divide-y divide-[var(--border)] rounded-[var(--radius-md)] border border-[var(--border)] bg-[var(--surface)]">
+        <ul className="divide-y divide-[var(--border)] lm-soft">
           {shown.map((p) => (
             <li key={p.id} className="grid gap-3 px-4 py-3 lg:grid-cols-[minmax(0,1fr)_14rem_auto] lg:items-center lg:gap-6">
               <div className="min-w-0 space-y-1">

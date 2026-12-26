@@ -35,7 +35,7 @@ export default async function RecallPage({ params, searchParams }: { params: Pro
           {data.rows.length === 0 ? (
             <StatePanel variant="empty" title="No entry has these words." detail="Try fewer or different words." />
           ) : (
-            <ul className="divide-y divide-[var(--border)] rounded-[var(--radius-md)] border border-[var(--border)] bg-[var(--surface)]">
+            <ul className="divide-y divide-[var(--border)] lm-soft">
               {data.rows.map((r) => <ResultRow key={r.key} r={r} query={query} now={now} />)}
             </ul>
           )}

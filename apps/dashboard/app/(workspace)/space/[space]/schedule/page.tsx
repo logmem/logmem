@@ -21,7 +21,7 @@ export default async function SchedulePage({ params }: { params: Promise<{ space
   if (unavailable) {
     return (
       <div className="space-y-6 font-sans">
-        <PageHeader title="Schedule" subtitle={`space:${space}`} />
+        <PageHeader title="Schedule" />
         <StatePanel
           variant="error"
           title="Schedule data could not be read right now."
@@ -38,7 +38,7 @@ export default async function SchedulePage({ params }: { params: Promise<{ space
     <div className="space-y-6 font-sans">
       <PageHeader
         title="Schedule"
-        subtitle={`Planned runs, recorded shifts and dated milestones in space:${space}.`}
+        subtitle="Planned runs, recorded shifts and dated milestones."
       />
 
       <section aria-labelledby="sched-planned-h" className="space-y-2">
@@ -89,7 +89,7 @@ export default async function SchedulePage({ params }: { params: Promise<{ space
             detail="Jobs opened with a due date or milestone date appear here in chronological order."
           />
         ) : (
-          <ul className="divide-y divide-[var(--border)] rounded-[var(--radius-md)] border border-[var(--border)] bg-[var(--surface)]">
+          <ul className="divide-y divide-[var(--border)] lm-soft">
             {upcoming.map((item) => (
               <li key={item.id} className="flex flex-wrap items-center justify-between gap-2 px-4 py-3 text-sm">
                 <div className="min-w-0 flex-1 space-y-0.5">
@@ -120,7 +120,7 @@ export default async function SchedulePage({ params }: { params: Promise<{ space
           <h2 id="sched-shifts-h" className="font-heading text-lg font-semibold text-[var(--text)]">
             Recent agent shifts ({shifts.length})
           </h2>
-          <ul className="divide-y divide-[var(--border)] rounded-[var(--radius-md)] border border-[var(--border)] bg-[var(--surface)]">
+          <ul className="divide-y divide-[var(--border)] lm-soft">
             {shifts.map((s) => (
               <li key={s.id} className="flex flex-wrap items-center justify-between gap-2 px-4 py-3 text-sm">
                 <div className="min-w-0 flex-1 space-y-0.5">

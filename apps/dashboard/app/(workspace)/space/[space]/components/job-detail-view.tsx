@@ -2,7 +2,6 @@
 
 import Link from 'next/link';
 import { useState } from 'react';
-import { ArrowLeft } from 'lucide-react';
 import { CopyId, EntryRow, InboxUndoToast, KindChip, PageHeader } from '../../../../../components/ui';
 import { relativeTime, shortName } from '../../../../../lib/inbox-model.mjs';
 import type { Comments } from '../../../../../lib/server/discussion';
@@ -14,7 +13,7 @@ import { useSpaceAction } from './use-space-action';
 
 const FOCUS =
   'focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus)]';
-const CARD = 'rounded-[var(--radius-md)] border border-[var(--border)] bg-[var(--surface)]';
+const CARD = 'lm-soft';
 const STAGE_KIND: Record<string, string> = { active: 'progress', blocked: 'stuck', open: 'assigned', done: 'done' };
 const fullTime = new Intl.DateTimeFormat('en-US', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'America/New_York' });
 
@@ -46,21 +45,17 @@ export function JobDetailView({ space, job, comments, older, person, canWrite, c
 
   return (
     <div className="space-y-6 font-sans">
-      <div className="space-y-2">
-        <Link href={`/space/${space}/work`} className={`inline-flex min-h-[32px] items-center gap-1.5 text-xs font-medium text-[var(--text-muted)] hover:text-[var(--link)] ${FOCUS}`}>
-          <ArrowLeft aria-hidden="true" className="h-3.5 w-3.5" />
-          Back to Work
-        </Link>
-        <PageHeader
-          title={job.title}
-          subtitle={job.desc ?? undefined}
-          actions={
-            <>
-              <KindChip kind={STAGE_KIND[job.stage] || job.stage} />
-              <CopyId id={`job:${job.id}`} label={`Copy job:${job.id}`} />
-            </>
-          }
-        />
+      <PageHeader
+        back={{ href: `/space/${space}/work`, label: 'Back to Work' }}
+        title={job.title}
+        subtitle={job.desc ?? undefined}
+        actions={
+          <>
+            <KindChip kind={STAGE_KIND[job.stage] || job.stage} />
+            <CopyId id={`job:${job.id}`} label={`Copy job:${job.id}`} />
+          </>
+        }
+      >
         <dl className="flex flex-wrap gap-x-5 gap-y-1 text-xs text-[var(--text-muted)]">
           {facts.filter(([, value]) => value).map(([name, value]) => (
             <div key={name} className="flex gap-1.5">
@@ -76,10 +71,10 @@ export function JobDetailView({ space, job, comments, older, person, canWrite, c
           {canWrite && job.canWalk && <Link href={`${href}/walkthrough`} className={ACTION_BUTTON}>Write a walkthrough</Link>}
         </div>
         {job.evidence && <p className="text-xs text-[var(--text-muted)] break-words">Evidence: {job.evidence}</p>}
-      </div>
+      </PageHeader>
 
       {job.stage === 'blocked' && (
-        <div className="flex flex-wrap items-center justify-between gap-3 rounded-[var(--radius-md)] border border-[var(--danger)]/30 bg-[var(--danger-subtle)] px-4 py-3">
+        <div className="flex flex-wrap items-center justify-between gap-3 lm-overlap rounded-[var(--radius-lg)] bg-[var(--danger-subtle)] px-5 py-4 md:px-6">
           <p className="min-w-0 flex-1 text-sm text-[var(--text)] break-words">
             <strong className="font-semibold text-[var(--danger)]">Blocked.</strong> {job.blockedNote || 'No reason given.'}
           </p>

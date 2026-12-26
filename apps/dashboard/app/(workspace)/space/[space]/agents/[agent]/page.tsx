@@ -18,7 +18,7 @@ export default async function AgentDetailPage({
   if (invalid) {
     return (
       <div className="space-y-6 font-sans">
-        <PageHeader title="Agent" subtitle={`space:${space}`} />
+        <PageHeader title="Agent" />
         <StatePanel
           variant="empty"
           title="That agent identifier is not valid."
@@ -37,7 +37,7 @@ export default async function AgentDetailPage({
   if (unavailable || !agent) {
     return (
       <div className="space-y-6 font-sans">
-        <PageHeader title="Agent" subtitle={`space:${space}`} />
+        <PageHeader title="Agent" />
         <StatePanel
           variant="error"
           title="Agent details could not be read right now."

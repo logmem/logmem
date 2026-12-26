@@ -2,7 +2,6 @@
 
 import Link from 'next/link';
 import { useEffect, useRef, useState } from 'react';
-import { ArrowLeft } from 'lucide-react';
 import { ActionDialog, CopyId, InboxUndoToast, PageHeader } from '../../../../../components/ui';
 import { relativeTime } from '../../../../../lib/inbox-model.mjs';
 import type { Comments } from '../../../../../lib/server/discussion';
@@ -47,21 +46,17 @@ export function RequestView({ space, request, comments, person, canWrite, canMan
   ];
 
   return (
-    <div className="max-w-3xl space-y-6 font-sans">
-      <div className="space-y-2">
-        <Link href={`/space/${space}/inbox`} className={`inline-flex min-h-[32px] items-center gap-1.5 text-xs font-medium text-[var(--text-muted)] hover:text-[var(--link)] ${FOCUS}`}>
-          <ArrowLeft aria-hidden="true" className="h-3.5 w-3.5" />
-          Back to Inbox
-        </Link>
-        <PageHeader
-          title={request.summary}
-          actions={
-            <>
-              <span className={`rounded-full px-2 py-0.5 text-xs font-medium ${TONE[request.tone]}`}>{request.label}</span>
-              <CopyId id={request.id} label={`Copy ${request.id}`} />
-            </>
-          }
-        />
+    <div className="lm-narrow space-y-6 font-sans">
+      <PageHeader
+        back={{ href: `/space/${space}/inbox`, label: 'Back to Inbox' }}
+        title={request.summary}
+        actions={
+          <>
+            <span className={`rounded-full px-2 py-0.5 text-xs font-medium ${TONE[request.tone]}`}>{request.label}</span>
+            <CopyId id={request.id} label={`Copy ${request.id}`} />
+          </>
+        }
+      >
         <dl className="flex flex-wrap gap-x-5 gap-y-1 text-xs text-[var(--text-muted)]">
           {facts.filter(([, value]) => value).map(([name, value]) => (
             <div key={name} className="flex gap-1.5">
@@ -70,10 +65,10 @@ export function RequestView({ space, request, comments, person, canWrite, canMan
             </div>
           ))}
         </dl>
-      </div>
+      </PageHeader>
 
       {!request.open && (
-        <div className="space-y-1 rounded-[var(--radius-md)] border border-[var(--border)] bg-[var(--surface)] px-4 py-3 text-sm text-[var(--text)]">
+        <div className="space-y-1 lm-soft px-5 py-4 md:px-6 text-sm text-[var(--text)]">
           <p>
             <span className="font-semibold">{request.label}</span>
             {request.settledBy && ` by ${`human:${request.settledBy}` === person ? 'you' : request.settledBy}`}

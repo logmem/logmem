@@ -573,22 +573,18 @@ export function SpaceSettingsView({
     destination === 'current' && conflictMode === 'overwrite' && (plan?.wouldOverwrite || 0) > 0;
 
   return (
-    <div className="space-y-6 font-sans">
+    <div className="lm-overlap space-y-6 font-sans">
       <div
         role="tablist"
         aria-label="Space settings sections"
-        className="flex flex-wrap gap-2 rounded-[var(--radius-md)] border border-[var(--border)] bg-[var(--surface-sunken)] p-1.5"
+        className="lm-bar"
       >
         <button
           type="button"
           role="tab"
           aria-selected={tab === 'members'}
           onClick={() => selectTab('members')}
-          className={`min-h-[40px] rounded-[var(--radius-sm)] border px-3.5 text-xs font-semibold transition-colors ${FOCUS} ${
-            tab === 'members'
-              ? 'border-[var(--border-strong)] bg-[var(--surface)] text-[var(--brand)]'
-              : 'border-transparent text-[var(--text-muted)] hover:bg-[var(--surface)] hover:text-[var(--text)]'
-          }`}
+          className="lm-choice"
         >
           Members &amp; RBAC
         </button>
@@ -597,11 +593,7 @@ export function SpaceSettingsView({
           role="tab"
           aria-selected={tab === 'billing'}
           onClick={() => selectTab('billing')}
-          className={`min-h-[40px] rounded-[var(--radius-sm)] border px-3.5 text-xs font-semibold transition-colors ${FOCUS} ${
-            tab === 'billing'
-              ? 'border-[var(--border-strong)] bg-[var(--surface)] text-[var(--brand)]'
-              : 'border-transparent text-[var(--text-muted)] hover:bg-[var(--surface)] hover:text-[var(--text)]'
-          }`}
+          className="lm-choice"
         >
           Plan &amp; Billing
         </button>
@@ -611,11 +603,7 @@ export function SpaceSettingsView({
             role="tab"
             aria-selected={tab === 'export'}
             onClick={() => selectTab('export')}
-            className={`min-h-[40px] rounded-[var(--radius-sm)] border px-3.5 text-xs font-semibold transition-colors ${FOCUS} ${
-              tab === 'export'
-                ? 'border-[var(--border-strong)] bg-[var(--surface)] text-[var(--brand)]'
-                : 'border-transparent text-[var(--text-muted)] hover:bg-[var(--surface)] hover:text-[var(--text)]'
-            }`}
+            className="lm-choice"
           >
             Export &amp; Handoff
           </button>
@@ -626,11 +614,7 @@ export function SpaceSettingsView({
             role="tab"
             aria-selected={tab === 'import'}
             onClick={() => selectTab('import')}
-            className={`min-h-[40px] rounded-[var(--radius-sm)] border px-3.5 text-xs font-semibold transition-colors ${FOCUS} ${
-              tab === 'import'
-                ? 'border-[var(--border-strong)] bg-[var(--surface)] text-[var(--brand)]'
-                : 'border-transparent text-[var(--text-muted)] hover:bg-[var(--surface)] hover:text-[var(--text)]'
-            }`}
+            className="lm-choice"
           >
             Import
           </button>
@@ -641,7 +625,7 @@ export function SpaceSettingsView({
 
       {tab === 'members' ? (
         <div className="space-y-4">
-          <section className="rounded-[var(--radius-md)] border border-[var(--border)] bg-[var(--surface)] p-5 space-y-3">
+          <section className="lm-soft p-5 md:p-6 space-y-3">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div>
                 <p className="font-mono text-xs uppercase tracking-wider text-[var(--text-subtle)]">
@@ -678,7 +662,7 @@ export function SpaceSettingsView({
           </section>
 
           {canManage ? (
-            <section className="rounded-[var(--radius-md)] border border-[var(--border)] bg-[var(--surface)] p-5 space-y-4">
+            <section className="lm-soft p-5 md:p-6 space-y-4">
               <div>
                 <h2 className="font-heading text-base font-semibold text-[var(--text)]">
                   Invite a teammate or client
@@ -809,7 +793,7 @@ export function SpaceSettingsView({
             </div>
           )}
 
-          <section className="rounded-[var(--radius-md)] border border-[var(--border)] bg-[var(--surface)] p-5 space-y-3">
+          <section className="lm-soft p-5 md:p-6 space-y-3">
             <h2 className="font-heading text-base font-semibold text-[var(--text)]">
               People with access ({members.length})
             </h2>
@@ -1012,7 +996,7 @@ export function SpaceSettingsView({
 
       {tab === 'export' && canExport ? (
         <div className="space-y-4">
-          <section className="rounded-[var(--radius-md)] border border-[var(--border)] bg-[var(--surface)] p-5 space-y-4">
+          <section className="lm-soft p-5 md:p-6 space-y-4">
             <div className="flex flex-wrap items-start justify-between gap-2">
               <div>
                 <p className="font-mono text-xs uppercase tracking-wider text-[var(--text-subtle)]">
@@ -1060,7 +1044,7 @@ export function SpaceSettingsView({
             </div>
           </section>
 
-          <section className="rounded-[var(--radius-md)] border border-[var(--border)] bg-[var(--surface)] p-5 space-y-4">
+          <section className="lm-soft p-5 md:p-6 space-y-4">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div>
                 <p className="font-mono text-xs uppercase tracking-wider text-[var(--text-subtle)]">
@@ -1179,7 +1163,7 @@ export function SpaceSettingsView({
           </section>
 
           {initial.permissions.canTransfer ? (
-            <section className="rounded-[var(--radius-md)] border border-[var(--border)] bg-[var(--surface)] p-5 space-y-4">
+            <section className="lm-soft p-5 md:p-6 space-y-4">
               <div>
                 <p className="font-mono text-xs uppercase tracking-wider text-[var(--text-subtle)]">
                   CLIENT DELIVERY · OWNER ONLY
@@ -1313,7 +1297,7 @@ export function SpaceSettingsView({
             </section>
           ) : null}
 
-          <section className="rounded-[var(--radius-md)] border border-[var(--border)] bg-[var(--surface)] p-5 space-y-3">
+          <section className="lm-soft p-5 md:p-6 space-y-3">
             <h2 className="font-heading text-base font-semibold text-[var(--text)]">
               Export &amp; import audit trail
             </h2>
@@ -1359,7 +1343,7 @@ export function SpaceSettingsView({
 
       {tab === 'import' && canImport ? (
         <div className="space-y-4">
-          <section className="rounded-[var(--radius-md)] border border-[var(--border)] bg-[var(--surface)] p-5 space-y-4">
+          <section className="lm-soft p-5 md:p-6 space-y-4">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div>
                 <p className="font-mono text-xs uppercase tracking-wider text-[var(--text-subtle)]">
@@ -1408,7 +1392,7 @@ export function SpaceSettingsView({
           </section>
 
           {plan ? (
-            <section className="rounded-[var(--radius-md)] border border-[var(--border)] bg-[var(--surface)] p-5 space-y-4">
+            <section className="lm-soft p-5 md:p-6 space-y-4">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div>
                   <p className="font-mono text-xs uppercase tracking-wider text-[var(--text-subtle)]">

@@ -18,9 +18,6 @@ export interface InboxSectionTabsProps {
   ariaLabel?: string;
 }
 
-const FOCUS =
-  'focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus)]';
-
 function badgeToneClass(tone: InboxSectionTabItem['tone'], count: number): string {
   if (count === 0) {
     return 'border-[var(--border)] bg-[var(--surface-sunken)] text-[var(--text-subtle)]';
@@ -48,7 +45,7 @@ export function InboxSectionTabs({
   return (
     <nav
       aria-label={ariaLabel}
-      className="sticky top-0 z-20 -mx-1 flex items-center gap-1 overflow-x-auto border-b border-[var(--border)] bg-[var(--bg)] px-1 py-1.5"
+      className="lm-bar sticky top-2 z-20 !flex-nowrap overflow-x-auto"
     >
       {tabs.map((tab) => {
         const active = tab.id === activeId;
@@ -58,11 +55,7 @@ export function InboxSectionTabs({
             type="button"
             aria-current={active ? 'true' : undefined}
             onClick={() => onSelect(tab.id)}
-            className={`inline-flex min-h-[38px] shrink-0 items-center gap-2 rounded-t-[var(--radius-sm)] border-b-2 px-3 py-1.5 text-sm transition-colors motion-reduce:transition-none ${FOCUS} ${
-              active
-                ? 'border-[var(--brand)] font-semibold text-[var(--brand)]'
-                : 'border-transparent font-medium text-[var(--text-muted)] hover:bg-[var(--surface-sunken)] hover:text-[var(--text)]'
-            }`}
+            className="lm-choice shrink-0"
           >
             <span>{tab.label}</span>
             <span

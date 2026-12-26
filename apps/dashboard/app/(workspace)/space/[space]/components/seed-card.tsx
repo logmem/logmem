@@ -4,7 +4,7 @@ import { CopyPrompt } from './copy-prompt';
 /** Prompts for the AI that knows the work. The prompt stops that AI when its space is not for this project. */
 export function SeedCard({ project }: { project: string }) {
   return (
-    <section aria-labelledby="seed-h" className="space-y-3 rounded-[var(--radius-md)] border border-[var(--border)] bg-[var(--surface)] p-4 font-sans">
+    <section aria-labelledby="seed-h" className="space-y-3 lm-soft p-5 md:p-6 font-sans">
       <div className="space-y-1">
         <h2 id="seed-h" className="font-heading text-base font-semibold text-[var(--text)]">Fill this space from a project</h2>
         <p className="text-sm text-[var(--text-muted)]">
