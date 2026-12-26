@@ -15,7 +15,7 @@ import { useSpaceAction } from './use-space-action';
 
 const FOCUS =
   'focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus)]';
-const CARD = 'lm-soft';
+const CARD = 'lm-soft lm-brief-panel';
 
 export function TaskView({ space, task, comments, canWrite, canManage, person, now }: { space: string; task: TaskDetail; comments: Comments; canWrite: boolean; canManage: boolean; person: string; now: number }) {
   const run = useSpaceAction(space);
@@ -65,6 +65,9 @@ export function TaskView({ space, task, comments, canWrite, canManage, person, n
         subtitle={[task.mine ? `From ${task.by}` : `For ${task.to}`, task.due && `due ${task.due}`, task.time, task.place].filter(Boolean).join(' · ')}
         actions={
           <>
+            <span className="lm-due" data-tone={task.closed ? (task.closed.cantDo ? 'danger' : 'success') : 'warning'}>
+              {task.closed ? (task.closed.cantDo ? 'Sent back' : 'Done') : task.mine ? 'Your task' : 'Open'}
+            </span>
             {task.steps.length > 0 && !task.closed && (
               <>
                 <Link href={`${href}/walk`} className={ACTION_BUTTON}>Step by step</Link>
@@ -81,20 +84,21 @@ export function TaskView({ space, task, comments, canWrite, canManage, person, n
       />
 
       {task.closed && (
-        <div role="status" className={`${CARD} space-y-1 px-4 py-3 text-sm text-[var(--text)]`}>
+        <div role="status" className={`${CARD} space-y-1 text-sm text-[var(--text)]`}>
           <p className="font-semibold">{task.closed.cantDo ? 'Sent back.' : 'Done.'}</p>
           {task.closed.note && <p className="whitespace-pre-wrap text-[var(--text-muted)] break-words">{task.closed.note}</p>}
         </div>
       )}
 
       {task.steps.length > 0 && (
-        <section aria-labelledby="task-steps" className="space-y-2">
-          <h2 id="task-steps" className="font-heading text-base font-semibold text-[var(--text)]">
-            Steps <span className="text-sm font-normal text-[var(--text-muted)]">{task.steps.length - left} of {task.steps.length} done</span>
-          </h2>
-          <ol className={`${CARD} divide-y divide-[var(--border)]`}>
+        <section aria-labelledby="task-steps" className={CARD}>
+          <div className="lm-brief-head">
+            <h2 id="task-steps" className="font-heading text-[var(--text)]">Steps</h2>
+            <span className="text-[13px] text-[var(--text-muted)]">{task.steps.length - left} of {task.steps.length} done</span>
+          </div>
+          <ol className="divide-y divide-[var(--border)] border-t border-[var(--border)]">
             {task.steps.map((s, i) => (
-              <li key={i} className="flex gap-3 px-4 py-3">
+              <li key={i} className="flex gap-3 py-4 last:pb-0">
                 <input
                   id={`step-${i}`}
                   type="checkbox"
@@ -120,7 +124,7 @@ export function TaskView({ space, task, comments, canWrite, canManage, person, n
                   )}
                   {s.detail && <p className="whitespace-pre-wrap break-words">{s.detail}</p>}
                   {s.cmd && (
-                    <div className="flex items-start gap-2 rounded-[var(--radius-sm)] border border-[var(--border)] bg-[var(--surface-sunken)] px-2.5 py-2">
+                    <div className="flex items-start gap-2 rounded-[var(--radius-md)] bg-[var(--surface-sunken)] px-3.5 py-2.5">
                       <pre className="min-w-0 flex-1 whitespace-pre-wrap font-mono text-xs text-[var(--text)] break-words">{s.cmd}</pre>
                       <CopyId id={s.cmd} label={`Copy the command for step ${i + 1}`} />
                     </div>
@@ -133,38 +137,41 @@ export function TaskView({ space, task, comments, canWrite, canManage, person, n
         </section>
       )}
 
-      {task.doneWhen && !task.closed && (
-        <p className="text-sm text-[var(--text-muted)] break-words">
-          <strong className="font-semibold text-[var(--text)]">Done when:</strong> {task.doneWhen}
-        </p>
-      )}
-      {error && <p role="alert" className="text-sm text-[var(--danger)]">{error}</p>}
-
-      {canAct && (
-        <form onSubmit={finish} className="space-y-2">
-          <label htmlFor="task-reply" className="block text-sm font-medium text-[var(--text)]">Your reply{task.by === 'you' ? '' : ` to ${task.by}`} (optional)</label>
-          <textarea
-            id="task-reply"
-            rows={3}
-            maxLength={1000}
-            value={reply}
-            disabled={sending}
-            onChange={(e) => setReply(e.target.value)}
-            className={`w-full rounded-[var(--radius-md)] border border-[var(--border)] bg-[var(--bg)] px-3 py-2 text-sm text-[var(--text)] ${FOCUS}`}
-          />
-          <div className="flex flex-wrap items-center gap-2">
-            <button type="submit" disabled={sending || saving !== null || left > 0} className={`min-h-[44px] rounded-[var(--radius-md)] bg-[var(--action)] px-4 text-sm font-semibold text-[var(--on-action)] hover:bg-[var(--action-hover)] disabled:opacity-50 ${FOCUS}`}>
-              {sending ? 'Saving…' : 'Mark done'}
-            </button>
-            <button type="button" disabled={sending} onClick={() => setCantDo(true)} className={`min-h-[44px] rounded-[var(--radius-md)] border border-[var(--border)] px-4 text-sm font-medium text-[var(--text)] hover:border-[var(--border-strong)] disabled:opacity-50 ${FOCUS}`}>
-              I can’t do this
-            </button>
-            {left > 0 && <p className="text-xs text-[var(--text-muted)]">Tick every step first.</p>}
-          </div>
-        </form>
-      )}
-      {!task.closed && !canAct && (
-        <p className="text-sm text-[var(--text-muted)]">{task.canFinish ? 'Your role cannot change tasks in this space.' : `Only ${task.to === 'a teammate' ? 'the person it is for' : task.to} can finish this task.`}</p>
+      {!task.closed && (
+        <section aria-labelledby="task-finish" className={`${CARD} space-y-3`}>
+          <h2 id="task-finish" className="font-heading text-[var(--text)]">{canAct ? 'Finish the task' : 'Not finished'}</h2>
+          {task.doneWhen && (
+            <p className="text-sm text-[var(--text-muted)] break-words">
+              <strong className="font-semibold text-[var(--text)]">Done when:</strong> {task.doneWhen}
+            </p>
+          )}
+          {error && <p role="alert" className="text-sm text-[var(--danger)]">{error}</p>}
+          {canAct ? (
+            <form onSubmit={finish} className="space-y-2">
+              <label htmlFor="task-reply" className="block text-sm font-medium text-[var(--text)]">Your reply{task.by === 'you' ? '' : ` to ${task.by}`} (optional)</label>
+              <textarea
+                id="task-reply"
+                rows={3}
+                maxLength={1000}
+                value={reply}
+                disabled={sending}
+                onChange={(e) => setReply(e.target.value)}
+                className={`w-full rounded-[var(--radius-md)] border border-[var(--border)] bg-[var(--surface)] px-3 py-2 text-sm text-[var(--text)] ${FOCUS}`}
+              />
+              <div className="flex flex-wrap items-center gap-2">
+                <button type="submit" disabled={sending || saving !== null || left > 0} className={`min-h-[44px] rounded-[var(--radius-md)] bg-[var(--action)] px-4 text-sm font-semibold text-[var(--on-action)] hover:bg-[var(--action-hover)] disabled:opacity-50 ${FOCUS}`}>
+                  {sending ? 'Saving…' : 'Mark done'}
+                </button>
+                <button type="button" disabled={sending} onClick={() => setCantDo(true)} className={`min-h-[44px] rounded-[var(--radius-md)] border border-[var(--border)] px-4 text-sm font-medium text-[var(--text)] hover:border-[var(--border-strong)] disabled:opacity-50 ${FOCUS}`}>
+                  I can’t do this
+                </button>
+                {left > 0 && <p className="text-xs text-[var(--text-muted)]">Tick every step first.</p>}
+              </div>
+            </form>
+          ) : (
+            <p className="text-sm text-[var(--text-muted)]">{task.canFinish ? 'Your role cannot change tasks in this space.' : `Only ${task.to === 'a teammate' ? 'the person it is for' : task.to} can finish this task.`}</p>
+          )}
+        </section>
       )}
 
       <CommentsSection space={space} comments={comments} person={person} now={now} />

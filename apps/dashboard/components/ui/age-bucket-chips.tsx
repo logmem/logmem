@@ -19,7 +19,7 @@ export function AgeBucketChips<T extends string = string>({
   ariaLabel?: string;
 }) {
   return (
-    <div className="lm-age-chips" role="group" aria-label={ariaLabel}>
+    <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label={ariaLabel}>
       {options.map((opt) => {
         const active = value === opt.id;
         const disabled = !active && !opt.alwaysEnabled && opt.count === 0;
@@ -30,10 +30,10 @@ export function AgeBucketChips<T extends string = string>({
             disabled={disabled}
             aria-pressed={active}
             onClick={() => onChange(opt.id)}
-            className="lm-age-chip"
+            className="lm-choice"
           >
             <span>{opt.label}</span>
-            <span className="lm-age-chip-count">{opt.count}</span>
+            <span className="font-normal tabular-nums">{opt.count}</span>
           </button>
         );
       })}

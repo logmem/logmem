@@ -1,5 +1,5 @@
 // Pure view model for the Next.js Activity route (/space/[space]/activity).
-import { shortName } from './inbox-model.mjs';
+import { whoLabel } from './inbox-model.mjs';
 
 const GROUPS = {
   assigned: 'work',
@@ -34,17 +34,19 @@ export function entryKindGroup(kind) {
 
 export function normalizeEntries(rawEntries = []) {
   if (!Array.isArray(rawEntries)) return [];
+  const seen = new Map();
   return rawEntries
     .filter((e) => e && typeof e === 'object')
-    .map((e, idx) => {
+    .map((e) => {
       const ts = Number(e.ts || 0);
       const kind = e.kind ? String(e.kind) : 'memo';
       return {
-        key: `${ts}-${e.trail || idx}-${idx}`,
+        key: seenKey(seen, [ts, e.trail || '', kind, e.by || '', e.where || '']),
         ts: Number.isFinite(ts) && ts > 0 ? ts : 0,
         kind,
         group: entryKindGroup(kind),
-        actor: e.by ? shortName(String(e.by)) : 'unknown',
+        by: e.by ? String(e.by) : null,
+        actor: whoLabel(e.by) ?? 'unknown',
         summary: String(e.summary || '(no summary)'),
         where: e.where ? String(e.where) : null,
         trail: e.trail ? String(e.trail) : null,
@@ -55,6 +57,25 @@ export function normalizeEntries(rawEntries = []) {
       };
     })
     .sort((a, b) => b.ts - a.ts);
+}
+
+/** The same entry keeps its key when newer entries push it down the list. */
+function seenKey(seen, parts) {
+  const key = parts.join('|');
+  const n = seen.get(key) || 0;
+  seen.set(key, n + 1);
+  return n ? `${key}#${n}` : key;
+}
+
+/**
+ * The newest page together with the older pages a person loaded. A refresh moves the newest page up,
+ * so the older pages keep a copy of what they joined. Null when a gap opened between the two.
+ */
+export function joinOlder(newest = [], held = []) {
+  if (!held.length || !newest.length) return null;
+  if (newest.at(-1).ts > held[0].ts) return null;
+  const keys = new Set(newest.map((e) => e.key));
+  return [...newest, ...held.filter((e) => !keys.has(e.key))].sort((a, b) => b.ts - a.ts);
 }
 
 export function groupCounts(entries = []) {

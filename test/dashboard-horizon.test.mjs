@@ -35,9 +35,9 @@ test("both themes have a still picture, and the loading screen has the band", ()
 });
 
 test("a jump to an Inbox section leaves room for the sticky bar", () => {
-  // The bar ends 76px from the top on a phone.
+  // The bar ends 76px from the top. On a phone it does not stick.
   const margins = [...read(`${SPACE}/components/inbox-view.tsx`).matchAll(/scroll-mt-(\d+)/g)].map((m) => Number(m[1]) * 4);
-  assert.equal(margins.length, 5);
+  assert.equal(margins.length, 6);
   assert.ok(margins.every((px) => px >= 80), String(margins));
 });
 

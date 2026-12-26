@@ -13,7 +13,6 @@ import {
   Network,
   CheckCheck,
   Search,
-  AlertTriangle,
 } from 'lucide-react';
 import {
   buildFleetChips,
@@ -22,12 +21,14 @@ import {
   filterArchiveEntries,
   filterItems,
   handoffMap,
+  inboxSentence,
   paginate,
   relativeTime,
   shortName,
   sortDecisionsUrgency,
   splitHandoffs,
   tabCounts,
+  whoLabel,
 } from '../../../../../lib/inbox-model.mjs';
 import type {
   InboxAgent,
@@ -39,34 +40,44 @@ import type {
 } from '../../../../../lib/server/inbox';
 import { toTrayItem } from '../../../../../lib/decisions-model.mjs';
 import { requestHref } from '../../../../../lib/request-model.mjs';
+import { ACTION_BUTTON } from './action-button';
+import { OldestRequest, type OldestRequestData } from './oldest-request';
 import { useDecisionAnswer } from './use-decision-answer';
 import { NudgeRequestDialog } from './nudge-request-dialog';
 import { useSpaceAction } from './use-space-action';
 import {
   AgeBucketChips,
   AgentCombobox,
+  AgentLogo,
   CopyId,
   DecisionApprovalTray,
   HeatMapXL,
-  InboxSectionTabs,
   InboxUndoToast,
+  KindChip,
   KnowledgeGraph,
   PageHeader,
+  ROW_BUTTON,
+  ROW_MAIN,
+  ROW_QUIET,
   StatePanel,
   StatusStrip,
 } from '../../../../../components/ui';
 import type { HeatMapCell, KnowledgeGraphLink, KnowledgeGraphNode } from '../../../../../components/ui';
 
 type BucketTab = 'all' | 'overdue' | 'awaiting';
+type View = 'all' | 'decisions' | 'tasks' | 'reviews' | 'overdue' | 'archive';
 type ArchiveWindow = 'all' | '1' | '7' | '30';
 
 const PAGE_SIZE = 10;
 const UNDO_MS = 4500;
+const ARCHIVE_SHOWN = 40;
+const STATE_LABEL: Record<string, string> = { active: 'Active', blocked: 'Blocked', silent: 'Silent', idle: 'Idle' };
 const FOCUS =
   'focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus)]';
 
 interface Props {
   space: string;
+  oldest: OldestRequestData | null;
   items: InboxItem[];
   total: number;
   coverage: string;
@@ -106,6 +117,7 @@ function isEditableElement(target: EventTarget | null): boolean {
 
 export function InboxView({
   space,
+  oldest,
   items,
   total,
   coverage,
@@ -124,7 +136,7 @@ export function InboxView({
 }: Props) {
   const router = useRouter();
   const run = useSpaceAction(space);
-  const [activeSection, setActiveSection] = useState('decisions');
+  const [view, setView] = useState<View>('all');
   const [agentFilter, setAgentFilter] = useState('');
   const [tab, setTab] = useState<BucketTab>('all');
   const [page, setPage] = useState(1);
@@ -186,19 +198,25 @@ export function InboxView({
     agents.forEach((a) => {
       if (a.id) set.add(shortName(a.id));
     });
-    archive.forEach((e) => {
+    [...archive, ...decisions, ...tasks].forEach((e) => {
       if (e.by) set.add(shortName(e.by));
     });
+    reviews.forEach((r) => {
+      if (r.owner) set.add(shortName(r.owner));
+    });
     return [...set].filter((s) => s && s !== 'unknown').sort((a, b) => a.localeCompare(b));
-  }, [items, agents, archive]);
+  }, [items, agents, archive, decisions, tasks, reviews]);
 
-  const agentFilteredItems = useMemo(() => {
-    const q = agentFilter.trim().toLowerCase();
-    if (!q) return items;
-    return items.filter(
-      (i) => shortName(i.to).toLowerCase() === q || shortName(i.from).toLowerCase() === q,
-    );
-  }, [items, agentFilter]);
+  // One filter for every list on the page.
+  const byAgent = useCallback(
+    (...refs: Array<string | undefined>) => {
+      const q = agentFilter.trim().toLowerCase();
+      return !q || refs.some((ref) => shortName(ref).toLowerCase() === q);
+    },
+    [agentFilter],
+  );
+  const agentFilteredItems = useMemo(() => items.filter((i) => byAgent(i.to, i.from)), [items, byAgent]);
+  const shownTasks = useMemo(() => tasks.filter((t) => byAgent(t.by)), [tasks, byAgent]);
 
   const { human: humanQueueAll, agentToAgent: agentQueueAll } = useMemo(
     () => splitHandoffs(agentFilteredItems),
@@ -279,15 +297,15 @@ export function InboxView({
     };
   }, [items, now]);
 
-  const sortedDecisions = useMemo(() => sortDecisionsUrgency(decisions) as InboxDecision[], [decisions]);
+  const sortedDecisions = useMemo(() => sortDecisionsUrgency(decisions.filter((d) => byAgent(d.by))) as InboxDecision[], [decisions, byAgent]);
   const visibleDecisions = showAllDecisions ? sortedDecisions : sortedDecisions.slice(0, 3);
 
   const visibleReviews = useMemo(
-    () => reviews.filter((r) => !ackedJobs.has(r.job)),
-    [reviews, ackedJobs],
+    () => reviews.filter((r) => !ackedJobs.has(r.job) && byAgent(r.owner)),
+    [reviews, ackedJobs, byAgent],
   );
 
-  const fleet = useMemo(() => buildFleetChips(agents, now, 10), [agents, now]);
+  const fleet = useMemo(() => buildFleetChips(agents, now, 8), [agents, now]);
 
   const combinedArchive = useMemo(() => {
     const seen = new Set<string>();
@@ -295,10 +313,10 @@ export function InboxView({
     for (const entry of [...localArchive, ...archive]) {
       if (!entry.id || seen.has(entry.id)) continue;
       seen.add(entry.id);
-      merged.push(entry);
+      if (byAgent(entry.by)) merged.push(entry);
     }
     return merged.sort((a, b) => (b.ts || 0) - (a.ts || 0));
-  }, [localArchive, archive]);
+  }, [localArchive, archive, byAgent]);
 
   const filteredArchive = useMemo(
     () =>
@@ -317,6 +335,12 @@ export function InboxView({
       typeof window !== 'undefined' &&
       window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     el.scrollIntoView({ block: 'start', behavior: reduced ? 'auto' : 'smooth' });
+  }, []);
+
+  // The browser looks for the section before the list is drawn, so on a full load it can miss it.
+  useEffect(() => {
+    const id = window.location.hash.slice(1);
+    if (id.startsWith('inbox-') && window.scrollY === 0) document.getElementById(id)?.scrollIntoView({ block: 'start' });
   }, []);
 
   const toggleExpand = (key: string) =>
@@ -470,15 +494,17 @@ export function InboxView({
         comboboxInputRef.current?.select();
         return;
       }
-      const nodes = [...document.querySelectorAll<HTMLElement>('[data-cockpit-item]')];
+      // A list that the filter hides has no place on the page, so the keys skip it.
+      const every = [...document.querySelectorAll<HTMLElement>('[data-cockpit-item]')];
+      const nodes = every.filter((n) => n.offsetParent !== null);
       if (nodes.length === 0) return;
       // The highlighted item itself is the position. An index would point elsewhere after a refresh.
       const at = nodes.findIndex((n) => n.hasAttribute('data-kb-active'));
       if (e.key === 'j' || e.key === 'k') {
         e.preventDefault();
         const next = e.key === 'j' ? (at + 1) % nodes.length : at > 0 ? at - 1 : nodes.length - 1;
-        nodes.forEach((n, idx) => {
-          if (idx === next) n.setAttribute('data-kb-active', 'true');
+        every.forEach((n) => {
+          if (n === nodes[next]) n.setAttribute('data-kb-active', 'true');
           else n.removeAttribute('data-kb-active');
         });
         nodes[next].scrollIntoView({ block: 'nearest' });
@@ -511,8 +537,9 @@ export function InboxView({
     { id: 'awaiting' as BucketTab, label: 'Awaiting response', count: counts.awaiting },
   ];
 
-  const humanTotal = shownHumanQueue.length + tasks.length;
-  const totalHandoffs = humanTotal + agentQueueAll.length;
+  const humanTotal = humanQueueAll.length + shownTasks.length;
+  const agentOverdue = tabCounts(agentQueueAll, now).overdue;
+  const waiting = sortedDecisions.length + humanTotal + visibleReviews.length;
   const pageIds = pg.rows.map((r: InboxItem) => r.id);
   const allOnPage = pageIds.length > 0 && pageIds.every((id: string) => selected.has(id));
   const toggleSelect = (id: string) =>
@@ -532,22 +559,127 @@ export function InboxView({
     visibleReviews.length > 0 && visibleReviews.every((r) => selectedReviews.has(r.job));
   const selectedReviewBatch = visibleReviews.filter((r) => selectedReviews.has(r.job));
 
-  const sectionTabs = [
-    { id: 'decisions', label: 'Decisions', count: sortedDecisions.length, tone: 'decision' as const },
-    { id: 'handoffs', label: 'Handoffs', count: totalHandoffs, tone: 'brand' as const },
-    { id: 'reviews', label: 'Reviews', count: visibleReviews.length, tone: 'warning' as const },
-    { id: 'archive', label: 'Archive', count: combinedArchive.length, tone: 'success' as const },
+  const shows = (section: 'decisions' | 'tasks' | 'reviews' | 'agents' | 'archive') =>
+    view === 'all' || view === section || (view === 'overdue' && (section === 'agents' || (section === 'tasks' && shownHumanQueue.length > 0)));
+  const humanRows = view === 'overdue' ? [] : shownTasks;
+
+  const pickBucket = (next: BucketTab) => {
+    setTab(next);
+    setPage(1);
+    if (view === 'overdue' && next !== 'overdue') setView('all');
+  };
+  const pickView = (next: View) => {
+    setView(next);
+    if (next === 'archive') setArchiveOpen(true);
+    if (next === 'overdue') setAgentSectionOpen(true);
+    if (next === 'overdue' || view === 'overdue') {
+      setTab(next === 'overdue' ? 'overdue' : 'all');
+      setPage(1);
+    }
+    // A long list can end above the screen after a choice, so go back to where the lists start.
+    requestAnimationFrame(() => {
+      const top = document.getElementById('inbox-lists');
+      if (top && top.getBoundingClientRect().top < 0) scrollToSection('inbox-lists');
+    });
+  };
+  const showAgentHandoffs = (agent: string) => {
+    setAgentFilter(agent);
+    if (view !== 'overdue') setView('all');
+    setAgentSectionOpen(true);
+    setPage(1);
+    setMapOpen(false);
+  };
+
+  const views: Array<[View, string, number]> = [
+    ['all', 'All', waiting],
+    ['decisions', 'Decisions', sortedDecisions.length],
+    ['tasks', 'Tasks', humanTotal],
+    ['reviews', 'Reviews', visibleReviews.length],
+    ...(counts.overdue > 0 || view === 'overdue' ? [['overdue', 'Overdue', counts.overdue] as [View, string, number]] : []),
+    ['archive', 'Archive', combinedArchive.length],
   ];
+  // The first item that a person can answer gets the one main button of the page.
+  const lead =
+    shows('decisions') && visibleDecisions.length ? 'decisions' : shows('tasks') && humanRows.length ? 'tasks' : 'reviews';
+  const allHuman = splitHandoffs(items).human;
+  const allReviews = reviews.filter((r) => !ackedJobs.has(r.job));
+  const sentence = inboxSentence({
+    waiting: decisions.length + allHuman.length + tasks.length + allReviews.length,
+    overdue: tabCounts(items, now).overdue,
+    mine:
+      decisions.every((d) => canApprove && (!d.to || d.to === person)) &&
+      allHuman.every((i: InboxItem) => i.to === person) &&
+      (canWrite || allReviews.length === 0),
+    partial: unavailable || Boolean(sectionErrors.decisions || sectionErrors.fleet),
+  });
+  const who = (ref?: string) => whoLabel(ref, person) ?? 'unknown';
+  const meta = (...parts: Array<string | null | undefined | false>) => parts.filter(Boolean).join(' · ');
+
+  const selectionBar = (rows: InboxItem[]) =>
+    rows.some((r) => selected.has(r.id)) && (
+      <div className="mb-3 flex flex-wrap items-center justify-between gap-2 rounded-[var(--radius-md)] bg-[var(--brand-subtle)] py-1 pl-3.5 pr-1.5 text-[13px] text-[var(--brand)]">
+        <span className="font-medium tabular-nums">{selected.size} selected</span>
+        <div className="flex items-center gap-1">
+          <button
+            type="button"
+            onClick={() =>
+              copy(items.filter((i) => selected.has(i.id)).map(buildPrompt).join('\n\n---\n\n'), `Copied ${selected.size} prompts`)
+            }
+            className={`${ROW_QUIET} !text-[var(--brand)]`}
+          >
+            Copy prompts
+          </button>
+          <button type="button" onClick={() => setSelected(new Set())} className={ROW_QUIET}>
+            Clear
+          </button>
+        </div>
+      </div>
+    );
+
+  const renderRequest = (r: InboxItem) => {
+    const kind = classify(r, now);
+    return (
+      <li key={r.id} data-cockpit-item="true" className="lm-item">
+        <label className="lm-item-check">
+          <input type="checkbox" checked={selected.has(r.id)} onChange={() => toggleSelect(r.id)} aria-label={`Select handoff from ${who(r.from)}`} />
+        </label>
+        <AgentLogo id={r.from} size="lg" />
+        <div className="lm-item-main">
+          <button type="button" onClick={() => setOpen(r)} className={`lm-item-title rounded-[var(--radius-sm)] text-left hover:underline ${FOCUS}`}>
+            {r.summary}
+          </button>
+          <p className="lm-item-meta flex flex-wrap items-center gap-x-2 gap-y-1.5">
+            <span className="lm-due" data-tone={kind === 'overdue' ? 'danger' : undefined}>{kind === 'overdue' ? 'Overdue' : 'Awaiting'}</span>
+            <span className="min-w-0 flex-1 basis-40">{meta(`${who(r.from)} → ${who(r.to)}`, r.where?.replace(/^job:/, ''), `opened ${relativeTime(r.created_at, now)}`)}</span>
+          </p>
+        </div>
+        <div className="lm-item-actions">
+          {canNudge(r) && (
+            <button type="button" onClick={() => startNudge(r)} className={ROW_BUTTON}>
+              Nudge
+            </button>
+          )}
+          <button type="button" data-kb-primary="true" onClick={() => copy(buildPrompt(r), 'Prompt copied')} className={ROW_BUTTON}>
+            <Copy className="h-3.5 w-3.5" aria-hidden="true" />
+            Copy prompt
+          </button>
+          <Link data-kb-comment="true" prefetch={false} href={requestHref(space, r)} className={ROW_QUIET}>
+            Comment
+          </Link>
+        </div>
+      </li>
+    );
+  };
 
   const renderExpandable = (key: string, text: string | undefined, limit = 150) => {
     const str = String(text || '').trim();
     if (!str) return null;
     const isOpen = expandedText.has(key);
     if (str.length <= limit) {
-      return <p className="text-sm leading-relaxed text-[var(--text-muted)] break-words">{str}</p>;
+      return <p className="mt-1 text-sm leading-relaxed text-[var(--text-muted)] break-words">{str}</p>;
     }
     return (
-      <p className="text-sm leading-relaxed text-[var(--text-muted)] break-words">
+      <p className="mt-1 text-sm leading-relaxed text-[var(--text-muted)] break-words">
         {isOpen ? str : `${str.slice(0, limit).trimEnd()}…`}{' '}
         <button
           type="button"
@@ -568,41 +700,33 @@ export function InboxView({
     <div className="space-y-3.5 font-sans text-[var(--text)]">
       <PageHeader
         title="Inbox"
-        subtitle="What waits for your answer, and what your agents asked each other."
+        subtitle={sentence}
         actions={
-          <>
-            <AgentCombobox
-              options={agentOptions}
-              value={agentFilter}
-              onChange={(val) => {
-                setAgentFilter(val);
-                setPage(1);
-              }}
-              inputRef={comboboxInputRef}
-            />
-            <button
-              type="button"
-              onClick={() => setMapOpen(true)}
-              className={`inline-flex min-h-[44px] items-center gap-1.5 rounded-[var(--radius-md)] border border-[var(--border)] bg-[var(--surface)] px-4 text-sm font-medium text-[var(--text)] hover:border-[var(--border-strong)] ${FOCUS}`}
-            >
-              <Network className="h-3.5 w-3.5 text-[var(--brand)]" aria-hidden="true" />
-              Request map
-            </button>
-          </>
+          <button type="button" onClick={() => setMapOpen(true)} className={ACTION_BUTTON}>
+            <Network className="h-4 w-4 text-[var(--brand)]" aria-hidden="true" />
+            Request map
+          </button>
         }
-      >
-          <span className="hidden items-center gap-1 font-mono text-xs text-[var(--text-muted)] md:inline-flex">
-            <kbd className="rounded border border-[var(--border)] bg-[var(--surface)] px-1.5 py-0.5 text-xs">j</kbd>
-            <kbd className="rounded border border-[var(--border)] bg-[var(--surface)] px-1.5 py-0.5 text-xs">k</kbd>
-            move ·
-            <kbd className="rounded border border-[var(--border)] bg-[var(--surface)] px-1.5 py-0.5 text-xs">a</kbd>
-            act ·
-            <kbd className="rounded border border-[var(--border)] bg-[var(--surface)] px-1.5 py-0.5 text-xs">c</kbd>
-            comment ·
-            <kbd className="rounded border border-[var(--border)] bg-[var(--surface)] px-1.5 py-0.5 text-xs">/</kbd>
-            filter
-          </span>
-      </PageHeader>
+      />
+
+      <div className="lm-bar lm-bar-stick">
+        <div role="group" aria-label="Inbox filter" className="flex flex-wrap gap-1.5">
+          {views.map(([id, label, count]) => (
+            <button key={id} type="button" aria-pressed={view === id} onClick={() => pickView(id)} className="lm-choice">
+              {label} <span className="font-normal tabular-nums">{count}</span>
+            </button>
+          ))}
+        </div>
+        <AgentCombobox
+          options={agentOptions}
+          value={agentFilter}
+          onChange={(val) => {
+            setAgentFilter(val);
+            setPage(1);
+          }}
+          inputRef={comboboxInputRef}
+        />
+      </div>
 
       {unavailable && (
         <StatePanel
@@ -619,865 +743,373 @@ export function InboxView({
         />
       )}
 
-      {/* Sticky Section Tabs (21st.dev 29425) */}
-      <InboxSectionTabs
-        tabs={sectionTabs}
-        activeId={activeSection}
-        onSelect={(id) => {
-          setActiveSection(id);
-          if (id === 'archive') setArchiveOpen(true);
-          if (id === 'handoffs' && humanTotal === 0) setAgentSectionOpen(true);
-          scrollToSection(
-            id === 'handoffs' && humanTotal === 0 ? 'inbox-agent-handoffs' : `inbox-${id}`,
-          );
-        }}
-      />
-
-      {/* Section 1: At a glance strip + Fleet right now */}
-      <section aria-label="At a glance" className="space-y-3">
-        <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 lg:grid-cols-5">
-          <button
-            type="button"
-            onClick={() => {
-              setActiveSection('decisions');
-              scrollToSection('inbox-decisions');
-            }}
-            className={`grid gap-1 rounded-[var(--radius-md)] border border-[var(--border)] bg-[var(--surface)] p-3 text-left transition-colors hover:border-[var(--border-strong)] ${FOCUS}`}
-          >
-            <span className="text-xs text-[var(--text-muted)]">Decisions waiting</span>
-            <strong
-              className={`text-2xl font-semibold tabular-nums ${
-                sortedDecisions.length > 0 ? 'text-[var(--decision)]' : 'text-[var(--text-subtle)]'
-              }`}
-            >
-              {sortedDecisions.length}
-            </strong>
-            <span className="text-xs text-[var(--text-muted)]">
-              {sortedDecisions.some((d) => d.payload?.reversible !== true)
-                ? 'irreversible first'
-                : 'ready to review'}
-            </span>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => {
-              setActiveSection('handoffs');
-              if (humanTotal === 0) setAgentSectionOpen(true);
-              scrollToSection(humanTotal > 0 ? 'inbox-handoffs' : 'inbox-agent-handoffs');
-            }}
-            className={`grid gap-1 rounded-[var(--radius-md)] border border-[var(--border)] bg-[var(--surface)] p-3 text-left transition-colors hover:border-[var(--border-strong)] ${FOCUS}`}
-          >
-            <span className="text-xs text-[var(--text-muted)]">Handoffs to accept</span>
-            <strong
-              className={`text-2xl font-semibold tabular-nums ${
-                totalHandoffs > 0 ? 'text-[var(--brand)]' : 'text-[var(--text-subtle)]'
-              }`}
-            >
-              {totalHandoffs}
-            </strong>
-            <span className="text-xs text-[var(--text-muted)]">
-              {humanTotal} for you · {agentQueueAll.length} agent
-            </span>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => {
-              setActiveSection('reviews');
-              scrollToSection('inbox-reviews');
-            }}
-            className={`grid gap-1 rounded-[var(--radius-md)] border border-[var(--border)] bg-[var(--surface)] p-3 text-left transition-colors hover:border-[var(--border-strong)] ${FOCUS}`}
-          >
-            <span className="text-xs text-[var(--text-muted)]">Reviews to confirm</span>
-            <strong
-              className={`text-2xl font-semibold tabular-nums ${
-                visibleReviews.length > 0 ? 'text-[var(--warning)]' : 'text-[var(--text-subtle)]'
-              }`}
-            >
-              {visibleReviews.length}
-            </strong>
-            <span className="text-xs text-[var(--text-muted)]">
-              {visibleReviews.length > 0 ? 'confirm done or keep open' : 'all clear'}
-            </span>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => {
-              const next = tab === 'overdue' ? 'all' : 'overdue';
-              setTab(next);
-              setPage(1);
-              if (next === 'overdue') setAgentSectionOpen(true);
-              scrollToSection(
-                humanQueueAll.some((i) => classify(i, now) === 'overdue')
-                  ? 'inbox-handoffs'
-                  : 'inbox-agent-handoffs',
-              );
-            }}
-            className={`grid gap-1 rounded-[var(--radius-md)] border p-3 text-left transition-colors ${FOCUS} ${
-              tab === 'overdue'
-                ? 'border-[var(--danger)] bg-[var(--danger-subtle)]'
-                : 'border-[var(--border)] bg-[var(--surface)] hover:border-[var(--border-strong)]'
-            }`}
-          >
-            <span className="text-xs text-[var(--text-muted)]">Overdue</span>
-            <strong
-              className={`text-2xl font-semibold tabular-nums ${
-                counts.overdue > 0 ? 'text-[var(--danger)]' : 'text-[var(--text-subtle)]'
-              }`}
-            >
-              {counts.overdue}
-            </strong>
-            <span className="text-xs text-[var(--text-muted)]">
-              {counts.overdue > 0 ? 'past deadline' : 'on schedule'}
-            </span>
-          </button>
-
-          <Link
-            href={`/space/${space}/agents`}
-            className={`grid gap-1 rounded-[var(--radius-md)] border border-[var(--border)] bg-[var(--surface)] p-3 text-left transition-colors hover:border-[var(--border-strong)] ${FOCUS}`}
-          >
-            <span className="text-xs text-[var(--text-muted)]">Blocked agents</span>
-            <strong
-              className={`text-2xl font-semibold tabular-nums ${
-                fleet.blockedCount > 0 ? 'text-[var(--danger)]' : 'text-[var(--text-subtle)]'
-              }`}
-            >
-              {fleet.blockedCount}
-            </strong>
-            <span className="text-xs text-[var(--text-muted)]">of {fleet.total} total</span>
-          </Link>
-        </div>
-
-        {/* Fleet right now */}
-        <div className="space-y-2 lm-soft p-5">
-          <div className="flex flex-wrap items-center gap-2">
-            <span className="text-xs font-semibold text-[var(--text)]">Fleet right now</span>
-            <span className="text-xs text-[var(--text-muted)]">
-              {fleet.activeCount} active
-              {fleet.blockedCount > 0 ? ` · ${fleet.blockedCount} blocked` : ''}
-            </span>
-            <Link
-              href={`/space/${space}/agents`}
-              className={`ml-auto text-xs font-medium text-[var(--link)] hover:underline ${FOCUS}`}
-            >
-              View all {fleet.total}
-            </Link>
-          </div>
-          {sectionErrors.fleet ? (
-            <p role="alert" className="text-xs text-[var(--danger)]">
-              {sectionErrors.fleet}
-            </p>
-          ) : fleet.chips.length === 0 ? (
-            <p className="text-xs text-[var(--text-muted)]">No agents connected yet.</p>
-          ) : (
-            <ul className="flex flex-wrap gap-2">
-              {fleet.chips.map((c: any) => (
-                <li key={c.id} className="max-w-full">
-                  <Link
-                    href={`/space/${space}/agents/${encodeURIComponent(c.id)}`}
-                    title={`${c.name}${c.job ? ` — ${c.job}` : ''} · ${c.lastWrite}`}
-                    className={`inline-flex max-w-full flex-wrap items-center gap-1.5 rounded-[var(--radius-md)] border px-2.5 py-1.5 text-xs transition-colors ${FOCUS} ${
-                      c.status === 'blocked'
-                        ? 'border-[var(--danger)] bg-[var(--danger-subtle)] text-[var(--text)]'
-                        : c.status === 'idle' || c.status === 'silent'
-                          ? 'border-[var(--warning)] bg-[var(--warning-subtle)] text-[var(--text)]'
-                          : 'border-[var(--border)] bg-[var(--surface-sunken)] text-[var(--text)] hover:border-[var(--border-strong)]'
-                    }`}
-                  >
-                    <span
-                      aria-hidden="true"
-                      className={`h-2 w-2 shrink-0 rounded-full ${
-                        c.status === 'active'
-                          ? 'bg-[var(--success)]'
-                          : c.status === 'blocked'
-                            ? 'bg-[var(--danger)]'
-                            : c.status === 'idle' || c.status === 'silent'
-                              ? 'bg-[var(--warning)]'
-                              : 'bg-[var(--text-subtle)]'
-                      }`}
-                    />
-                    <span className="font-semibold">{c.name}</span>
-                    {c.job ? <span className="break-words text-[var(--text-muted)]">{c.job}</span> : null}
-                    <span className="font-mono text-xs text-[var(--text-subtle)]">
-                      {c.lastWrite}
-                    </span>
+      <div className="lm-inbox">
+        <div id="inbox-lists" className="min-w-0 scroll-mt-24 space-y-3.5">
+          <section id="inbox-decisions" aria-labelledby="inbox-decisions-h" hidden={!shows('decisions')} className="scroll-mt-24">
+            {sectionErrors.decisions || visibleDecisions.length === 0 ? (
+              <div className="lm-soft lm-brief-panel">
+                <div className="lm-brief-head">
+                  <h2 id="inbox-decisions-h" className="font-heading text-[var(--text)]">
+                    Decisions {sectionErrors.decisions ? null : <b className="font-normal text-[var(--text-muted)]">0</b>}
+                  </h2>
+                  <Link href={`/space/${space}/decisions`} className={`${ROW_QUIET} -mr-3.5`}>
+                    All decisions
                   </Link>
-                </li>
-              ))}
-            </ul>
-          )}
-        </div>
-      </section>
+                </div>
+                {sectionErrors.decisions ? (
+                  <p role="alert" className="text-sm text-[var(--danger)]">{sectionErrors.decisions}</p>
+                ) : (
+                  <p className="text-sm text-[var(--text-muted)]">No decision waits for an answer.</p>
+                )}
+              </div>
+            ) : (
+              <DecisionApprovalTray
+                items={visibleDecisions.map((d) => toTrayItem(d, { space, person, canApprove, now }))}
+                onAction={answerDecision}
+                totalCount={sortedDecisions.length}
+                showAll={showAllDecisions}
+                onToggleShowAll={() => setShowAllDecisions((v) => !v)}
+                allHref={`/space/${space}/decisions`}
+                commentHref={`/space/${space}/activity`}
+                onCopyAction={(act) => copy(act, 'Proposed action copied')}
+                lead={lead === 'decisions'}
+              />
+            )}
+          </section>
 
-      {/* Section 2: Decisions (21st.dev 43819 + 36498 + 23792 Tray) */}
-      <section id="inbox-decisions" aria-labelledby="inbox-decisions-h" className="scroll-mt-24 space-y-2.5">
-        {sectionErrors.decisions ? (
-          <>
-            <h2 id="inbox-decisions-h" className="font-heading text-base font-semibold">
-              Decisions
-            </h2>
-            <p role="alert" className="rounded-[var(--radius-md)] border border-[var(--danger)] bg-[var(--danger-subtle)] px-3.5 py-2.5 text-sm text-[var(--danger)]">
-              {sectionErrors.decisions}
-            </p>
-          </>
-        ) : visibleDecisions.length === 0 ? (
-          <>
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <h2 id="inbox-decisions-h" className="flex items-center gap-2 font-heading text-base font-semibold">
-                <span>Decisions</span>
-                <span className="inline-flex h-5 min-w-[22px] items-center justify-center rounded-full bg-[var(--surface-sunken)] px-2 font-mono text-xs font-semibold tabular-nums text-[var(--text-muted)]">
-                  0
-                </span>
+          <section id="inbox-handoffs" aria-labelledby="inbox-handoffs-h" hidden={!shows('tasks')} className="lm-soft lm-brief-panel scroll-mt-24">
+            <div className="lm-brief-head">
+              <h2 id="inbox-handoffs-h" className="font-heading text-[var(--text)]">
+                Tasks for you <b className="font-normal text-[var(--text-muted)]">{shownHumanQueue.length + humanRows.length}</b>
               </h2>
-              <Link
-                href={`/space/${space}/decisions`}
-                className={`rounded-[var(--radius-sm)] px-2.5 py-1 text-xs font-medium text-[var(--text-muted)] hover:bg-[var(--surface-sunken)] hover:text-[var(--text)] ${FOCUS}`}
-              >
-                All decisions
-              </Link>
             </div>
-            <p className="lm-soft px-5 py-4 md:px-6 text-sm text-[var(--text-muted)]">
-              All clear — no decisions waiting on you.
-            </p>
-          </>
-        ) : (
-          <DecisionApprovalTray
-            items={visibleDecisions.map((d) => toTrayItem(d, { space, person, canApprove, now }))}
-            onAction={answerDecision}
-            totalCount={sortedDecisions.length}
-            showAll={showAllDecisions}
-            onToggleShowAll={() => setShowAllDecisions((v) => !v)}
-            allHref={`/space/${space}/decisions`}
-            commentHref={`/space/${space}/activity`}
-            onCopyAction={(act) => copy(act, 'Proposed action copied')}
-          />
-        )}
-      </section>
+            {sectionErrors.fleet && (
+              <p role="alert" className="pb-3 text-sm text-[var(--danger)]">Tasks could not be loaded right now.</p>
+            )}
+            {selectionBar(shownHumanQueue)}
+            {shownHumanQueue.length + humanRows.length === 0 ? (
+              sectionErrors.fleet || unavailable ? null : <p className="text-sm text-[var(--text-muted)]">No task or handoff waits for you.</p>
+            ) : (
+              <ul>
+                {humanRows.map((t, i) => (
+                  <li key={t.trail} data-cockpit-item="true" className="lm-item">
+                    <AgentLogo id={t.by} size="lg" />
+                    <div className="lm-item-main">
+                      <h3 className="lm-item-title">{t.summary}</h3>
+                      <p className="lm-item-meta flex flex-wrap items-center gap-x-2 gap-y-1.5">
+                        {t.due && <span className="lm-due" data-tone="warning">due {t.due}</span>}
+                        {meta(`from ${who(t.by)}`, t.stepsTotal > 0 && `${t.stepsDone} of ${t.stepsTotal} steps`, t.job)}
+                      </p>
+                    </div>
+                    <div className="lm-item-actions">
+                      <Link
+                        data-kb-primary="true"
+                        prefetch={false}
+                        href={`/space/${space}/tasks/${encodeURIComponent(t.trail)}`}
+                        className={lead === 'tasks' && i === 0 ? ROW_MAIN : ROW_BUTTON}
+                      >
+                        Open task
+                      </Link>
+                      <Link
+                        data-kb-comment="true"
+                        prefetch={false}
+                        href={`/space/${space}/tasks/${encodeURIComponent(t.trail)}#comments`}
+                        className={ROW_QUIET}
+                      >
+                        Comment
+                      </Link>
+                    </div>
+                  </li>
+                ))}
+                {shownHumanQueue.map(renderRequest)}
+              </ul>
+            )}
+          </section>
 
-      {/* Section 3: Human handoffs & tasks */}
-      <section id="inbox-handoffs" aria-labelledby="inbox-handoffs-h" className="scroll-mt-24 space-y-2.5">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <h2 id="inbox-handoffs-h" className="flex items-center gap-2 font-heading text-base font-semibold">
-            <span>Human handoffs &amp; tasks</span>
-            <span
-              className={`inline-flex h-5 min-w-[22px] items-center justify-center rounded-full px-2 font-mono text-xs font-semibold tabular-nums ${
-                humanTotal > 0
-                  ? 'bg-[var(--brand-subtle)] text-[var(--brand)]'
-                  : 'bg-[var(--surface-sunken)] text-[var(--text-muted)]'
-              }`}
-            >
-              {humanTotal}
-            </span>
-          </h2>
-        </div>
-
-        {humanTotal === 0 ? (
-          <p className="lm-soft px-5 py-4 md:px-6 text-sm text-[var(--text-muted)]">
-            All clear — no handoffs or tasks addressed directly to you.
-          </p>
-        ) : (
-          <ul className="divide-y divide-[var(--border)] lm-soft">
-            {shownHumanQueue.map((r: InboxItem) => {
-              const kind = classify(r, now);
-              return (
-                <li
-                  key={r.id}
-                  data-cockpit-item="true"
-                  className="flex flex-wrap items-start gap-3 p-3.5 transition-colors hover:bg-[var(--surface-sunken)] data-[kb-active=true]:bg-[var(--brand-subtle)]"
-                >
-                  <label className="mt-0.5 flex min-h-[28px] items-center">
+          <section id="inbox-reviews" aria-labelledby="inbox-reviews-h" hidden={!shows('reviews')} className="lm-soft lm-brief-panel scroll-mt-24">
+            <div className="lm-brief-head">
+              <h2 id="inbox-reviews-h" className="font-heading text-[var(--text)]">
+                Reviews to confirm {sectionErrors.fleet ? null : <b className="font-normal text-[var(--text-muted)]">{visibleReviews.length}</b>}
+              </h2>
+              {canWrite && visibleReviews.length > 0 && (
+                <div className="flex flex-wrap items-center gap-2">
+                  <label className="inline-flex min-h-[44px] cursor-pointer items-center gap-2 px-1 text-[13px] text-[var(--text-muted)] md:min-h-[38px]">
                     <input
                       type="checkbox"
-                      checked={selected.has(r.id)}
-                      onChange={() => toggleSelect(r.id)}
-                      aria-label={`Select handoff from ${shortName(r.from)}`}
+                      checked={allReviewsSelected}
+                      onChange={(e) => setSelectedReviews(e.target.checked ? new Set(visibleReviews.map((r) => r.job)) : new Set())}
                       className="h-4 w-4 accent-[var(--brand)]"
                     />
+                    Select all
                   </label>
-                  <div className="min-w-0 flex-1 space-y-1">
-                    <button
-                      type="button"
-                      onClick={() => setOpen(r)}
-                      className={`block text-left text-sm font-medium text-[var(--text)] hover:text-[var(--link)] ${FOCUS}`}
-                    >
-                      <span className="mr-2 font-mono text-xs text-[var(--text-muted)]">
-                        {shortName(r.from)} → {shortName(r.to)}
-                      </span>
-                      <span className="break-words">{r.summary}</span>
-                    </button>
-                    <div className="flex flex-wrap items-center gap-2 text-xs">
-                      <span
-                        className={`rounded-full px-2 py-0.5 font-mono text-xs font-medium ${
-                          kind === 'overdue'
-                            ? 'bg-[var(--danger-subtle)] text-[var(--danger)]'
-                            : 'bg-[var(--warning-subtle)] text-[var(--warning)]'
-                        }`}
-                      >
-                        {kind === 'overdue' ? 'Overdue' : 'Due soon'}
-                      </span>
-                      <span className="font-mono text-[var(--text-subtle)]">
-                        opened {relativeTime(r.created_at, now)}
-                      </span>
-                      {r.where && (
-                        <span className="rounded-full border border-[var(--border)] bg-[var(--surface-sunken)] px-2 py-0.5 font-mono text-xs text-[var(--text-muted)] break-all">
-                          {r.where.replace(/^job:/, '')}
-                        </span>
-                      )}
-                    </div>
-                  </div>
-                  <div className="flex flex-wrap items-center gap-1.5">
-                    <button
-                      type="button"
-                      data-kb-primary="true"
-                      onClick={() => copy(buildPrompt(r), 'Prompt copied')}
-                      className={`inline-flex min-h-[34px] items-center gap-1 rounded-[var(--radius-md)] border border-[var(--border)] bg-[var(--surface)] px-2.5 text-xs font-medium text-[var(--text)] hover:border-[var(--border-strong)] ${FOCUS}`}
-                    >
-                      <Copy className="h-3.5 w-3.5" aria-hidden="true" />
-                      Copy prompt
-                    </button>
-                    <Link
-                      data-kb-comment="true"
-                      prefetch={false}
-                      href={requestHref(space, r)}
-                      className={`inline-flex min-h-[34px] items-center rounded-[var(--radius-md)] px-2.5 text-xs font-medium text-[var(--text-muted)] hover:bg-[var(--surface-sunken)] hover:text-[var(--text)] ${FOCUS}`}
-                    >
-                      Comment
-                    </Link>
-                  </div>
-                </li>
-              );
-            })}
-            {tasks.map((t) => (
-              <li
-                key={t.trail}
-                data-cockpit-item="true"
-                className="flex flex-wrap items-start justify-between gap-3 p-3.5 data-[kb-active=true]:bg-[var(--brand-subtle)]"
-              >
-                <div className="min-w-0 flex-1 space-y-1">
-                  <div className="flex flex-wrap items-center gap-2">
-                    <span className="rounded-full bg-[var(--brand-subtle)] px-2 py-0.5 text-xs font-medium text-[var(--brand)]">
-                      Task
-                    </span>
-                    <span className="text-sm font-medium text-[var(--text)] break-words">
-                      {t.summary}
-                    </span>
-                    {t.due && (
-                      <span className="rounded-full bg-[var(--warning-subtle)] px-2 py-0.5 font-mono text-xs font-medium text-[var(--warning)]">
-                        due {t.due}
-                      </span>
-                    )}
-                  </div>
-                  <div className="flex flex-wrap items-center gap-2 text-xs text-[var(--text-muted)]">
-                    <span>from {shortName(t.by)}</span>
-                    {t.stepsTotal > 0 && (
-                      <span>
-                        · {t.stepsDone} of {t.stepsTotal} steps
-                      </span>
-                    )}
-                    {t.job && (
-                      <span className="rounded-full border border-[var(--border)] bg-[var(--surface-sunken)] px-2 py-0.5 font-mono text-xs">
-                        {t.job}
-                      </span>
-                    )}
-                  </div>
-                </div>
-                <div className="flex flex-wrap items-center gap-1.5">
-                  <Link
-                    data-kb-primary="true"
-                    prefetch={false}
-                    href={`/space/${space}/tasks/${encodeURIComponent(t.trail)}`}
-                    className={`inline-flex min-h-[34px] items-center rounded-[var(--radius-md)] bg-[var(--action)] px-3 text-xs font-semibold text-[var(--on-action)] hover:bg-[var(--action-hover)] ${FOCUS}`}
-                  >
-                    Open task
-                  </Link>
-                  <Link
-                    data-kb-comment="true"
-                    prefetch={false}
-                    href={`/space/${space}/tasks/${encodeURIComponent(t.trail)}#comments`}
-                    className={`inline-flex min-h-[34px] items-center rounded-[var(--radius-md)] px-2.5 text-xs font-medium text-[var(--text-muted)] hover:bg-[var(--surface-sunken)] ${FOCUS}`}
-                  >
-                    Comment
-                  </Link>
-                </div>
-              </li>
-            ))}
-          </ul>
-        )}
-      </section>
-
-      {/* Section 4: Reviews to confirm */}
-      <section id="inbox-reviews" aria-labelledby="inbox-reviews-h" className="scroll-mt-24 space-y-2.5">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <h2 id="inbox-reviews-h" className="flex items-center gap-2 font-heading text-base font-semibold">
-            <span>Reviews to confirm</span>
-            <span
-              className={`inline-flex h-5 min-w-[22px] items-center justify-center rounded-full px-2 font-mono text-xs font-semibold tabular-nums ${
-                visibleReviews.length > 0
-                  ? 'bg-[var(--warning-subtle)] text-[var(--warning)]'
-                  : 'bg-[var(--surface-sunken)] text-[var(--text-muted)]'
-              }`}
-            >
-              {visibleReviews.length}
-            </span>
-          </h2>
-          {canWrite && visibleReviews.length > 0 && (
-            <div className="flex flex-wrap items-center gap-2">
-              <label className="inline-flex min-h-[36px] cursor-pointer items-center gap-1.5 text-xs text-[var(--text-muted)]">
-                <input
-                  type="checkbox"
-                  checked={allReviewsSelected}
-                  onChange={(e) => {
-                    if (e.target.checked) {
-                      setSelectedReviews(new Set(visibleReviews.map((r) => r.job)));
-                    } else {
-                      setSelectedReviews(new Set());
-                    }
-                  }}
-                  className="h-4 w-4 accent-[var(--brand)]"
-                />
-                Select all
-              </label>
-              <button
-                type="button"
-                onClick={() =>
-                  startAcknowledge(selectedReviewBatch.length > 0 ? selectedReviewBatch : visibleReviews)
-                }
-                className={`inline-flex min-h-[36px] items-center gap-1.5 rounded-[var(--radius-md)] bg-[var(--action)] px-3 text-xs font-semibold text-[var(--on-action)] hover:bg-[var(--action-hover)] ${FOCUS}`}
-              >
-                <CheckCheck className="h-3.5 w-3.5" aria-hidden="true" />
-                {selectedReviewBatch.length > 0
-                  ? `Confirm selected done (${selectedReviewBatch.length})`
-                  : `Confirm all done (${visibleReviews.length})`}
-              </button>
-            </div>
-          )}
-        </div>
-
-        {visibleReviews.length === 0 ? (
-          <p className="lm-soft px-5 py-4 md:px-6 text-sm text-[var(--text-muted)]">
-            All clear — no reviews waiting.
-          </p>
-        ) : (
-          <ul className="divide-y divide-[var(--border)] lm-soft">
-            {visibleReviews.map((item) => (
-              <li
-                key={item.job}
-                data-cockpit-item="true"
-                className="flex flex-wrap items-start gap-3 p-3.5 data-[kb-active=true]:bg-[var(--brand-subtle)]"
-              >
-                <label className={`mt-0.5 min-h-[28px] items-center ${canWrite ? 'flex' : 'hidden'}`}>
-                  <input
-                    type="checkbox"
-                    checked={selectedReviews.has(item.job)}
-                    onChange={(e) => {
-                      setSelectedReviews((prev) => {
-                        const next = new Set(prev);
-                        e.target.checked ? next.add(item.job) : next.delete(item.job);
-                        return next;
-                      });
-                    }}
-                    aria-label={`Select review for ${item.summary}`}
-                    className="h-4 w-4 accent-[var(--brand)]"
-                  />
-                </label>
-                <div className="min-w-0 flex-1 space-y-1">
-                  <div className="flex flex-wrap items-center gap-2">
-                    <Link
-                      href={`/space/${space}/work`}
-                      className="text-sm font-medium text-[var(--text)] hover:text-[var(--link)] hover:underline break-words"
-                    >
-                      {item.summary}
-                    </Link>
-                    <span className="rounded-full bg-[var(--warning-subtle)] px-2 py-0.5 text-xs font-medium text-[var(--warning)]">
-                      Needs review
-                    </span>
-                  </div>
-                  {renderExpandable(`rev:${item.job}`, item.evidence, 150)}
-                  <div className="flex flex-wrap items-center gap-2 text-xs text-[var(--text-muted)]">
-                    {item.owner && <span>owner {shortName(item.owner)}</span>}
-                    {item.plan && (
-                      <span className="shrink-0 break-all rounded-full border border-[var(--border)] bg-[var(--surface-sunken)] px-2 py-0.5 font-mono text-xs">
-                        {item.plan}
-                      </span>
-                    )}
-                    {item.created_at && (
-                      <span className="font-mono text-[var(--text-subtle)]">
-                        checked {relativeTime(item.created_at, now)}
-                      </span>
-                    )}
-                  </div>
-                </div>
-                <div className="flex flex-wrap items-center gap-1.5">
-                  {canWrite && (
-                    <>
-                      <button
-                        type="button"
-                        data-kb-primary="true"
-                        disabled={savingJobs.has(item.job)}
-                        onClick={() => startAcknowledge([item])}
-                        className={`inline-flex min-h-[34px] items-center rounded-[var(--radius-md)] bg-[var(--action)] px-3 text-xs font-semibold text-[var(--on-action)] hover:bg-[var(--action-hover)] disabled:opacity-50 ${FOCUS}`}
-                      >
-                        Confirm done
-                      </button>
-                      <button
-                        type="button"
-                        disabled={savingJobs.has(item.job)}
-                        onClick={() => keepOpen(item)}
-                        className={`inline-flex min-h-[34px] items-center rounded-[var(--radius-md)] border border-[var(--border)] px-3 text-xs font-medium text-[var(--text)] hover:border-[var(--border-strong)] disabled:opacity-50 ${FOCUS}`}
-                      >
-                        {savingJobs.has(item.job) ? 'Saving…' : 'Keep open'}
-                      </button>
-                    </>
-                  )}
-                  <Link
-                    data-kb-comment="true"
-                    prefetch={false}
-                    href={`/space/${space}/work/${encodeURIComponent(item.job)}#comments`}
-                    className={`inline-flex min-h-[34px] items-center rounded-[var(--radius-md)] px-2.5 text-xs font-medium text-[var(--text-muted)] hover:bg-[var(--surface-sunken)] ${FOCUS}`}
-                  >
-                    Open
-                  </Link>
-                </div>
-              </li>
-            ))}
-          </ul>
-        )}
-      </section>
-
-      {/* Section 5: Agent-to-agent handoffs (collapsed by default with count) */}
-      <section
-        id="inbox-agent-handoffs"
-        className="scroll-mt-24 lm-soft"
-      >
-        <button
-          type="button"
-          aria-expanded={agentSectionOpen}
-          onClick={() => setAgentSectionOpen((v) => !v)}
-          className={`flex min-h-[48px] w-full flex-wrap items-center justify-between gap-2 rounded-[var(--radius-md)] px-4 py-2 text-left ${FOCUS}`}
-        >
-          <span className="flex flex-wrap items-center gap-2">
-            <span className="font-heading text-sm font-semibold text-[var(--text)]">
-              Agent-to-agent handoffs
-            </span>
-            <span className="inline-flex h-5 min-w-[22px] items-center justify-center rounded-full bg-[var(--surface-sunken)] px-2 font-mono text-xs font-semibold tabular-nums text-[var(--text-muted)]">
-              {agentQueueAll.length}
-            </span>
-            {counts.overdue > 0 && (
-              <span className="inline-flex items-center gap-1 rounded-full bg-[var(--danger-subtle)] px-2 py-0.5 font-mono text-xs font-semibold text-[var(--danger)]">
-                <AlertTriangle className="h-3 w-3" aria-hidden="true" />
-                {counts.overdue} overdue
-              </span>
-            )}
-          </span>
-          <span className="flex items-center gap-1 text-xs font-medium text-[var(--link)]">
-            {agentSectionOpen ? 'Hide' : 'Expand'}
-            <ChevronDown
-              className={`h-4 w-4 transition-transform motion-reduce:transition-none ${agentSectionOpen ? 'rotate-180' : ''}`}
-              aria-hidden="true"
-            />
-          </span>
-        </button>
-
-        {agentSectionOpen && (
-          <div className="space-y-3 border-t border-[var(--border)] p-4">
-            <AgeBucketChips
-              options={bucketOptions}
-              value={tab}
-              onChange={(next) => {
-                setTab(next);
-                setPage(1);
-              }}
-              ariaLabel="Agent-to-agent age filters"
-            />
-
-            {selected.size > 0 && (
-              <div className="flex flex-wrap items-center justify-between gap-2 rounded-[var(--radius-md)] border border-[var(--brand)] bg-[var(--brand-subtle)] px-3.5 py-2 text-sm text-[var(--brand)]">
-                <span className="font-medium tabular-nums">{selected.size} selected</span>
-                <div className="flex items-center gap-2">
                   <button
                     type="button"
-                    onClick={() =>
-                      copy(
-                        items.filter((i) => selected.has(i.id)).map(buildPrompt).join('\n\n---\n\n'),
-                        `Copied ${selected.size} prompts`,
-                      )
-                    }
-                    className={`min-h-[34px] rounded-[var(--radius-sm)] px-3 text-xs font-semibold text-[var(--brand)] hover:opacity-80 ${FOCUS}`}
+                    onClick={() => startAcknowledge(selectedReviewBatch.length > 0 ? selectedReviewBatch : visibleReviews)}
+                    className={ROW_BUTTON}
                   >
-                    Copy prompts
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setSelected(new Set())}
-                    className={`min-h-[34px] rounded-[var(--radius-sm)] px-2.5 text-xs font-medium text-[var(--text-muted)] ${FOCUS}`}
-                  >
-                    Clear
+                    <CheckCheck className="h-3.5 w-3.5" aria-hidden="true" />
+                    {selectedReviewBatch.length > 0
+                      ? `Confirm selected done (${selectedReviewBatch.length})`
+                      : `Confirm all done (${visibleReviews.length})`}
                   </button>
                 </div>
-              </div>
-            )}
-
-            <div className="lm-soft">
-              <div className="flex items-center gap-3 border-b border-[var(--border)] px-3 py-1 text-xs text-[var(--text-subtle)]">
-                <label className="flex min-h-[36px] items-center">
-                  <input
-                    type="checkbox"
-                    checked={allOnPage}
-                    onChange={togglePage}
-                    aria-label="Select all on this page"
-                    className="h-4 w-4 accent-[var(--brand)]"
-                  />
-                </label>
-                <span className="tabular-nums">
-                  {pg.total === 0 ? 'All clear' : `${pg.total} handoff${pg.total === 1 ? '' : 's'}`}
-                </span>
-              </div>
-              {pg.rows.length === 0 && !unavailable && (
-                <p className="p-4 text-sm text-[var(--text-muted)]">
-                  All clear — no agent-to-agent handoffs in this bucket.
-                </p>
               )}
-              <ul className="divide-y divide-[var(--border)]">
-                {pg.rows.map((r: InboxItem) => {
-                  const kind = classify(r, now);
-                  return (
-                    <li
-                      key={r.id}
-                      data-cockpit-item="true"
-                      className="flex flex-wrap items-start gap-3 px-3 py-2.5 transition-colors hover:bg-[var(--surface-sunken)] data-[kb-active=true]:bg-[var(--brand-subtle)]"
-                    >
-                      <label className="mt-1 flex items-center">
+            </div>
+            {sectionErrors.fleet ? (
+              <p role="alert" className="text-sm text-[var(--danger)]">Reviews could not be loaded right now.</p>
+            ) : visibleReviews.length === 0 ? (
+              <p className="text-sm text-[var(--text-muted)]">No finished work waits for a review.</p>
+            ) : (
+              <ul>
+                {visibleReviews.map((item, i) => (
+                  <li key={item.job} data-cockpit-item="true" className="lm-item">
+                    {canWrite && (
+                      <label className="lm-item-check">
                         <input
                           type="checkbox"
-                          checked={selected.has(r.id)}
-                          onChange={() => toggleSelect(r.id)}
-                          aria-label={`Select handoff from ${shortName(r.from)}`}
-                          className="h-4 w-4 accent-[var(--brand)]"
+                          checked={selectedReviews.has(item.job)}
+                          onChange={(e) => {
+                            setSelectedReviews((prev) => {
+                              const next = new Set(prev);
+                              e.target.checked ? next.add(item.job) : next.delete(item.job);
+                              return next;
+                            });
+                          }}
+                          aria-label={`Select review for ${item.summary}`}
                         />
                       </label>
-                      <div className="min-w-0 flex-1 space-y-1">
-                        <button
-                          type="button"
-                          onClick={() => setOpen(r)}
-                          className={`block w-full rounded-[var(--radius-sm)] text-left text-sm ${FOCUS}`}
-                        >
-                          <span className="mr-2 font-mono text-xs font-semibold text-[var(--text)]">
-                            {shortName(r.from)} → {shortName(r.to)}
-                          </span>
-                          <span className="break-words text-[var(--text-muted)]">{r.summary}</span>
-                        </button>
-                        <div className="flex flex-wrap items-center gap-2 text-xs">
-                          <span
-                            className={`rounded-full px-2 py-0.5 font-mono text-xs font-medium ${
-                              kind === 'overdue'
-                                ? 'bg-[var(--danger-subtle)] text-[var(--danger)]'
-                                : 'bg-[var(--surface-sunken)] text-[var(--text-muted)]'
-                            }`}
-                          >
-                            {kind === 'overdue' ? 'overdue' : 'awaiting'}
-                          </span>
-                          <span className="font-mono text-[var(--text-subtle)] tabular-nums">
-                            {relativeTime(r.created_at, now)}
-                          </span>
-                        </div>
-                      </div>
-                      <div className="flex items-center gap-1.5">
-                        {canNudge(r) && (
+                    )}
+                    <AgentLogo id={item.owner} size="lg" />
+                    <div className="lm-item-main">
+                      <h3 className="lm-item-title">{item.summary}</h3>
+                      {renderExpandable(`rev:${item.job}`, item.evidence, 150)}
+                      <p className="lm-item-meta">
+                        {meta(item.owner && who(item.owner), item.plan, !!item.created_at && `checked ${relativeTime(item.created_at, now)}`)}
+                      </p>
+                    </div>
+                    <div className="lm-item-actions">
+                      {canWrite && (
+                        <>
                           <button
                             type="button"
-                            onClick={() => startNudge(r)}
-                            className={`inline-flex min-h-[32px] items-center rounded-[var(--radius-sm)] border border-[var(--border)] px-2 text-xs font-medium text-[var(--text)] hover:border-[var(--border-strong)] ${FOCUS}`}
+                            data-kb-primary="true"
+                            disabled={savingJobs.has(item.job)}
+                            onClick={() => startAcknowledge([item])}
+                            className={lead === 'reviews' && i === 0 ? ROW_MAIN : ROW_BUTTON}
                           >
-                            Nudge
+                            Confirm done
                           </button>
-                        )}
-                        <button
-                          type="button"
-                          data-kb-primary="true"
-                          onClick={() => copy(buildPrompt(r), 'Prompt copied')}
-                          className={`inline-flex min-h-[32px] items-center gap-1 rounded-[var(--radius-sm)] border border-[var(--border)] px-2 text-xs font-medium text-[var(--text)] hover:border-[var(--border-strong)] ${FOCUS}`}
-                        >
-                          <Copy className="h-3 w-3" aria-hidden="true" />
-                          Copy prompt
-                        </button>
-                        <Link
-                          data-kb-comment="true"
-                          prefetch={false}
-                          href={requestHref(space, r)}
-                          className={`inline-flex min-h-[32px] items-center rounded-[var(--radius-sm)] px-2 text-xs font-medium text-[var(--text-muted)] hover:bg-[var(--surface-sunken)] ${FOCUS}`}
-                        >
-                          Comment
-                        </Link>
-                      </div>
-                    </li>
-                  );
-                })}
-              </ul>
-              <div className="flex items-center justify-end gap-2 border-t border-[var(--border)] px-3 py-1 text-xs text-[var(--text-subtle)]">
-                <span aria-live="polite" className="tabular-nums">
-                  {pg.from}–{pg.to} of {pg.total}
-                </span>
-                <button
-                  type="button"
-                  aria-label="Previous page"
-                  disabled={pg.page <= 1}
-                  onClick={() => setPage(pg.page - 1)}
-                  className={`flex min-h-[36px] min-w-[36px] items-center justify-center rounded-[var(--radius-sm)] disabled:opacity-30 ${FOCUS}`}
-                >
-                  <ChevronLeft className="h-4 w-4" aria-hidden="true" />
-                </button>
-                <button
-                  type="button"
-                  aria-label="Next page"
-                  disabled={pg.page >= pg.pages}
-                  onClick={() => setPage(pg.page + 1)}
-                  className={`flex min-h-[36px] min-w-[36px] items-center justify-center rounded-[var(--radius-sm)] disabled:opacity-30 ${FOCUS}`}
-                >
-                  <ChevronRight className="h-4 w-4" aria-hidden="true" />
-                </button>
-              </div>
-            </div>
-
-            {total > items.length && (
-              <p className="text-xs text-[var(--text-subtle)]">
-                Showing the first {items.length} of {total}. Older handoffs are not loaded yet.
-              </p>
-            )}
-          </div>
-        )}
-      </section>
-
-      {/* Section 6: Accepted handoffs archive (collapsed by default) */}
-      <section
-        id="inbox-archive"
-        className="scroll-mt-24 lm-soft"
-      >
-        <button
-          type="button"
-          aria-expanded={archiveOpen}
-          onClick={() => setArchiveOpen((v) => !v)}
-          className={`flex min-h-[48px] w-full flex-wrap items-center justify-between gap-2 rounded-[var(--radius-md)] px-4 py-2 text-left ${FOCUS}`}
-        >
-          <span className="flex items-center gap-2">
-            <span className="font-heading text-sm font-semibold text-[var(--text)]">
-              Accepted handoffs archive
-            </span>
-            <span className="inline-flex h-5 min-w-[22px] items-center justify-center rounded-full bg-[var(--success-subtle)] px-2 font-mono text-xs font-semibold tabular-nums text-[var(--success)]">
-              {combinedArchive.length}
-            </span>
-          </span>
-          <span className="flex items-center gap-1 text-xs font-medium text-[var(--link)]">
-            {archiveOpen ? 'Hide' : 'Expand'}
-            <ChevronDown
-              className={`h-4 w-4 transition-transform motion-reduce:transition-none ${archiveOpen ? 'rotate-180' : ''}`}
-              aria-hidden="true"
-            />
-          </span>
-        </button>
-
-        {archiveOpen && (
-          <div className="space-y-3 border-t border-[var(--border)] p-4">
-            <div className="flex flex-wrap items-center gap-2">
-              <div className="relative min-w-[200px] flex-1">
-                <Search
-                  className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[var(--text-subtle)]"
-                  aria-hidden="true"
-                />
-                <input
-                  type="search"
-                  value={archiveQuery}
-                  onChange={(e) => setArchiveQuery(e.target.value)}
-                  placeholder="Search accepted handoffs & decisions…"
-                  aria-label="Search archive"
-                  className={`min-h-[36px] w-full rounded-[var(--radius-md)] border border-[var(--border)] bg-[var(--bg)] pl-8 pr-3 text-sm text-[var(--text)] placeholder:text-[var(--text-subtle)] ${FOCUS}`}
-                />
-              </div>
-              <select
-                value={archiveAgent}
-                onChange={(e) => setArchiveAgent(e.target.value)}
-                aria-label="Filter archive by agent"
-                className={`min-h-[36px] rounded-[var(--radius-md)] border border-[var(--border)] bg-[var(--bg)] px-2.5 text-xs text-[var(--text)] ${FOCUS}`}
-              >
-                <option value="">All agents</option>
-                {agentOptions.map((opt) => (
-                  <option key={opt} value={opt}>
-                    {opt}
-                  </option>
-                ))}
-              </select>
-              <div className="flex items-center gap-1" role="group" aria-label="Archive date window">
-                {([
-                  ['all', 'All'],
-                  ['1', 'Today'],
-                  ['7', '7d'],
-                  ['30', '30d'],
-                ] as const).map(([val, lbl]) => (
-                  <button
-                    key={val}
-                    type="button"
-                    aria-pressed={archiveWindow === val}
-                    onClick={() => setArchiveWindow(val)}
-                    className={`min-h-[34px] rounded-full border px-2.5 text-xs font-medium ${FOCUS} ${
-                      archiveWindow === val
-                        ? 'border-[var(--brand)] bg-[var(--brand-subtle)] text-[var(--brand)]'
-                        : 'border-[var(--border)] bg-[var(--surface)] text-[var(--text-muted)]'
-                    }`}
-                  >
-                    {lbl}
-                  </button>
-                ))}
-              </div>
-            </div>
-
-            {sectionErrors.archive ? (
-              <p role="alert" className="text-xs text-[var(--danger)]">
-                {sectionErrors.archive}
-              </p>
-            ) : filteredArchive.length === 0 ? (
-              <p className="text-sm text-[var(--text-muted)]">
-                No archive entries match these filters.
-              </p>
-            ) : (
-              <ul className="divide-y divide-[var(--border)] rounded-[var(--radius-md)] border border-[var(--border)]">
-                {filteredArchive.slice(0, 40).map((entry) => (
-                  <li key={entry.id} className="flex flex-wrap items-start gap-2.5 p-3">
-                    <span
-                      className={`mt-0.5 rounded-full px-2 py-0.5 text-xs font-medium ${
-                        entry.kind === 'done'
-                          ? 'bg-[var(--success-subtle)] text-[var(--success)]'
-                          : entry.kind === 'decided'
-                            ? 'bg-[var(--decision-subtle)] text-[var(--decision)]'
-                            : 'bg-[var(--brand-subtle)] text-[var(--brand)]'
-                      }`}
-                    >
-                      {entry.kind}
-                    </span>
-                    <div className="min-w-0 flex-1 space-y-1">
-                      {renderExpandable(`arc:${entry.id}`, entry.summary, 160)}
-                      <div className="flex flex-wrap items-center gap-2 text-xs text-[var(--text-muted)]">
-                        <span>
-                          by <strong className="text-[var(--text)]">{shortName(entry.by)}</strong>
-                        </span>
-                        <span className="font-mono text-[var(--text-subtle)]">
-                          {relativeTime(entry.ts, now)}
-                        </span>
-                        {entry.unverified && <strong title="LogMem could not verify that a person made this decision." className="font-semibold text-[var(--warning)]">Unverified</strong>}
-                        {entry.where && (
-                          <span className="rounded-full border border-[var(--border)] bg-[var(--surface-sunken)] px-2 py-0.5 font-mono text-xs break-all">
-                            {entry.where.replace(/^job:/, '')}
-                          </span>
-                        )}
-                      </div>
+                          <button type="button" disabled={savingJobs.has(item.job)} onClick={() => keepOpen(item)} className={ROW_BUTTON}>
+                            {savingJobs.has(item.job) ? 'Saving…' : 'Keep open'}
+                          </button>
+                        </>
+                      )}
+                      <Link
+                        data-kb-comment="true"
+                        prefetch={false}
+                        href={`/space/${space}/work/${encodeURIComponent(item.job)}#comments`}
+                        className={ROW_QUIET}
+                      >
+                        Open
+                      </Link>
                     </div>
                   </li>
                 ))}
               </ul>
             )}
-          </div>
-        )}
-      </section>
+          </section>
+
+          <section id="inbox-agent-handoffs" hidden={!shows('agents')} className="lm-soft scroll-mt-24">
+            <h2>
+              <button type="button" aria-expanded={agentSectionOpen} onClick={() => setAgentSectionOpen((v) => !v)} className="lm-fold">
+                <span>
+                  Handoffs between agents <span className="font-normal text-[var(--text-muted)]">{unavailable ? '' : agentQueueAll.length}</span>
+                </span>
+                {agentOverdue > 0 && <span className="lm-due" data-tone="danger">{agentOverdue} overdue</span>}
+                <ChevronDown className={`h-4 w-4 transition-transform motion-reduce:transition-none ${agentSectionOpen ? 'rotate-180' : ''}`} aria-hidden="true" />
+              </button>
+            </h2>
+
+            {agentSectionOpen && (
+              <div className="px-[18px] pb-4 md:px-6">
+                <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+                  <AgeBucketChips options={bucketOptions} value={tab} onChange={pickBucket} ariaLabel="Handoffs between agents by age" />
+                  <label className="inline-flex min-h-[44px] items-center gap-2 text-[13px] text-[var(--text-muted)] md:min-h-[38px]">
+                    <input
+                      type="checkbox"
+                      checked={allOnPage}
+                      disabled={pg.rows.length === 0}
+                      onChange={togglePage}
+                      aria-label="Select all on this page"
+                      className="h-4 w-4 accent-[var(--brand)]"
+                    />
+                    Select page
+                  </label>
+                </div>
+                {selectionBar(shownAgentQueue)}
+                {pg.rows.length === 0 ? (
+                  unavailable ? null : <p className="border-t border-[var(--border)] py-4 text-sm text-[var(--text-muted)]">No handoff between agents matches this filter.</p>
+                ) : (
+                  <ul>{pg.rows.map(renderRequest)}</ul>
+                )}
+                {pg.total > 0 && (
+                  <div className="flex items-center justify-end gap-1 border-t border-[var(--border)] pt-2 text-[13px] text-[var(--text-muted)]">
+                    <span aria-live="polite" className="mr-2 tabular-nums">
+                      {pg.from}–{pg.to} of {pg.total}
+                    </span>
+                    <button type="button" aria-label="Previous page" disabled={pg.page <= 1} onClick={() => setPage(pg.page - 1)} className={`${ROW_QUIET} min-w-[44px] justify-center`}>
+                      <ChevronLeft className="h-4 w-4" aria-hidden="true" />
+                    </button>
+                    <button type="button" aria-label="Next page" disabled={pg.page >= pg.pages} onClick={() => setPage(pg.page + 1)} className={`${ROW_QUIET} min-w-[44px] justify-center`}>
+                      <ChevronRight className="h-4 w-4" aria-hidden="true" />
+                    </button>
+                  </div>
+                )}
+                {total > items.length && (
+                  <p className="text-xs text-[var(--text-muted)]">
+                    Showing the first {items.length} of {total}. Older handoffs are not loaded yet.
+                  </p>
+                )}
+              </div>
+            )}
+          </section>
+
+          <section id="inbox-archive" hidden={!shows('archive')} className="lm-soft scroll-mt-24">
+            <h2>
+              <button type="button" aria-expanded={archiveOpen} onClick={() => setArchiveOpen((v) => !v)} className="lm-fold">
+                <span>
+                  Accepted handoffs <span className="font-normal text-[var(--text-muted)]">{sectionErrors.archive ? '' : combinedArchive.length}</span>
+                </span>
+                <ChevronDown className={`h-4 w-4 transition-transform motion-reduce:transition-none ${archiveOpen ? 'rotate-180' : ''}`} aria-hidden="true" />
+              </button>
+            </h2>
+
+            {archiveOpen && (
+              <div className="px-[18px] pb-4 md:px-6">
+                <p className="mb-3 text-[13px] text-[var(--text-muted)]">Accepted handoffs, finished work and answered decisions from the recent log.</p>
+                <div className="mb-3 flex flex-wrap items-center gap-2">
+                  <div className="relative min-w-[200px] flex-1">
+                    <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[var(--text-subtle)]" aria-hidden="true" />
+                    <input
+                      type="search"
+                      value={archiveQuery}
+                      onChange={(e) => setArchiveQuery(e.target.value)}
+                      placeholder="Search the archive"
+                      aria-label="Search archive"
+                      className={`min-h-[44px] w-full rounded-[var(--radius-md)] bg-[var(--surface-sunken)] pl-10 pr-3 text-sm text-[var(--text)] placeholder:text-[var(--text-subtle)] ${FOCUS}`}
+                    />
+                  </div>
+                  <select
+                    value={archiveAgent}
+                    onChange={(e) => setArchiveAgent(e.target.value)}
+                    aria-label="Filter archive by agent"
+                    className={`min-h-[44px] rounded-[var(--radius-md)] bg-[var(--surface-sunken)] px-3 text-sm text-[var(--text)] ${FOCUS}`}
+                  >
+                    <option value="">All agents</option>
+                    {agentOptions.map((opt) => (
+                      <option key={opt} value={opt}>
+                        {opt}
+                      </option>
+                    ))}
+                  </select>
+                  <div className="flex flex-wrap items-center gap-1" role="group" aria-label="Archive date window">
+                    {([
+                      ['all', 'All'],
+                      ['1', 'Today'],
+                      ['7', '7d'],
+                      ['30', '30d'],
+                    ] as const).map(([val, lbl]) => (
+                      <button key={val} type="button" aria-pressed={archiveWindow === val} onClick={() => setArchiveWindow(val)} className="lm-choice">
+                        {lbl}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                {sectionErrors.archive ? (
+                  <p role="alert" className="text-sm text-[var(--danger)]">{sectionErrors.archive}</p>
+                ) : filteredArchive.length === 0 ? (
+                  <p className="text-sm text-[var(--text-muted)]">No archive entries match these filters.</p>
+                ) : (
+                  <>
+                    <ul>
+                      {filteredArchive.slice(0, ARCHIVE_SHOWN).map((entry) => (
+                        <li key={entry.id} className="lm-item">
+                          <AgentLogo id={entry.by === 'you' ? person : entry.by} size="lg" />
+                          <div className="lm-item-main">
+                            {renderExpandable(`arc:${entry.id}`, entry.summary, 160)}
+                            <p className="lm-item-meta flex flex-wrap items-center gap-2">
+                              <KindChip kind={entry.kind} />
+                              {meta(entry.by === 'you' ? 'You' : who(entry.by), entry.where?.replace(/^job:/, ''), relativeTime(entry.ts, now))}
+                              {entry.unverified && <strong title="LogMem could not verify that a person made this decision." className="font-semibold text-[var(--warning)]">Unverified</strong>}
+                            </p>
+                          </div>
+                        </li>
+                      ))}
+                    </ul>
+                    {filteredArchive.length > ARCHIVE_SHOWN && (
+                      <p className="border-t border-[var(--border)] pt-3 text-xs text-[var(--text-muted)]">
+                        Showing the newest {ARCHIVE_SHOWN} of {filteredArchive.length}. Search to find an older one.
+                      </p>
+                    )}
+                  </>
+                )}
+              </div>
+            )}
+          </section>
+        </div>
+
+        <aside aria-label="At a glance" className="lm-inbox-side">
+          <OldestRequest space={space} person={person} request={oldest} empty={unavailable ? 'Unavailable. LogMem could not read the open requests.' : 'No request is open.'} />
+
+          <section aria-labelledby="inbox-fleet-h" className="lm-soft lm-brief-panel">
+            <div className="lm-brief-head">
+              <h2 id="inbox-fleet-h" className="font-heading text-[var(--text)]">Fleet right now</h2>
+              <Link href={`/space/${space}/agents`} className={`inline-flex min-h-[44px] items-center rounded-[var(--radius-sm)] text-sm font-medium text-[var(--link)] underline md:min-h-0 ${FOCUS}`}>
+                View all {fleet.total}
+              </Link>
+            </div>
+            {sectionErrors.fleet ? (
+              <p role="alert" className="text-sm text-[var(--danger)]">{sectionErrors.fleet}</p>
+            ) : fleet.chips.length === 0 ? (
+              <p className="text-sm text-[var(--text-muted)]">No agents connected yet.</p>
+            ) : (
+              <>
+                <p className="pb-2 text-[13px] text-[var(--text-muted)]">{meta(`${fleet.activeCount} active`, `${fleet.blockedCount} blocked`)}</p>
+                <ul className="divide-y divide-[var(--border)] border-t border-[var(--border)]">
+                  {fleet.chips.map((c: any) => (
+                    <li key={c.id}>
+                      <Link href={`/space/${space}/agents/${encodeURIComponent(c.id)}`} title={meta(c.name, c.job, c.lastWrite)} className="lm-agent-row">
+                        <AgentLogo id={c.id} />
+                        <span className="min-w-0 flex-1">
+                          <b className="block truncate text-sm font-semibold text-[var(--text)]">{c.name}</b>
+                          {c.job ? <span className="block truncate text-xs text-[var(--text-muted)]">{c.job}</span> : null}
+                        </span>
+                        <span className="shrink-0 text-right text-xs text-[var(--text-muted)]">
+                          <span className="lm-presence-dot" data-state={c.status}>{STATE_LABEL[c.status] ?? 'Quiet'}</span>
+                          <span className="block">{c.lastWrite}</span>
+                        </span>
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+              </>
+            )}
+          </section>
+
+          <section aria-labelledby="inbox-keys-h" className="hidden lm-soft lm-brief-panel md:block">
+            <div className="lm-brief-head"><h2 id="inbox-keys-h" className="font-heading text-[var(--text)]">Keyboard</h2></div>
+            <dl className="space-y-2.5 text-sm text-[var(--text-muted)]">
+              {([['Next or previous', ['J', 'K']], ['Act', ['A']], ['Comment', ['C']], ['Filter', ['/']]] as const).map(([label, keys]) => (
+                <div key={label} className="flex items-center justify-between gap-3">
+                  <dt>{label}</dt>
+                  <dd className="flex gap-1.5">{keys.map((k) => <kbd key={k} className="lm-key">{k}</kbd>)}</dd>
+                </div>
+              ))}
+            </dl>
+          </section>
+        </aside>
+      </div>
 
       <p role="status" className="min-h-[1rem] text-xs font-medium text-[var(--brand)]">
         {copied}
@@ -1511,11 +1143,11 @@ export function InboxView({
             aria-modal="true"
             aria-label="Request map"
             onClick={(e) => e.stopPropagation()}
-            className="max-h-[88vh] w-full max-w-4xl overflow-auto rounded-[var(--radius-lg)] border border-[var(--border)] bg-[var(--surface)] shadow-[var(--shadow-3)]"
+            className="max-h-[88vh] w-full max-w-4xl overflow-auto rounded-[var(--radius-pane)] bg-[var(--surface)] shadow-[var(--shadow-3)]"
           >
             <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--border)] px-4 py-3">
               <div>
-                <h2 className="font-heading text-base font-semibold text-[var(--text)]">
+                <h2 className="font-heading text-[var(--text)]">
                   Request map
                 </h2>
                 <p className="text-xs text-[var(--text-muted)]">
@@ -1523,29 +1155,11 @@ export function InboxView({
                 </p>
               </div>
               <div className="flex items-center gap-2">
-                <div className="inline-flex rounded-[var(--radius-md)] border border-[var(--border)] bg-[var(--surface-sunken)] p-0.5" role="group" aria-label="Request map view">
-                  <button
-                    type="button"
-                    aria-pressed={mapMode === 'network'}
-                    onClick={() => setMapMode('network')}
-                    className={`rounded-[6px] px-2.5 py-1 text-xs font-medium ${FOCUS} ${
-                      mapMode === 'network'
-                        ? 'bg-[var(--surface)] font-semibold text-[var(--text)] shadow-[var(--shadow-1)]'
-                        : 'text-[var(--text-muted)] hover:text-[var(--text)]'
-                    }`}
-                  >
+                <div className="lm-brief-switch" data-size="lg" role="group" aria-label="Request map view">
+                  <button type="button" aria-pressed={mapMode === 'network'} onClick={() => setMapMode('network')}>
                     Network map
                   </button>
-                  <button
-                    type="button"
-                    aria-pressed={mapMode === 'matrix'}
-                    onClick={() => setMapMode('matrix')}
-                    className={`rounded-[6px] px-2.5 py-1 text-xs font-medium ${FOCUS} ${
-                      mapMode === 'matrix'
-                        ? 'bg-[var(--surface)] font-semibold text-[var(--text)] shadow-[var(--shadow-1)]'
-                        : 'text-[var(--text-muted)] hover:text-[var(--text)]'
-                    }`}
-                  >
+                  <button type="button" aria-pressed={mapMode === 'matrix'} onClick={() => setMapMode('matrix')}>
                     Matrix grid
                   </button>
                 </div>
@@ -1553,7 +1167,7 @@ export function InboxView({
                   type="button"
                   aria-label="Close request map"
                   onClick={() => setMapOpen(false)}
-                  className={`flex min-h-[36px] min-w-[36px] items-center justify-center rounded-[var(--radius-sm)] text-[var(--text-muted)] hover:text-[var(--text)] ${FOCUS}`}
+                  className={`flex min-h-[44px] min-w-[44px] items-center justify-center rounded-[var(--radius-sm)] text-[var(--text-muted)] hover:text-[var(--text)] ${FOCUS}`}
                 >
                   <X className="h-4 w-4" aria-hidden="true" />
                 </button>
@@ -1567,12 +1181,7 @@ export function InboxView({
                   nodes={requestMapData.nodes}
                   links={requestMapData.links}
                   selectedNodeId={agentFilter}
-                  onNodeClick={(nodeId) => {
-                    setAgentFilter(nodeId);
-                    setAgentSectionOpen(true);
-                    setPage(1);
-                    setMapOpen(false);
-                  }}
+                  onNodeClick={showAgentHandoffs}
                 />
               ) : (
                 <HeatMapXL
@@ -1582,12 +1191,7 @@ export function InboxView({
                   delayedCount={requestMapData.delayedCount}
                   oldestLabel={requestMapData.oldestLabel}
                   onSelectPair={(pair) => {
-                    if (pair) {
-                      setAgentFilter(pair.to);
-                      setAgentSectionOpen(true);
-                      setPage(1);
-                      setMapOpen(false);
-                    }
+                    if (pair) showAgentHandoffs(pair.to);
                   }}
                 />
               )}
@@ -1690,7 +1294,7 @@ function Inspector({
             <span>Trail</span>
             <CopyId id={trail} />
           </div>
-          <dl className="divide-y divide-[var(--border)] rounded-[var(--radius-md)] border border-[var(--border)]">
+          <dl className="divide-y divide-[var(--border)] rounded-[var(--radius-md)] bg-[var(--surface-sunken)]">
             {rows.map(([label, value]) => (
               <div key={label} className="grid grid-cols-[96px_1fr] gap-2 px-3 py-2 text-xs">
                 <dt className="text-[var(--text-subtle)]">{label}</dt>

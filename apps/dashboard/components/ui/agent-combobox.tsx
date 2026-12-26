@@ -23,8 +23,8 @@ export function AgentCombobox({
   options,
   value,
   onChange,
-  placeholder = 'Filter by agent…',
-  ariaLabel = 'Filter by recipient agent',
+  placeholder = 'Filter by agent',
+  ariaLabel = 'Filter by agent',
   inputRef,
 }: AgentComboboxProps) {
   const [open, setOpen] = React.useState(false);
@@ -62,7 +62,7 @@ export function AgentCombobox({
   };
 
   return (
-    <div ref={containerRef} className="relative min-w-[200px] max-w-full">
+    <div ref={containerRef} className="relative min-w-0 flex-[1_1_220px]">
       <div className="relative flex items-center">
         <input
           ref={inputRef}
@@ -108,7 +108,7 @@ export function AgentCombobox({
               setActiveIndex(-1);
             }
           }}
-          className={`min-h-[38px] w-full rounded-[var(--radius-md)] border border-[var(--border)] bg-[var(--surface)] py-1.5 pl-3 pr-14 text-sm text-[var(--text)] placeholder:text-[var(--text-subtle)] ${FOCUS}`}
+          className={`min-h-[44px] w-full rounded-[var(--radius-md)] bg-[var(--surface-sunken)] py-1.5 pl-4 pr-16 text-sm text-[var(--text)] placeholder:text-[var(--text-subtle)] ${FOCUS}`}
         />
         <div className="absolute right-1.5 flex items-center gap-0.5">
           {value && (

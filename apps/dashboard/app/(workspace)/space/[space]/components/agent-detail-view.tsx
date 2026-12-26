@@ -251,31 +251,16 @@ export function AgentDetailView({ space, agent, now }: AgentDetailViewProps) {
             label={`Recent entries for ${agent.name}`}
             now={now}
             timeZone="America/New_York"
+            headingLevel={3}
             events={filteredLog.map((e): ActivityTimelineEvent => {
-              const k = e.kind.toLowerCase();
-              const tone: ActivityTimelineEvent['tone'] =
-                k === 'done' || k === 'accepted'
-                  ? 'success'
-                  : k === 'stuck' || k === 'problem' || k === 'alert'
-                    ? 'danger'
-                    : k === 'progress' || k === 'started' || k === 'handoff'
-                      ? 'brand'
-                      : 'neutral';
               return {
                 id: e.id,
                 at: e.ts || now,
                 actor: agent.id,
                 title: e.summary,
-                meta: [e.kind, e.where, e.via ? `via ${e.via}` : null].filter(Boolean).join(' · ') || undefined,
-                tone,
+                meta: <><KindChip kind={e.kind} />{e.where}{e.via ? <span>via {e.via}</span> : null}</>,
                 detail: (
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <div className="flex flex-wrap items-center gap-2">
-                      <KindChip kind={e.kind} />
-                      {e.where ? <span className="font-mono text-xs text-[var(--text)]">{e.where}</span> : null}
-                    </div>
-                    <CopyId id={e.id} label="Copy trail" />
-                  </div>
+                  <span className="inline-flex items-center gap-1.5">Trail <CopyId id={e.id} label="Copy trail" /></span>
                 ),
               };
             })}
