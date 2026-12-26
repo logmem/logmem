@@ -42,7 +42,7 @@ test("the tiles use the pages of this app, and a queue that failed is not zero",
   const open = { items: [{ id: "1", created_at: NOW - 9 * H, deadline: NOW - H }, { id: "2", created_at: NOW - H, deadline: NOW + H }], nextCursor: null };
   const t = tiles({ ...input, queue: open }, NOW);
   assert.deepEqual(t.map((x) => x.value), [2, 1, 1, "Jan 9, 2027"]);
-  assert.deepEqual(t.map((x) => x.href), ["/space/s/inbox", "/space/s/inbox#inbox-handoffs", "/space/s/agents", "/space/s/plans/web%20site"]);
+  assert.deepEqual(t.map((x) => x.href), ["/space/s/inbox", "/space/s/inbox", "/space/s/agents", "/space/s/plans/web%20site"]);
   assert.ok(t.every((x) => !x.href.includes("#/")));
   const failed = tiles({ ...input, queue: null }, NOW)[1];
   assert.deepEqual([failed.value, failed.note], ["—", "Inbox unavailable"]);

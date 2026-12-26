@@ -144,7 +144,7 @@ export default async function TodayPage({ params }: { params: Promise<{ space: s
 
             <div className="flex min-w-0 flex-col gap-3.5">
               <section aria-labelledby="request-h" className="lm-soft lm-brief-panel">
-                <div className="lm-brief-head"><h2 id="request-h" className="font-heading text-[var(--text)]">Oldest open request</h2><Link href={`${base}/inbox#inbox-handoffs`} className={LINK}>Inbox</Link></div>
+                <div className="lm-brief-head"><h2 id="request-h" className="font-heading text-[var(--text)]">Oldest open request</h2><Link href={`${base}/inbox`} className={LINK}>Inbox</Link></div>
                 {request ? (
                   <div className="space-y-2.5">
                     <p className="lm-route"><AgentLogo id={request.from} /><span>{who(request.from)}</span><i aria-hidden="true" /><span className="sr-only">to</span><AgentLogo id={request.to} /><span>{who(request.to)}</span></p>

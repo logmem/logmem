@@ -81,7 +81,7 @@ export function needCards(items, { base, person, now }) {
 
 /** The four tiles of the old Brief, with the addresses of this app. */
 export function tiles({ needs, queue, agents, plans, base }, now) {
-  const to = { needs: `${base}/inbox`, overdue: `${base}/inbox#inbox-handoffs`, agents: `${base}/agents`, milestone: `${base}/plans` };
+  const to = { needs: `${base}/inbox`, overdue: `${base}/inbox`, agents: `${base}/agents`, milestone: `${base}/plans` };
   const input = { needs: list(needs), queue, agents: list(agents), plans: list(plans) };
   return briefTiles(input, now).map((t) => ({
     id: t.id,
