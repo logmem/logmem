@@ -111,7 +111,7 @@ function NewKey({ space }: { space: string }) {
     // The key may be saved although it did not reach this screen. It cannot be shown again.
     router.refresh();
     setError(
-      result.ok || result.unknown
+      result.ok || result.unknown || result.status === 500
         ? 'The new key did not reach this page. If it is in the list, revoke it and create another one.'
         : result.error,
     );

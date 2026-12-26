@@ -10,7 +10,6 @@ const CODE_TEXT = {
   forbidden: 'Your role cannot do this.',
   request_not_allowed: 'The browser blocked this request. Reload the page and try again.',
   reload_required: 'Reload the page to read the current action, then answer it.',
-  bad_agent_id: 'Use 1 to 64 letters, numbers, dots, dashes or underscores. Start with a letter or number.',
   connection_limit: 'This workspace has 20 keys, which is the limit. Revoke one first.',
   connection_rate_limit: 'You made 20 keys in the last hour. Try again later.',
   update_conflict: 'The workspace changed at the same time. Try again.',
@@ -59,7 +58,7 @@ export async function sendAction(space, op, fields = {}, { fetch: send = fetch, 
   if (res.type === 'opaqueredirect') throw new ActionError('Sign in again, or ask a workspace owner for access.', { status: 401 });
   const body = await res.json().catch(() => null);
   if (res.ok && body) return body;
-  const text = CODE_TEXT[body?.error] || CODE_TEXT[body?.code] || (body?.code === 'delivery_pending' && String(body.error)) || (body?.error && res.status < 500 ? String(body.error) : `LogMem had a problem${body?.ref ? ` (ref ${body.ref})` : ''}. Try again.`);
+  const text = CODE_TEXT[body?.error] || (body?.code === 'delivery_pending' && String(body.error)) || (body?.error && res.status < 500 ? String(body.error) : `LogMem had a problem${body?.ref ? ` (ref ${body.ref})` : ''}. Try again.`);
   throw new ActionError(text, { status: res.status, code: body?.code || '' });
 }
 

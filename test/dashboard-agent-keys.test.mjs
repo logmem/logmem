@@ -77,6 +77,8 @@ test('a key whose maker lost the manager role is shown as refused', async () => 
 test('a bad agent name or request id is refused with a reason', async () => {
   const t = await setup();
   await assert.rejects(t.run('create_key', { agent: 'has space' }), refused(400, 'bad_agent_id'));
+  // The id of the person who answers asks is reserved, and the answer says so.
+  await assert.rejects(t.run('create_key', { agent: 'admin' }), (e) => /reserved/.test(actionRefusal(e).body.error));
   await assert.rejects(t.run('create_key', {}), refused(400, 'bad_agent_id'));
   await assert.rejects(t.run('create_key', { agent: 'ok', request_id: undefined }), refused(400, 'invalid_request_id'));
 });
@@ -112,4 +114,10 @@ test('the browser sends the intent each action needs', async () => {
   }
   const answer = (body, status) => async () => Response.json(body, { status });
   await assert.rejects(sendAction('s1', 'create_key', {}, { fetch: answer({ error: 'connection_limit' }, 429) }), /limit. Revoke one first/);
+  // A reason the server wrote for a person stays as it is, whatever its code.
+  for (const [error, code] of [['agent \'ada\' is reserved for the person who answers asks', 'bad_agent_id'], ['Only Ada can answer this ask', 'forbidden']]) {
+    await assert.rejects(sendAction('s1', 'create_key', {}, { fetch: answer({ error, code }, 400) }), { message: error, code });
+  }
+  // The key record can be saved before a storage fault, so the form must see that status.
+  await assert.rejects(sendAction('s1', 'create_key', {}, { fetch: answer({ error: 'server_error', ref: 'r1' }, 500) }), { status: 500, unknown: false });
 });
