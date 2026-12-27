@@ -8,7 +8,8 @@ import { relativeTime } from '../../../../../lib/inbox-model.mjs';
 import type { AnsweredDecision, DecisionsData } from '../../../../../lib/server/decisions';
 import { ACTION_BUTTON } from './action-button';
 import { useCopy } from './use-copy';
-import { useDecisionAnswer } from './use-decision-answer';
+import { BatchFailures } from './batch-failures';
+import { useDecisionAnswer, useDecisionBatch } from './use-decision-answer';
 
 const FOCUS =
   'focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus)]';
@@ -17,6 +18,7 @@ const FIRST = 20;
 export function DecisionsView({ space, open, later, answered, person, canApprove, now }: DecisionsData & { space: string }) {
   const [notice, setNotice] = useState('');
   const answer = useDecisionAnswer(space, setNotice);
+  const batch = useDecisionBatch(space, setNotice);
 
   useEffect(() => {
     if (!notice) return;
@@ -33,12 +35,14 @@ export function DecisionsView({ space, open, later, answered, person, canApprove
       totalCount={list.length}
       commentHref={`/space/${space}/activity`}
       onAction={answer}
+      onBatch={batch.answer}
       lead={lead}
     />
   );
 
   return (
     <div className="lm-overlap space-y-3.5">
+      <BatchFailures failed={batch.failed} onClose={batch.clear} />
       <section aria-labelledby={open.length ? 'decisions-open' : undefined} aria-label={open.length ? undefined : 'Open'}>
         {open.length ? tray('decisions-open', 'Open', 'irreversible first, then oldest', open, true) : <StatePanel variant="empty" title="No open decisions." detail="New questions from agents appear here." />}
       </section>

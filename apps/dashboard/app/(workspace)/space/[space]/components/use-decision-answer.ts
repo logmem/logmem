@@ -1,6 +1,9 @@
 'use client';
 
 // Saves one answer to a decision. The Inbox and the Decisions page both use it.
+import { useState } from 'react';
+import { useRouter } from 'next/navigation';
+import { answerMany } from '../../../../../lib/decisions-model.mjs';
 import { receiptKey } from '../../../../../lib/brief-model.mjs';
 import type { DecisionTrayItem, DecisionVerdict } from '../../../../../components/ui/decision-approval-card';
 import { useSpaceAction } from './use-space-action';
@@ -33,4 +36,25 @@ export function useDecisionAnswer(space: string, onSaved: (message: string) => v
     onSaved(SAVED[verdict]);
     return null;
   };
+}
+
+export interface BatchFailure {
+  item: DecisionTrayItem;
+  error: string;
+}
+
+/** Answers several decisions with one note. `failed` names each one that is not saved. */
+export function useDecisionBatch(space: string, onSaved: (message: string) => void) {
+  const run = useSpaceAction(space);
+  const router = useRouter();
+  const [failed, setFailed] = useState<BatchFailure[]>([]);
+  const answer = async (items: DecisionTrayItem[], verdict: 'approve' | 'reject', note: string): Promise<DecisionTrayItem[]> => {
+    setFailed([]);
+    const out = await answerMany(items, verdict, note, (fields: Record<string, unknown>) => run('decide', fields, { refresh: false }));
+    router.refresh();
+    setFailed(out.failed);
+    if (out.saved.length) onSaved(`${verdict === 'approve' ? 'Approved' : 'Changes requested for'} ${out.saved.length} of ${items.length} decisions.`);
+    return out.saved;
+  };
+  return { answer, failed, clear: () => setFailed([]) };
 }
