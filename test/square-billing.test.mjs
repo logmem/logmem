@@ -2,7 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import crypto from "node:crypto";
 import { createMemoryRedis } from "../src/lib/memory-redis.mjs";
-import { createWorkspace, readWorkspace } from "../src/http/workspaces.mjs";
+import { createWorkspace, readWorkspace, setMembership } from "../src/http/workspaces.mjs";
 import {
   verifySquareWebhookSignature,
   createSquareCheckoutLink,
@@ -10,6 +10,7 @@ import {
   parsePaymentNote,
 } from "../src/http/square.mjs";
 import { createHandler as createWebhookHandler } from "../api/billing/square/webhook.mjs";
+import { createHandler as createCheckoutHandler } from "../api/billing/square/checkout.mjs";
 
 function makeRes() {
   const out = { statusCode: 200, headers: {}, body: null };
@@ -87,6 +88,37 @@ test("square: checkout link enforces manage role and sends expected Square paylo
     location_id: "loc_test",
   });
   assert.deepEqual(parsePaymentNote(captured.body.payment_note), { workspaceId: workspace.id, plan: "pro", interval: "annual" });
+});
+
+test("square: only an owner or an admin of the workspace opens a checkout, and Square hears nothing from others", async () => {
+  const redis = createMemoryRedis();
+  const owner = "user_owner123456";
+  const { workspace, space } = await createWorkspace({ userId: owner, name: "Acme", firstSpaceName: "General", requestId: "req_square_role_1" }, { redis });
+  await createWorkspace({ userId: "user_elsewhere12", name: "Other", firstSpaceName: "General", requestId: "req_square_role_2" }, { redis });
+  const members = {
+    user_admin123456: ["admin", { role: "editor", canApprove: false }],
+    user_editor12345: ["contributor", { role: "editor", canApprove: false }],
+    user_approver123: ["contributor", { role: "editor", canApprove: true }],
+    user_viewer12345: ["viewer", { role: "viewer", canApprove: false }],
+  };
+  let n = 0;
+  for (const [userId, [role, access]] of Object.entries(members)) {
+    await setMembership({ actorId: owner, workspaceId: workspace.id, userId, role, spaces: { [space.id]: access }, requestId: `req_square_member_${++n}` }, { redis });
+  }
+  let square = 0;
+  const env = { LOGMEM_CUSTOMER_DASHBOARD: "1", SQUARE_ACCESS_TOKEN: "sq_tok_test", SQUARE_LOCATION_ID: "loc_test", SQUARE_PLAN_PRO_MONTHLY: "plan_pro_mo" };
+  const fetch = async () => { square++; return { ok: true, json: async () => ({ payment_link: { id: "pl_1", url: "https://square.link/u/test" } }) }; };
+  const open = async (userId) => {
+    square = 0;
+    const res = makeRes();
+    const handler = createCheckoutHandler({ env, redis, fetch, session: async () => ({ status: "signed-in", userId }) });
+    await handler({ method: "POST", url: "/api/billing/square/checkout", headers: { host: "logmem.si" }, body: { workspaceId: workspace.id, plan: "pro", interval: "monthly", requestId: "req_square_open" } }, res);
+    return [res.out.statusCode, res.out.body.error ?? res.out.body.url, square];
+  };
+  for (const userId of [owner, "user_admin123456"]) assert.deepEqual(await open(userId), [200, "https://square.link/u/test", 1], userId);
+  for (const userId of ["user_editor12345", "user_approver123", "user_viewer12345", "user_elsewhere12", "user_stranger123"]) {
+    assert.deepEqual(await open(userId), [403, "forbidden", 0], userId);
+  }
 });
 
 test("square: webhook updates workspace plan, handles past_due/canceled, and deduplicates replays", async () => {

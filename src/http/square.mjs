@@ -94,9 +94,12 @@ export async function createSquareCheckoutLink(
   }
 
   const { w } = await readWorkspace(redis, workspaceId);
+  // canManage answers no for a member without the right, and throws for a person who is not a member.
+  let manager = false;
   try {
-    canManage(w, userId);
-  } catch {
+    manager = canManage(w, userId);
+  } catch { /* not a member */ }
+  if (!manager) {
     throw squareError("forbidden", 403, "Owner or admin access required to manage billing");
   }
 
