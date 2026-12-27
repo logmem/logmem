@@ -4,12 +4,16 @@
 // the session was revoked). Sign-in is the Clerk <SignIn /> page at /sign-in.
 // A signed-in person who is not a member of the space is sent to the
 // access-denied page. Membership failures are not missing pages.
+// A suspended account is refused here, before any page, server read or API route behind this file.
 // A Clerk or storage failure is thrown so the error boundary can show it.
 import 'server-only';
 import { cache } from 'react';
 import { headers } from 'next/headers';
 import { redirect } from 'next/navigation';
+import { isSuspendedSafe } from '../../../../src/http/admin-roles.mjs';
 import { customerSession } from '../../../../src/http/clerk.mjs';
+import { customerRedis } from '../../../../src/http/jail.mjs';
+import { WorkspaceError } from '../../../../src/http/workspaces.mjs';
 import { listViewerWorkspaces as readViewerWorkspaces, resolveDashboardViewer } from './viewer';
 import { retryOnce } from '../live-model.mjs';
 import {
@@ -23,6 +27,7 @@ import {
   SELECT_SPACE_PATH,
   signInHref,
   spacePath,
+  SUSPENDED_PATH,
   validSpaceId,
 } from './routes.mjs';
 
@@ -68,8 +73,20 @@ const verifySession = cache(async () => {
 
 const listViewerWorkspaces = cache((userId: string) => readViewerWorkspaces(userId));
 
+// One read per request, like the session. A record that cannot be read throws SuspensionStoreError:
+// nobody comes in, and nobody is called suspended.
+const isSuspended = cache((userId: string): Promise<boolean> =>
+  retryOnce(() => isSuspendedSafe(userId, (...cmd: string[]) => customerRedis(process.env)(...cmd))));
+
+/** A page goes to the suspended page. An API route throws, and guarded() answers with 403. */
+async function refuseSuspended(userId: string) {
+  if (!(await isSuspended(userId))) return;
+  if ((await headers()).get(PATH_HEADER)?.startsWith('/api/')) throw new WorkspaceError('account_suspended', 403);
+  redirect(SUSPENDED_PATH);
+}
+
 /** Verified session, or a redirect to renew it or sign in. Expired auth is never shown as "denied". */
-export async function requireSession(returnTo: string) {
+async function requireSignedIn(returnTo: string) {
   const { req, session } = await verifySession();
   if (session.status !== 'signed-in' || !session.userId) {
     // Clerk tokens last 60 s, so a sleeping tab returns with a stale one. Renew it on the same
@@ -79,6 +96,20 @@ export async function requireSession(returnTo: string) {
     redirect(signInHref(path, returnTo));
   }
   return { req, session: session as Required<Pick<Session, 'userId'>> & Session };
+}
+
+/** A signed-in person whose account is not suspended. */
+export async function requireSession(returnTo: string) {
+  const signedIn = await requireSignedIn(returnTo);
+  await refuseSuspended(signedIn.session.userId);
+  return signedIn;
+}
+
+/** For the suspended page only. A person whose account is open again goes back to their spaces. */
+export async function requireSuspended() {
+  const { session } = await requireSignedIn(SELECT_SPACE_PATH);
+  if (!(await isSuspended(session.userId))) redirect(SELECT_SPACE_PATH);
+  return session;
 }
 
 /** Workspaces and spaces this person may see. */
@@ -108,12 +139,16 @@ export type SpaceAction =
 
 export const requireSpace = cache(async (space: string, action: SpaceAction = 'read') => {
   const returnTo = spacePath(space, 'today');
-  const { req, session } = await requireSession(returnTo);
+  const { req, session } = await requireSignedIn(returnTo);
+  // Both reads start together, so the suspension check adds no wait. Nothing is used before it passes.
+  const listing = listViewerWorkspaces(session.userId);
+  listing.catch(() => {});
+  await refuseSuspended(session.userId);
   if (!validSpaceId(space)) redirect(ACCESS_DENIED_PATH);
 
   let workspaces;
   try {
-    workspaces = await listViewerWorkspaces(session.userId);
+    workspaces = await listing;
   } catch (error) {
     return redirectForAccessError(error, returnTo);
   }

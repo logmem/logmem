@@ -7,11 +7,12 @@ import {
   SpaceClaimError,
 } from '../../../../../src/http/space-claims.mjs';
 import { requireSession } from '../../../lib/server/auth';
+import { guarded } from '../../../lib/server/guarded';
 
 export const dynamic = 'force-dynamic';
 export const maxDuration = 60;
 
-export async function POST(req: Request) {
+export const POST = guarded(async (req: Request) => {
   const { session } = await requireSession('/select-space');
   const redis = customerRedis(process.env);
 
@@ -53,4 +54,4 @@ export async function POST(req: Request) {
     if (e instanceof WorkspaceError) return Response.json({ error: e.code }, { status: e.status });
     return Response.json({ error: 'internal_error' }, { status: 500 });
   }
-}
+});

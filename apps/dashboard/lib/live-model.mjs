@@ -32,7 +32,7 @@ export async function retryOnce(fn, ms = 250) {
  * @param {object} o
  * @param {number} o.rev        version the server rendered this screen with
  * @param {string} [o.build]    build of the code in this tab
- * @param {() => Promise<{rev?: number, build?: string, signedOut?: boolean}>} o.read
+ * @param {() => Promise<{rev?: number, build?: string, signedOut?: boolean, refused?: boolean}>} o.read
  * @param {() => Promise<boolean>} o.renew  asks for a fresh sign-in token
  * @param {() => void} o.refresh            re-renders the screen in place
  * @param {(s: 'live'|'reconnecting'|'outdated') => void} [o.onStatus]
@@ -67,8 +67,9 @@ export function createLiveLoop({
       let answer = await read();
       if (running && answer.signedOut && (await renew())) answer = await read();
       if (!running) return;
-      if (answer.signedOut) {
-        // Renewal did not help. The server decides what comes next: sign-in or access denied.
+      if (answer.signedOut || answer.refused) {
+        // Renewal did not help, or the account is suspended. The server decides what comes next:
+        // sign-in, access denied or the suspended page.
         running = false;
         refresh();
         return;

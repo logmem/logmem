@@ -6,13 +6,15 @@ import {
   updateAdminWorkspaceBilling,
 } from '../../../../../../src/http/billing-plans.mjs';
 import { requireSession } from '../../../../lib/server/auth';
+import { guarded } from '../../../../lib/server/guarded';
 
 export const dynamic = 'force-dynamic';
 export const maxDuration = 30;
 
-export async function GET(req: Request) {
+export const GET = guarded(async (req: Request) => {
+  // Not caught: a sign-in redirect must reach the browser.
+  const { session } = await requireSession('/admin/billing');
   try {
-    const { session } = await requireSession('/admin/billing');
     const redis = customerRedis(process.env);
     const auth: any = await requireAdminAuth(session.userId, redis, {
       allowedRoles: ['admin', 'billing'],
@@ -39,11 +41,12 @@ export async function GET(req: Request) {
     const code = typeof e?.code === 'string' ? e.code : 'internal_error';
     return NextResponse.json({ error: code, message: e?.message }, { status });
   }
-}
+});
 
-export async function POST(req: Request) {
+export const POST = guarded(async (req: Request) => {
+  // Not caught: a sign-in redirect must reach the browser.
+  const { session } = await requireSession('/admin/billing');
   try {
-    const { session } = await requireSession('/admin/billing');
     const redis = customerRedis(process.env);
     const auth: any = await requireAdminAuth(session.userId, redis, {
       allowedRoles: ['admin', 'billing'],
@@ -76,4 +79,4 @@ export async function POST(req: Request) {
     const code = typeof e?.code === 'string' ? e.code : 'internal_error';
     return NextResponse.json({ error: code, message: e?.message }, { status });
   }
-}
+});

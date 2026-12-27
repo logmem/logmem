@@ -36,6 +36,7 @@ export function LiveRefresh({ space, rev }: { space: string; rev: number }) {
         });
         // The access check answers with a redirect: signed out, or no longer a member.
         if (res.type === 'opaqueredirect') return { signedOut: true };
+        if (res.status === 403 && (await res.json()).error === 'account_suspended') return { refused: true };
         if (!res.ok) throw new Error(`pulse ${res.status}`);
         return res.json();
       },

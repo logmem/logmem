@@ -8,6 +8,7 @@ import {
   WorkspaceError,
 } from '../../../../../../../src/http/workspaces.mjs';
 import { requireSpace } from '../../../../../lib/server/auth';
+import { guarded } from '../../../../../lib/server/guarded';
 
 export const dynamic = 'force-dynamic';
 export const maxDuration = 60;
@@ -22,7 +23,7 @@ function decodeBundle(bundle: unknown, encoding?: string) {
   return bundle;
 }
 
-export async function POST(req: Request, { params }: { params: Promise<{ space: string }> }) {
+export const POST = guarded(async (req: Request, { params }: { params: Promise<{ space: string }> }) => {
   const { space } = await params;
 
   let body: Record<string, any>;
@@ -146,4 +147,4 @@ export async function POST(req: Request, { params }: { params: Promise<{ space: 
     }
     return Response.json({ error: 'internal_error' }, { status: 500 });
   }
-}
+});

@@ -22,6 +22,8 @@ export const SPACE_PAGES = Object.freeze([
 
 export const SELECT_SPACE_PATH = '/select-space';
 export const ACCESS_DENIED_PATH = '/space/denied';
+/** The only page a suspended account can open. It reads no workspace. */
+export const SUSPENDED_PATH = '/suspended';
 
 const SPACE_ID = /^[a-z0-9][a-z0-9._-]{0,63}$/;
 
@@ -161,4 +163,11 @@ export function isMembershipDenial(error) {
 export function isSignInRequired(error) {
   if (!error || typeof error !== 'object') return false;
   return error.code === 'sign_in_required';
+}
+
+/** The JSON answer of an API route when the front door refuses an account, or null for any other error. */
+export function accountRefusal(error) {
+  if (!error || typeof error !== 'object') return null;
+  if (error.name === 'SuspensionStoreError') return { status: 503, error: 'backend_unavailable' };
+  return error.code === 'account_suspended' ? { status: 403, error: 'account_suspended' } : null;
 }

@@ -9,6 +9,7 @@
 import { streamText } from 'ai';
 import { buildView } from '../../../../../../../src/http/view.mjs';
 import { requireSpace } from '../../../../../lib/server/auth';
+import { guarded } from '../../../../../lib/server/guarded';
 import {
   answer, buildContext, chatModel, cleanHistory, isIrreversible, systemPrompt, toChunks, toModelMessages,
 } from '../../../../../lib/chat-model.mjs';
@@ -18,7 +19,7 @@ export const dynamic = 'force-dynamic';
 const HEADERS = { 'content-type': 'application/x-ndjson', 'cache-control': 'no-store' };
 const line = (o: unknown) => JSON.stringify(o) + '\n';
 
-export async function POST(req: Request, { params }: { params: Promise<{ space: string }> }) {
+export const POST = guarded(async (req: Request, { params }: { params: Promise<{ space: string }> }) => {
   const { space } = await params;
   // Not inside the try: a sign-in or access-denied redirect must reach Next.js.
   const viewer = await requireSpace(space, 'read');
@@ -80,7 +81,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ space: 
     },
   });
   return new Response(stream, { headers: { ...HEADERS, 'x-chat-provider': 'model' } });
-}
+});
 
 function ndjson(chunks: unknown[], provider: string) {
   const body = chunks.map(line).join('');
