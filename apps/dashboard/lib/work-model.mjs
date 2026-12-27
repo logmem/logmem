@@ -1,11 +1,13 @@
 // Pure view model for the Next.js Work route (/space/[space]/work).
 import { openWaits } from '../../../src/core/links.mjs';
 import { countWord, shortName } from './inbox-model.mjs';
+import { isOverdue } from './plans-model.mjs';
 
 const STAGE_ORDER = ['blocked', 'active', 'open', 'done'];
 
-export function normalizeJobs(rawJobs = []) {
+export function normalizeJobs(rawJobs = [], staleIds = []) {
   if (!Array.isArray(rawJobs)) return [];
+  const stale = new Set(staleIds);
   return rawJobs
     .filter((j) => j && typeof j === 'object' && j.milestone !== true)
     .map((j) => {
@@ -26,6 +28,8 @@ export function normalizeJobs(rawJobs = []) {
             : null,
         blockedType: typeof j.blocked_on?.type === 'string' ? j.blocked_on.type : null,
         blockedRef: typeof j.blocked_on?.ref === 'string' ? j.blocked_on.ref : null,
+        parked: stage === 'blocked' && j.blocked_on?.parked === true,
+        stale: stale.has(j.id),
         /** The decisions and tasks it still waits on. Only an answer ends such a wait. */
         waits: openWaits(j).map((w) => ({ type: w.type, ref: w.ref ? String(w.ref) : null, note: String(w.note || '') })),
         /** With the stage, it tells the server which version of the job this screen shows. */
@@ -56,12 +60,68 @@ export function stageCounts(jobs = []) {
   return c;
 }
 
-export function filterJobsByStage(jobs = [], stage = 'all') {
-  if (stage === 'all') return jobs;
-  if (stage === 'open') {
-    return jobs.filter((j) => !['active', 'blocked', 'done'].includes(j.stage));
+/** The chips above the board. The first two cut across the stages. */
+export const WORK_SHOW = ['all', 'attention', 'late', 'blocked', 'active', 'open', 'done'];
+export const NO_FILTERS = { show: 'all', plan: '', track: '', owner: '', q: '' };
+
+/** One key for a track, so "App Store" and " app  store" are the same one. */
+export const trackKey = (track) => String(track ?? '').trim().replace(/\s+/g, ' ').toLowerCase();
+
+/** How an owner is written in the address: `agent:atlas` or `human:sam`. */
+export const ownerRef = (j) => (j.owner ? `${j.ownerIsPerson ? 'human' : 'agent'}:${j.owner}` : null);
+
+/** The filters in an address. Anything it does not know counts as no filter. `get` reads one value. */
+export function readWorkFilters(get) {
+  const text = (key) => String(get(key) ?? '').slice(0, 200);
+  const show = text('show');
+  return { show: WORK_SHOW.includes(show) ? show : 'all', plan: text('plan'), track: trackKey(text('track')), owner: text('owner'), q: text('q') };
+}
+
+/** The same filters as the end of an address. Empty when nothing is filtered. */
+export function workQuery(filters) {
+  const out = new URLSearchParams();
+  for (const [key, empty] of Object.entries(NO_FILTERS)) if (filters[key] && filters[key] !== empty) out.set(key, filters[key]);
+  const text = out.toString();
+  return text ? `?${text}` : '';
+}
+
+/** Needs attention: blocked and not parked, overdue, or quiet for too long. Never a finished job. */
+export function matchesShow(j, show, today) {
+  if (show === 'late') return isOverdue(j, today);
+  if (show === 'attention') return j.stage !== 'done' && ((j.stage === 'blocked' && !j.parked) || isOverdue(j, today) || j.stale);
+  return show === 'all' || columnOf(j) === show;
+}
+
+/** The jobs that match everything except the chip, so each chip can say how many it would show. */
+export function filterWork(jobs, { plan, track, owner, q }) {
+  const words = q.trim().toLowerCase();
+  if (!plan && !track && !owner && !words) return jobs;
+  return jobs.filter((j) =>
+    (!plan || j.plan === plan) &&
+    (!track || trackKey(j.track) === track) &&
+    (!owner || ownerRef(j) === owner) &&
+    (!words || [j.title, j.id, j.lastSummary, j.blockedNote].join(' ').toLowerCase().includes(words)));
+}
+
+export const showCounts = (jobs, today) => Object.fromEntries(WORK_SHOW.map((show) => [show, jobs.filter((j) => matchesShow(j, show, today)).length]));
+
+/**
+ * The choices of each list. Tracks belong to the chosen plan. A choice that an address names stays
+ * in its list even when no job has it now, so the list never shows "all" while a filter works.
+ */
+export function workChoices(jobs, { plan, track, owner }) {
+  const sorted = (values, chosen) => [...new Set([...values, chosen].filter(Boolean))].sort((a, b) => a.localeCompare(b));
+  const tracks = new Map(track ? [[track, track]] : []);
+  for (const j of jobs) if (j.track && trackKey(j.track) && (!plan || j.plan === plan)) {
+    const key = trackKey(j.track), name = j.track.trim().replace(/\s+/g, ' ');
+    // A spelling that starts with a capital wins.
+    if (!tracks.has(key) || (tracks.get(key) === key && name !== key)) tracks.set(key, name);
   }
-  return jobs.filter((j) => j.stage === stage);
+  return {
+    plans: sorted(jobs.map((j) => j.plan), plan),
+    tracks: [...tracks].sort((a, b) => a[1].localeCompare(b[1])),
+    owners: sorted(jobs.map(ownerRef), owner),
+  };
 }
 
 /** The column of the board a job stands in. A stage nobody knows is in Open. */

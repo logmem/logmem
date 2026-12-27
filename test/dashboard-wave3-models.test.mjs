@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { normalizeJobs, stageCounts, filterJobsByStage } from "../apps/dashboard/lib/work-model.mjs";
+import { normalizeJobs, stageCounts, matchesShow } from "../apps/dashboard/lib/work-model.mjs";
 import { normalizeAgents, agentCounts } from "../apps/dashboard/lib/agents-model.mjs";
 import { normalizeEntries, groupCounts, filterEntriesByGroup, entryKindGroup } from "../apps/dashboard/lib/activity-model.mjs";
 import { buildSchedule } from "../apps/dashboard/lib/schedule-model.mjs";
@@ -18,8 +18,8 @@ test("work-model: normalizes jobs, excludes milestones, counts and filters stage
   assert.equal(jobs[0].owner, "antigravity");
   assert.equal(jobs[0].blockedNote, "needs GO");
   assert.deepEqual(stageCounts(jobs), { all: 4, active: 1, blocked: 1, open: 1, done: 1 });
-  assert.deepEqual(filterJobsByStage(jobs, "blocked").map((j) => j.id), ["j-blk"]);
-  assert.deepEqual(filterJobsByStage(jobs, "open").map((j) => j.id), ["j-unk"]);
+  assert.deepEqual(jobs.filter((x) => matchesShow(x, "blocked")).map((j) => j.id), ["j-blk"]);
+  assert.deepEqual(jobs.filter((x) => matchesShow(x, "open")).map((j) => j.id), ["j-unk"]);
   assert.deepEqual(normalizeJobs(null), []);
 });
 
