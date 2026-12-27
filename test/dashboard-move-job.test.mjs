@@ -9,7 +9,7 @@ import { buildView } from "../src/http/view.mjs";
 import { createSpace, createWorkspace, setMembership } from "../src/http/workspaces.mjs";
 import { actionRefusal, actionRule, runSpaceAction } from "../src/http/space-actions.mjs";
 import { resolveDashboardViewer } from "../apps/dashboard/lib/server/viewer.mjs";
-import { applyMoves, columnOf, filterJobsByStage, normalizeJobs } from "../apps/dashboard/lib/work-model.mjs";
+import { applyMoves, columnOf, matchesShow, normalizeJobs } from "../apps/dashboard/lib/work-model.mjs";
 import { createLogmem } from "./space-context.mjs";
 
 const OWNER = "user_owner0000000001", GUEST = "user_guest0000000001";
@@ -206,7 +206,7 @@ test("the board shows a move at once, keeps it until the server shows it, and th
   // The server data has the move, or a newer one by somebody else.
   const read = [at("a", "done", 12), jobs[1], jobs[2]];
   assert.deepEqual(applyMoves(read, { a: { to: "active", at: 9 } }), read);
-  assert.deepEqual(jobs.map(columnOf), jobs.map((j) => STAGES.find((s) => filterJobsByStage([j], s).length)));
+  assert.deepEqual(jobs.map(columnOf), jobs.map((j) => STAGES.find((s) => [j].filter((x) => matchesShow(x, s)).length)));
 });
 
 test("the screen offers no Undo the server would refuse, and does not deny a move that may be saved", async () => {

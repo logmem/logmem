@@ -205,7 +205,7 @@ export async function needsView(store, r, space, { secret, person = "human:admin
 }
 
 /** The reconciler's last report. Missing is empty. Backend failures propagate. */
-async function readReport(r, space) {
+export async function readReport(r, space) {
   try {
     const j = JSON.parse((await r("GET", `lm:${space}:reconcile:report`)) || "null");
     return { at: j?.at ?? null, suggestions: Array.isArray(j?.suggestions) ? j.suggestions : [], stale: Array.isArray(j?.stale) ? j.stale : [] };

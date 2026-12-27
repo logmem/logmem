@@ -47,6 +47,10 @@
   box-shadow: var(--shadow-card);
 }
 
+/* The search box and lists of a bar: one row on a wide screen, two columns on a phone. */
+.lm-bar-fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; flex-basis: 100%; }
+.lm-bar-fields > .lm-bar-search, .lm-bar-fields > :last-child:nth-child(even) { grid-column: 1 / -1; }
+
 /* A choice in a bar. A link uses aria-current, a tab aria-selected and a button aria-pressed. */
 .lm-choice {
   display: inline-flex;
@@ -423,6 +427,11 @@ fieldset:not(.flex) > .lm-form-check { display: flex; }
 .lm-readonly-flag { padding-inline: 0; background: none; }
 .lm-readonly-flag-hint { color: var(--text-muted); }
 .lm-readonly-flag-hint code, .lm-readonly-flag-chip { font-size: 12px; }
+
+@media (min-width: 768px) {
+  .lm-bar-fields { display: flex; align-items: center; }
+  .lm-bar-fields > .lm-form-field { flex: 0 1 180px; }
+}
 
 @media (max-width: 767px) {
   .lm-gate-card { padding: 26px 22px; }

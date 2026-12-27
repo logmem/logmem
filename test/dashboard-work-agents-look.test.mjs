@@ -3,7 +3,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { donePercent, filterJobsByStage, stageCounts, workSentence } from "../apps/dashboard/lib/work-model.mjs";
+import { donePercent, matchesShow, stageCounts, workSentence } from "../apps/dashboard/lib/work-model.mjs";
 import { AGENT_FILTERS, agentCounts, agentsSentence, agentStatus, filterAgents } from "../apps/dashboard/lib/agents-model.mjs";
 import { plansSentence } from "../apps/dashboard/lib/plans-model.mjs";
 import { buildJobDetail } from "../apps/dashboard/lib/job-detail-model.mjs";
@@ -25,7 +25,7 @@ test("the share that is done is 100 only when every job is done", () => {
 
 test("every job is in one column of the board, also with a stage nobody knows", () => {
   const jobs = ["open", "active", "blocked", "done", "review"].map((stage, i) => ({ id: `j${i}`, stage }));
-  const columns = ["open", "active", "blocked", "done"].map((s) => filterJobsByStage(jobs, s));
+  const columns = ["open", "active", "blocked", "done"].map((s) => jobs.filter((x) => matchesShow(x, s)));
   assert.equal(columns.flat().length, jobs.length);
   assert.deepEqual(columns.map((c) => c.length), ["open", "active", "blocked", "done"].map((s) => stageCounts(jobs)[s]));
 });
