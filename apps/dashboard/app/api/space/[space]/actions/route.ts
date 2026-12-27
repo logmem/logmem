@@ -5,6 +5,7 @@ import { jsonBody, requireIntent } from '../../../../../../../src/http/customer-
 import { sendServerError } from '../../../../../../../src/http/log.mjs';
 import { actionRefusal, actionRule, runSpaceAction } from '../../../../../../../src/http/space-actions.mjs';
 import { requireSpace, type SpaceAction } from '../../../../../lib/server/auth';
+import { guarded } from '../../../../../lib/server/guarded';
 
 export const dynamic = 'force-dynamic';
 export const maxDuration = 60;
@@ -25,7 +26,7 @@ function failed(error: unknown) {
   return answer(out.body, 500);
 }
 
-export async function POST(req: Request, { params }: { params: Promise<{ space: string }> }) {
+export const POST = guarded(async (req: Request, { params }: { params: Promise<{ space: string }> }) => {
   const { space } = await params;
 
   let body: Record<string, any>;
@@ -46,4 +47,4 @@ export async function POST(req: Request, { params }: { params: Promise<{ space: 
   } catch (error) {
     return failed(error);
   }
-}
+});

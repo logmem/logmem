@@ -5,6 +5,7 @@ import { requireIntent } from '../../../../../src/http/customer-http.mjs';
 import { sendServerError } from '../../../../../src/http/log.mjs';
 import { WorkspaceError } from '../../../../../src/http/workspaces.mjs';
 import { requireSession, spacePath } from '../../../lib/server/auth';
+import { guarded } from '../../../lib/server/guarded';
 import { joinWithInvitation } from '../../../lib/server/invitation.mjs';
 import { INVITE_COOKIE, INVITE_PATH } from '../../../lib/server/routes.mjs';
 
@@ -26,7 +27,7 @@ function failed(error: unknown) {
   return answer(out.body, 500);
 }
 
-export async function POST(req: Request) {
+export const POST = guarded(async (req: Request) => {
   try {
     requireIntent({ url: '/', headers: Object.fromEntries(req.headers) }, 'memberships');
   } catch (error) {
@@ -43,4 +44,4 @@ export async function POST(req: Request) {
   } catch (error) {
     return failed(error);
   }
-}
+});

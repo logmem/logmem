@@ -5,6 +5,7 @@ import { jsonBody, requireIntent } from '../../../../../src/http/customer-http.m
 import { sendServerError } from '../../../../../src/http/log.mjs';
 import { WorkspaceError } from '../../../../../src/http/workspaces.mjs';
 import { requireSession, spacePath } from '../../../lib/server/auth';
+import { guarded } from '../../../lib/server/guarded';
 import { SELECT_SPACE_PATH } from '../../../lib/server/routes.mjs';
 import { runStartAction } from '../../../lib/server/workspace-start.mjs';
 
@@ -28,7 +29,7 @@ function failed(error: any) {
   return answer(out.body, 500);
 }
 
-export async function POST(req: Request) {
+export const POST = guarded(async (req: Request) => {
   let body: Record<string, any>;
   try {
     requireIntent({ url: '/', headers: Object.fromEntries(req.headers) }, 'workspace');
@@ -50,4 +51,4 @@ export async function POST(req: Request) {
   } catch (error) {
     return failed(error);
   }
-}
+});

@@ -480,7 +480,7 @@ test("a server fault is not described to the browser", () => {
 
 test("the route checks the intent and origin first, and lets access redirects through", () => {
   const src = readFileSync(join(import.meta.dirname, "../apps/dashboard/app/api/space/[space]/actions/route.ts"), "utf8");
-  const post = src.slice(src.indexOf("export async function POST"));
+  const post = src.slice(src.indexOf("export const POST = guarded("));
   assert.ok(post.indexOf("requireIntent(") < post.indexOf("requireSpace("));
   // Not inside a try: a caught redirect would look like a server fault.
   assert.match(post, /\}\n\n {2}\/\/[^\n]*\n {2}const viewer = await requireSpace\(space, permission\);\n {2}try \{/);

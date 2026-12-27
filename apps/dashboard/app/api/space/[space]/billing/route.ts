@@ -5,17 +5,19 @@ import {
   updateUserBillingSettings,
 } from '../../../../../../../src/http/billing-plans.mjs';
 import { requireSpace } from '../../../../../lib/server/auth';
+import { guarded } from '../../../../../lib/server/guarded';
 
 export const dynamic = 'force-dynamic';
 export const maxDuration = 30;
 
-export async function GET(
+export const GET = guarded(async (
   _req: Request,
   context: { params: Promise<{ space: string }> }
-) {
+) => {
+  // Not caught: a sign-in redirect must reach the browser.
+  const { space } = await context.params;
+  const viewer = await requireSpace(space, 'read');
   try {
-    const { space } = await context.params;
-    const viewer = await requireSpace(space, 'read');
     const redis = customerRedis(process.env);
     const out = await getUserBillingOverview({
       userId: viewer.userId,
@@ -28,15 +30,16 @@ export async function GET(
     const code = typeof e?.code === 'string' ? e.code : 'internal_error';
     return NextResponse.json({ error: code, message: e?.message }, { status });
   }
-}
+});
 
-export async function POST(
+export const POST = guarded(async (
   req: Request,
   context: { params: Promise<{ space: string }> }
-) {
+) => {
+  // Not caught: a sign-in redirect must reach the browser.
+  const { space } = await context.params;
+  const viewer = await requireSpace(space, 'manage-members');
   try {
-    const { space } = await context.params;
-    const viewer = await requireSpace(space, 'manage-members');
     const redis = customerRedis(process.env);
     const body = await req.json().catch(() => ({}));
     const out = await updateUserBillingSettings(
@@ -57,4 +60,4 @@ export async function POST(
     const code = typeof e?.code === 'string' ? e.code : 'internal_error';
     return NextResponse.json({ error: code, message: e?.message }, { status });
   }
-}
+});
