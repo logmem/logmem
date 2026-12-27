@@ -172,12 +172,12 @@ export function SpaceSettingsView({
       const [preRes, histRes] = await Promise.all([
         fetch(`/api/space/${initial.spaceId}/portability`, {
           method: 'POST',
-          headers: { 'content-type': 'application/json' },
+          headers: { 'content-type': 'application/json', 'x-logmem-intent': 'space-io' },
           body: JSON.stringify({ action: 'export-space', mode, clientSafe: safe, dryRun: true }),
         }),
         fetch(`/api/space/${initial.spaceId}/portability`, {
           method: 'POST',
-          headers: { 'content-type': 'application/json' },
+          headers: { 'content-type': 'application/json', 'x-logmem-intent': 'space-io' },
           body: JSON.stringify({ action: 'audit-history' }),
         }),
       ]);
@@ -209,7 +209,7 @@ export function SpaceSettingsView({
     try {
       const res = await fetch(`/api/space/${initial.spaceId}/portability`, {
         method: 'POST',
-        headers: { 'content-type': 'application/json' },
+        headers: { 'content-type': 'application/json', 'x-logmem-intent': 'space-io' },
         body: JSON.stringify({
           action: 'export-space',
           mode: exportMode,
@@ -251,7 +251,7 @@ export function SpaceSettingsView({
     try {
       const res = await fetch(`/api/space/${initial.spaceId}/claims`, {
         method: 'POST',
-        headers: { 'content-type': 'application/json' },
+        headers: { 'content-type': 'application/json', 'x-logmem-intent': 'space-claims' },
         body: JSON.stringify({
           action: 'create',
           mode: exportMode,
@@ -291,7 +291,7 @@ export function SpaceSettingsView({
     try {
       const res = await fetch(`/api/space/${initial.spaceId}/claims`, {
         method: 'POST',
-        headers: { 'content-type': 'application/json' },
+        headers: { 'content-type': 'application/json', 'x-logmem-intent': 'space-claims' },
         body: JSON.stringify({ action: 'revoke', claimId }),
       });
       if (res.ok) {
@@ -317,7 +317,7 @@ export function SpaceSettingsView({
           : `/api/space/${initial.spaceId}/portability`;
       const res = await fetch(endpoint, {
         method: 'POST',
-        headers: { 'content-type': 'application/json' },
+        headers: { 'content-type': 'application/json', 'x-logmem-intent': 'space-io' },
         body: JSON.stringify({
           workspaceId: initial.workspaceId,
           action: 'import-plan',
@@ -378,7 +378,7 @@ export function SpaceSettingsView({
           : `/api/space/${initial.spaceId}/portability`;
       const res = await fetch(endpoint, {
         method: 'POST',
-        headers: { 'content-type': 'application/json' },
+        headers: { 'content-type': 'application/json', 'x-logmem-intent': 'space-io' },
         body: JSON.stringify(
           destination === 'new'
             ? {
@@ -434,7 +434,7 @@ export function SpaceSettingsView({
       if (!chosen.length) throw new Error('Tick at least one space, or choose Entire workspace.');
       const res = await fetch(`/api/space/${initial.spaceId}/members`, {
         method: 'POST',
-        headers: { 'content-type': 'application/json' },
+        headers: { 'content-type': 'application/json', 'x-logmem-intent': 'memberships' },
         body: JSON.stringify({
           action: 'invite',
           email,
@@ -482,7 +482,7 @@ export function SpaceSettingsView({
     try {
       const res = await fetch(`/api/space/${initial.spaceId}/members`, {
         method: 'POST',
-        headers: { 'content-type': 'application/json' },
+        headers: { 'content-type': 'application/json', 'x-logmem-intent': 'memberships' },
         body: JSON.stringify({
           action: 'revoke-invitation',
           invitationId,
@@ -502,7 +502,7 @@ export function SpaceSettingsView({
     try {
       const res = await fetch(`/api/space/${initial.spaceId}/members`, {
         method: 'POST',
-        headers: { 'content-type': 'application/json' },
+        headers: { 'content-type': 'application/json', 'x-logmem-intent': 'memberships' },
         body: JSON.stringify({
           action: 'remove',
           userId,
@@ -535,7 +535,7 @@ export function SpaceSettingsView({
       const spaces = Object.fromEntries(editSpaces.map((sid) => [sid, m.spaces?.[sid] || fresh]));
       const res = await fetch(`/api/space/${initial.spaceId}/members`, {
         method: 'POST',
-        headers: { 'content-type': 'application/json' },
+        headers: { 'content-type': 'application/json', 'x-logmem-intent': 'memberships' },
         body: JSON.stringify({
           action: 'set',
           userId: m.userId,

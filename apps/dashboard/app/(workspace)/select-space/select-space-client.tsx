@@ -90,7 +90,7 @@ export function SelectSpaceClient({
     try {
       const res = await fetch('/api/workspaces/import', {
         method: 'POST',
-        headers: { 'content-type': 'application/json' },
+        headers: { 'content-type': 'application/json', 'x-logmem-intent': 'space-io' },
         body: JSON.stringify({
           workspaceId: targetWs,
           action: 'create-space',
@@ -125,7 +125,7 @@ export function SelectSpaceClient({
 
       const res = await fetch('/api/workspaces/import', {
         method: 'POST',
-        headers: { 'content-type': 'application/json' },
+        headers: { 'content-type': 'application/json', 'x-logmem-intent': 'space-io' },
         body: JSON.stringify({
           workspaceId: targetWs,
           action: 'import-plan',
@@ -151,7 +151,7 @@ export function SelectSpaceClient({
     try {
       const res = await fetch('/api/workspaces/import', {
         method: 'POST',
-        headers: { 'content-type': 'application/json' },
+        headers: { 'content-type': 'application/json', 'x-logmem-intent': 'space-io' },
         body: JSON.stringify({
           workspaceId: targetWs,
           action: 'import-create-space',

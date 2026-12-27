@@ -1,4 +1,5 @@
 // Space members & invitations RBAC API for Next.js dashboard (mirrors /api/memberships).
+import { refuseOtherSite } from '../../../../../lib/server/same-site';
 import { customerRedis } from '../../../../../../../src/http/jail.mjs';
 import {
   setMembership,
@@ -17,6 +18,8 @@ export const dynamic = 'force-dynamic';
 
 export const POST = guarded(async (req: Request, { params }: { params: Promise<{ space: string }> }) => {
   const { space } = await params;
+  const refused = refuseOtherSite(req, 'memberships');
+  if (refused) return refused;
   const viewer = await requireSpace(space, 'manage-members');
   const redis = customerRedis(process.env);
 

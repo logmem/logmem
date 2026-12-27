@@ -1,4 +1,5 @@
 // Owner-only Space Claim Links API for Next.js dashboard (mirrors /api/space-claims).
+import { refuseOtherSite } from '../../../../../lib/server/same-site';
 import { customerRedis } from '../../../../../../../src/http/jail.mjs';
 import { WorkspaceError } from '../../../../../../../src/http/workspaces.mjs';
 import {
@@ -15,6 +16,8 @@ export const maxDuration = 60;
 
 export const POST = guarded(async (req: Request, { params }: { params: Promise<{ space: string }> }) => {
   const { space } = await params;
+  const refused = refuseOtherSite(req, 'space-claims');
+  if (refused) return refused;
   const viewer = await requireSpace(space, 'transfer-space');
   const redis = customerRedis(process.env);
 

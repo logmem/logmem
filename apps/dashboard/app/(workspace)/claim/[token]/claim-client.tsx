@@ -40,7 +40,7 @@ export function ClaimSpaceClient({
     try {
       const res = await fetch('/api/claims', {
         method: 'POST',
-        headers: { 'content-type': 'application/json' },
+        headers: { 'content-type': 'application/json', 'x-logmem-intent': 'space-claims' },
         body: JSON.stringify({
           action: 'accept',
           token,

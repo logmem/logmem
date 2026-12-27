@@ -79,7 +79,7 @@ export function ChatPanel({ space }: { space: string }) {
     try {
       const res = await fetch(`/api/space/${encodeURIComponent(space)}/chat`, {
         method: 'POST',
-        headers: { 'content-type': 'application/json' },
+        headers: { 'content-type': 'application/json', 'x-logmem-intent': 'chat' },
         body: JSON.stringify({ history }),
         signal: ac.signal,
       });

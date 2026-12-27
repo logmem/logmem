@@ -186,7 +186,7 @@ export function BillingTab({
     try {
       const res = await fetch(`/api/space/${space}/billing`, {
         method: 'POST',
-        headers: { 'content-type': 'application/json' },
+        headers: { 'content-type': 'application/json', 'x-logmem-intent': 'billing' },
         body: JSON.stringify({
           action: 'update_contact',
           billingEmail: billingEmail.trim(),
@@ -211,7 +211,7 @@ export function BillingTab({
     try {
       const res = await fetch(`/api/space/${space}/billing`, {
         method: 'POST',
-        headers: { 'content-type': 'application/json' },
+        headers: { 'content-type': 'application/json', 'x-logmem-intent': 'billing' },
         body: JSON.stringify({
           action: 'request_plan',
           requestedPlan: planId,

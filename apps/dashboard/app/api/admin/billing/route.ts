@@ -1,3 +1,4 @@
+import { refuseOtherSite } from '../../../../lib/server/same-site';
 import { NextResponse } from 'next/server';
 import { customerRedis } from '../../../../../../src/http/jail.mjs';
 import { requireAdminAuth } from '../../../../../../src/http/admin-roles.mjs';
@@ -48,6 +49,8 @@ export const POST = guarded(async (req: Request) => {
   const { session } = await requireSession('/admin/billing');
   try {
     const redis = customerRedis(process.env);
+    const refused = refuseOtherSite(req, 'admin-billing');
+    if (refused) return refused;
     const auth: any = await requireAdminAuth(session.userId, redis, {
       allowedRoles: ['admin', 'billing'],
     } as any);

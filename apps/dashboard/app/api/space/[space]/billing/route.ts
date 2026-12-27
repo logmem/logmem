@@ -1,3 +1,4 @@
+import { refuseOtherSite } from '../../../../../lib/server/same-site';
 import { NextResponse } from 'next/server';
 import { customerRedis } from '../../../../../../../src/http/jail.mjs';
 import {
@@ -41,6 +42,8 @@ export const POST = guarded(async (
   const viewer = await requireSpace(space, 'manage-members');
   try {
     const redis = customerRedis(process.env);
+    const refused = refuseOtherSite(req, 'billing');
+    if (refused) return refused;
     const body = await req.json().catch(() => ({}));
     const out = await updateUserBillingSettings(
       {

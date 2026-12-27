@@ -1,4 +1,5 @@
 // Workspace-level space creation and import-into-new-space API for Next.js dashboard.
+import { refuseOtherSite } from '../../../../lib/server/same-site';
 import { customerRedis } from '../../../../../../src/http/jail.mjs';
 import {
   readWorkspace,
@@ -28,6 +29,8 @@ function decodeBundle(bundle: unknown, encoding?: string) {
 export const POST = guarded(async (req: Request) => {
   const { session } = await requireSession('/select-space');
   const redis = customerRedis(process.env);
+  const refused = refuseOtherSite(req, 'space-io');
+  if (refused) return refused;
 
   let body: Record<string, any>;
   try {
