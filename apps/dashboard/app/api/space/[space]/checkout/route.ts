@@ -3,6 +3,7 @@ import { customerRedis } from '../../../../../../../src/http/jail.mjs';
 import { jsonBody, requireIntent } from '../../../../../../../src/http/customer-http.mjs';
 import { sendServerError } from '../../../../../../../src/http/log.mjs';
 import { requireSession, requireSpace } from '../../../../../lib/server/auth';
+import { guarded } from '../../../../../lib/server/guarded';
 import { checkoutRefusal, openCheckout } from '../../../../../lib/server/checkout.mjs';
 
 export const dynamic = 'force-dynamic';
@@ -24,7 +25,7 @@ function failed(error: unknown) {
   return answer(out.body, 500);
 }
 
-export async function POST(req: Request, { params }: { params: Promise<{ space: string }> }) {
+export const POST = guarded(async (req: Request, { params }: { params: Promise<{ space: string }> }) => {
   let body: Record<string, any>;
   try {
     requireIntent({ url: '/', headers: Object.fromEntries(req.headers) }, 'checkout');
@@ -42,4 +43,4 @@ export async function POST(req: Request, { params }: { params: Promise<{ space: 
   } catch (error) {
     return failed(error);
   }
-}
+});

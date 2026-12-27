@@ -10,6 +10,7 @@ import {
 } from '../../../../../../src/http/workspaces.mjs';
 import { importSpace, parseBundle } from '../../../../../../src/http/space-import.mjs';
 import { requireSession } from '../../../../lib/server/auth';
+import { guarded } from '../../../../lib/server/guarded';
 
 export const dynamic = 'force-dynamic';
 export const maxDuration = 60;
@@ -24,7 +25,7 @@ function decodeBundle(bundle: unknown, encoding?: string) {
   return bundle;
 }
 
-export async function POST(req: Request) {
+export const POST = guarded(async (req: Request) => {
   const { session } = await requireSession('/select-space');
   const redis = customerRedis(process.env);
 
@@ -117,4 +118,4 @@ export async function POST(req: Request) {
     }
     return Response.json({ error: 'internal_error' }, { status: 500 });
   }
-}
+});
