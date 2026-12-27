@@ -60,11 +60,18 @@ export async function apiRoutes() {
 
 /** The body and the X-LogMem-Intent of a request that is valid for the route. */
 export const VALID = {
+  "/api/admin/billing": { intent: "admin-billing", body: { workspaceId: "w", plan: "pro", requestId: "request-0003" } },
+  "/api/claims": { intent: "space-claims", body: { action: "inspect", token: "x" } },
   "/api/invitations": { intent: "memberships" },
   "/api/space/[space]/actions": { intent: "work", body: { op: "create_job", job: "job-new", title: "New", request_id: "request-0001" } },
+  "/api/space/[space]/billing": { intent: "billing", body: { action: "update_contact", billingEmail: "a@example.test", requestId: "request-0004" } },
+  "/api/space/[space]/chat": { intent: "chat", body: { history: [{ role: "user", text: "What needs me?" }] } },
   "/api/space/[space]/checkout": { intent: "checkout", body: { plan: "pro", interval: "monthly", requestId: "request-0002" } },
-  "/api/space/[space]/portability": { body: { action: "export-space", mode: "full" } },
+  "/api/space/[space]/claims": { intent: "space-claims", body: { action: "list" } },
+  "/api/space/[space]/members": { intent: "memberships", body: { action: "invite", email: "b@example.test", role: "viewer", spaces: {}, allSpaces: true, requestId: "request-0005" } },
+  "/api/space/[space]/portability": { intent: "space-io", body: { action: "export-space", mode: "full" } },
   "/api/workspaces": { intent: "workspace", body: { action: "open-personal-space" } },
+  "/api/workspaces/import": { intent: "space-io", body: { workspaceId: "w", action: "import-plan" } },
 };
 
 /** Calls a route the way Next.js does. A redirect comes back as { redirect }. */
