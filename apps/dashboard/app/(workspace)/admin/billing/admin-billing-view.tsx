@@ -120,7 +120,7 @@ export function AdminBillingView({ initial }: { initial: AdminBillingData }) {
       };
       const res = await fetch('/api/admin/billing', {
         method: 'POST',
-        headers: { 'content-type': 'application/json' },
+        headers: { 'content-type': 'application/json', 'x-logmem-intent': 'admin-billing' },
         body: JSON.stringify({
           workspaceId: selected.workspaceId,
           plan: editPlan,
@@ -162,7 +162,7 @@ export function AdminBillingView({ initial }: { initial: AdminBillingData }) {
     try {
       const res = await fetch('/api/admin/billing', {
         method: 'POST',
-        headers: { 'content-type': 'application/json' },
+        headers: { 'content-type': 'application/json', 'x-logmem-intent': 'admin-billing' },
         body: JSON.stringify({
           workspaceId: selected.workspaceId,
           clearOverrides: true,

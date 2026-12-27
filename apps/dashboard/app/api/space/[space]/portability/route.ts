@@ -1,4 +1,5 @@
 // Space portability API for Next.js dashboard (mirrors /api/space-io).
+import { refuseOtherSite } from '../../../../../lib/server/same-site';
 import { customerRedis } from '../../../../../../../src/http/jail.mjs';
 import { exportSpace } from '../../../../../../../src/http/space-export.mjs';
 import { importSpace } from '../../../../../../../src/http/space-import.mjs';
@@ -25,6 +26,8 @@ function decodeBundle(bundle: unknown, encoding?: string) {
 
 export const POST = guarded(async (req: Request, { params }: { params: Promise<{ space: string }> }) => {
   const { space } = await params;
+  const refused = refuseOtherSite(req, 'space-io');
+  if (refused) return refused;
 
   let body: Record<string, any>;
   try {

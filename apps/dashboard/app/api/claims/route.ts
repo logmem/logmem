@@ -1,4 +1,5 @@
 // Recipient Claim Link inspect & accept API for Next.js dashboard.
+import { refuseOtherSite } from '../../../lib/server/same-site';
 import { customerRedis } from '../../../../../src/http/jail.mjs';
 import { WorkspaceError } from '../../../../../src/http/workspaces.mjs';
 import {
@@ -15,6 +16,8 @@ export const maxDuration = 60;
 export const POST = guarded(async (req: Request) => {
   const { session } = await requireSession('/select-space');
   const redis = customerRedis(process.env);
+  const refused = refuseOtherSite(req, 'space-claims');
+  if (refused) return refused;
 
   let body: Record<string, any>;
   try {

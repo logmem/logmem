@@ -6,6 +6,7 @@
 // home view. A request that cannot be undone never reaches the model: it comes
 // back as a proposal from the rules. If the model is off or fails, the rules
 // answer instead, so chat never goes blank.
+import { refuseOtherSite } from '../../../../../lib/server/same-site';
 import { streamText } from 'ai';
 import { buildView } from '../../../../../../../src/http/view.mjs';
 import { requireSpace } from '../../../../../lib/server/auth';
@@ -21,6 +22,8 @@ const line = (o: unknown) => JSON.stringify(o) + '\n';
 
 export const POST = guarded(async (req: Request, { params }: { params: Promise<{ space: string }> }) => {
   const { space } = await params;
+  const refused = refuseOtherSite(req, 'chat');
+  if (refused) return refused;
   // Not inside the try: a sign-in or access-denied redirect must reach Next.js.
   const viewer = await requireSpace(space, 'read');
 
