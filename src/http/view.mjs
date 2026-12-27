@@ -20,6 +20,8 @@ import { activityPage, parseCursor } from "../core/activity.mjs";
 
 const MAX_LOGS = 300;
 const READ_BATCH = 25; // logs read at once
+const AGENT_LOG_BATCH = 12; // full agent logs read at once, for the audit
+const HANDOFF_BATCH = 10; // handoffs of one agent checked at once
 const AGENT_BATCH = 8; // agents read at once, five reads each
 const GROUP = Object.fromEntries(Object.entries(KINDS).map(([k, d]) => [k, d.group]));
 export const groupOf = (kind) => GROUP[kind] || "system";
@@ -154,10 +156,10 @@ export async function pendingDecisions(store, r, space, { secret } = {}) {
 }
 
 /** What one person needs to do: open tasks for them and open decisions, each with its job and plan. */
-export async function needsView(store, r, space, { secret, person = "human:admin" } = {}) {
+export async function needsView(store, r, space, { secret, person = "human:admin", withDecisions = true } = {}) {
   const [rawBlockers, rawDecisions, rep] = await Promise.all([
     listBlockers(store),
-    pendingDecisions(store, r, space, { secret }),
+    withDecisions ? pendingDecisions(store, r, space, { secret }) : [],
     readReport(r, space),
   ]);
   const tasks = rawBlockers.filter((b) => b.to === person || person === "human:admin");
@@ -212,6 +214,21 @@ async function readReport(r, space) {
   }
 }
 
+/** Each agent with its Now and when it last wrote, active ones first. An unreadable agent goes to `errors`. */
+export async function agentsNow(store, { now = Date.now(), errors = [] } = {}) {
+  const rows = await inBatches(await store.list("agent"), 40, async (id) => {
+    try {
+      const [n, last] = await Promise.all([store.getNow("agent", id), store.readLog("agent", id, { reverse: true, limit: 1 })]);
+      return { id, doing: n?.doing ?? null, job: n?.job ?? null, blocked: n?.blocked ?? null, next: n?.next ?? null, seen: seen(last[0]?.ts, now), last: last[0] ? { by: last[0].by ?? null, via: last[0].via ?? null } : null };
+    } catch {
+      errors.push({ source: `agent:${id}`, message: "Could not read this agent." });
+      return null;
+    }
+  });
+  const order = { active: 0, idle: 1, offline: 2, unknown: 3 };
+  return rows.filter(Boolean).sort((a, b) => (order[a.seen.state] ?? 9) - (order[b.seen.state] ?? 9) || a.id.localeCompare(b.id));
+}
+
 /** Mission control (live app spec, Home): plans, blocked jobs with their reasons, agents' Now. */
 export async function homeView(store, r, space, { secret, person, now = Date.now() } = {}) {
   const errors = [];
@@ -261,17 +278,8 @@ export async function homeView(store, r, space, { secret, person, now = Date.now
     }))
     // No reason first (it needs a person to ask), then the longest blocked.
     .sort((a, b) => (!!a.blocked_on - !!b.blocked_on) || (a.since || 0) - (b.since || 0));
-  const agentIds = await store.list("agent");
-  const [agentsRaw, needs, updates] = await Promise.all([
-    inBatches(agentIds, 40, async (id) => {
-      try {
-        const [n, last] = await Promise.all([store.getNow("agent", id), store.readLog("agent", id, { reverse: true, limit: 1 })]);
-        return { id, doing: n?.doing ?? null, job: n?.job ?? null, blocked: n?.blocked ?? null, next: n?.next ?? null, seen: seen(last[0]?.ts, now), last: last[0] ? { by: last[0].by ?? null, via: last[0].via ?? null } : null };
-      } catch {
-        errors.push({ source: `agent:${id}`, message: "Could not read this agent." });
-        return null;
-      }
-    }),
+  const [agents, needs, updates] = await Promise.all([
+    agentsNow(store, { now, errors }),
     needsView(store, r, space, { secret, person }),
     inBatches(jobs.slice(0, 100), 40, async (j) => {
       try {
@@ -282,9 +290,6 @@ export async function homeView(store, r, space, { secret, person, now = Date.now
       }
     }),
   ]);
-  const agents = agentsRaw.filter(Boolean);
-  const order = { active: 0, idle: 1, offline: 2, unknown: 3 };
-  agents.sort((a, b) => (order[a.seen.state] ?? 9) - (order[b.seen.state] ?? 9) || a.id.localeCompare(b.id));
   const recent = updates.flat().filter(e => {
     if (!Number.isFinite(e.ts) || e.ts > now) {
       errors.push({ source: e.where, message: "An update has an invalid or future timestamp." });
@@ -412,7 +417,8 @@ export async function huddleView(store, trail, where) {
   };
 }
 
-export async function auditView(store, redis, space, params = {}, now = Date.now()) {
+/** With `pendingOnly`, the open requests and data errors alone: no run slots and no scorecard. */
+export async function auditView(store, redis, space, params = {}, now = Date.now(), { pendingOnly = false } = {}) {
   const r = readOnly(redis);
   const nowTs = typeof now === "function" ? now() : Number(now || Date.now());
 
@@ -431,11 +437,23 @@ export async function auditView(store, redis, space, params = {}, now = Date.now
   const allItems = [];
   const dataErrors = [];
 
+  // Jobs without a stage are data errors. No other read here needs them, so they load beside the rest.
+  const stageErrors = (async () => {
+    const missing = [];
+    try {
+      await inBatches(await store.list("job"), 40, async (jid) => {
+        const jnow = await store.getNow("job", jid);
+        if (!jnow || !jnow.stage) missing.push({ type: "missing_stage", id: `job:${jid}`, error: "job has no stage" });
+      });
+    } catch (_) {}
+    return missing;
+  })();
+
   // Until verified backfill completes, show source handoffs without writing an index.
   // These rows cannot use item mutations until a canonical item exists.
   if (coverage !== "full") {
     const agents = params.recipient ? [String(params.recipient).replace(/^agent:/, "")] : await store.list("agent");
-    const legacy = await inBatches(agents.slice(0, 100), 6, async (agent) => {
+    const legacy = await inBatches(agents.slice(0, 100), AGENT_LOG_BATCH, async (agent) => {
       try {
         // Read the full log until coverage is complete. A fixed window can drop
         // old settlements while their original handoffs still appear in the window.
@@ -449,16 +467,22 @@ export async function auditView(store, redis, space, params = {}, now = Date.now
           const jobNow = await jobNowById.get(job);
           return jobNow?.stage === "done" && jobNow.handoff_trail === entry.trail;
         };
-        const rows = [];
         const seen = new Set();
-        for (const e of log) {
-          if (!isHandoffKind(e.kind) || !handoffAddresses(e.to, agent) || !e.trail || settled.has(e.trail) || seen.has(e.trail)) continue;
+        const candidates = log.filter((e) => {
+          if (!isHandoffKind(e.kind) || !handoffAddresses(e.to, agent) || !e.trail || settled.has(e.trail) || seen.has(e.trail)) return false;
           seen.add(e.trail);
-          // A completed job settles only the handoff trail it records.
-          if (await completedJobHandoff(e)) continue;
+          return true;
+        });
+        // Checked together: one by one took a round trip for each handoff. The log order stays.
+        const checked = await inBatches(candidates, HANDOFF_BATCH, async (e) => {
           const id = computeItemId(space, "handoff", e.trail, agent);
+          const [completed, indexed] = await Promise.all([completedJobHandoff(e), getCoordItem(store, space, id)]);
+          // A completed job settles only the handoff trail it records.
           // An indexed settlement must never reappear through a source-log fallback.
-          if (await getCoordItem(store, space, id)) continue;
+          return completed || indexed ? null : { e, id };
+        });
+        const rows = [];
+        for (const { e, id } of checked.filter(Boolean)) {
           const created = Number(e.ts);
           if (!Number.isFinite(created) || created <= 0 || created > nowTs + 60000) {
             dataErrors.push({ type: "invalid_handoff_timestamp", id });
@@ -497,20 +521,7 @@ export async function auditView(store, redis, space, params = {}, now = Date.now
     }
   }
 
-  // Check jobs for missing stages (data errors)
-  try {
-    const jobIds = await store.list("job");
-    await inBatches(jobIds, 40, async (jid) => {
-      const jnow = await store.getNow("job", jid);
-      if (!jnow || !jnow.stage) {
-        dataErrors.push({
-          type: "missing_stage",
-          id: `job:${jid}`,
-          error: "job has no stage",
-        });
-      }
-    });
-  } catch (_) {}
+  dataErrors.push(...(await stageErrors));
 
   // 3. Filters
   let filtered = allItems;
@@ -557,6 +568,9 @@ export async function auditView(store, redis, space, params = {}, now = Date.now
     total: allItems.length,
   };
 
+  const pending = { items: pagedItems, total: filtered.length, cursor: nextCursor, counts };
+  if (pendingOnly) return { pending, coverage, data_errors: dataErrors };
+
   // 6. Slots (three-run state per roster agent)
   const sourceStatus = { receipts: "ok", audit: "ok" };
   let slots = [];
@@ -578,12 +592,7 @@ export async function auditView(store, redis, space, params = {}, now = Date.now
   }
 
   return {
-    pending: {
-      items: pagedItems,
-      total: filtered.length,
-      cursor: nextCursor,
-      counts,
-    },
+    pending,
     coverage,
     pending_source: coverage === "full" ? "coordination_index" : "index_and_bounded_agent_logs",
     slots,

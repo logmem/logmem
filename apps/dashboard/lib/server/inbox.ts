@@ -2,8 +2,8 @@
 // Inbox cockpit data: audit pending handoffs + home fleet/tasks/reviews + open decisions + archive log,
 // read in process through the viewer's read-only jailed runner.
 import 'server-only';
-import { buildView } from '../../../../src/http/view.mjs';
 import { requireSpace } from './auth';
+import { readInbox } from './inbox-reads.mjs';
 import { toDecision } from '../decisions-model.mjs';
 
 export interface InboxItem {
@@ -95,20 +95,11 @@ export interface InboxData {
   now: number;
 }
 
-const PAGE_LIMIT = 200;
-
 export async function getInboxData(space: string): Promise<InboxData> {
   // Not inside the try: a redirect or 404 here must reach Next.js.
   const viewer = await requireSpace(space, 'read');
   const now = Date.now();
-  const opts = { person: viewer.person };
-
-  const [auditRes, homeRes, decRes, logRes] = await Promise.allSettled([
-    buildView(viewer.redis, viewer.namespace, 'audit', { limit: PAGE_LIMIT, ...opts }, now),
-    buildView(viewer.redis, viewer.namespace, 'home', opts, now),
-    buildView(viewer.redis, viewer.namespace, 'decisions', opts, now),
-    buildView(viewer.redis, viewer.namespace, 'log', { limit: 120, ...opts }, now),
-  ]);
+  const [auditRes, homeRes, decRes, logRes] = await readInbox(viewer.redis, viewer.namespace, { person: viewer.person, now });
 
   const sectionErrors: InboxData['sectionErrors'] = {};
 
@@ -135,7 +126,7 @@ export async function getInboxData(space: string): Promise<InboxData> {
   if (homeRes.status === 'fulfilled') {
     const home: any = homeRes.value;
     agents = Array.isArray(home?.agents) ? home.agents : [];
-    const needs = Array.isArray(home?.needs_items) ? home.needs_items : [];
+    const needs = Array.isArray(home?.needs) ? home.needs : [];
     for (const n of needs) {
       if (!n || typeof n !== 'object') continue;
       if (n.type === 'task' && n.task) {
