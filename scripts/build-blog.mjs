@@ -224,6 +224,7 @@ function pageShell({ title, description, canonicalPath, ogType, ogImage, publish
   <script type="module" src="/site-nav.js"></script><link rel="stylesheet" href="/consent.css">
 <script src="/gtm.js" defer></script>
 <script src="/posthog.js" defer></script>
+<script src="/heycatch.js" defer></script>
 <script src="/consent.js" defer></script>
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="${escapeHtml(title)}">
