@@ -32,6 +32,21 @@ export function entryKindGroup(kind) {
   return GROUPS[String(kind).toLowerCase()] || 'neutral';
 }
 
+/** The agent in the address of a filtered Activity page, such as `agent:atlas`. Anything else is null. */
+export function authorParam(raw) {
+  const value = Array.isArray(raw) ? raw[0] : raw;
+  return typeof value === 'string' && /^agent:[A-Za-z0-9][A-Za-z0-9._-]{0,99}$/.test(value) ? value : null;
+}
+
+/**
+ * The choices of the filter: every agent of the space and every agent on the page, with the chosen one always there.
+ * @param {string[]} agents @param {{by: string | null}[]} entries @param {string | null} chosen
+ */
+export function authorChoices(agents = [], entries = [], chosen = null) {
+  const refs = [...agents.map((id) => `agent:${id}`), ...entries.map((e) => (e.by && !e.by.includes(':') ? `agent:${e.by}` : e.by)), chosen];
+  return [...new Set(refs.filter(authorParam))].sort((a, b) => a.localeCompare(b));
+}
+
 export function normalizeEntries(rawEntries = []) {
   if (!Array.isArray(rawEntries)) return [];
   const seen = new Map();

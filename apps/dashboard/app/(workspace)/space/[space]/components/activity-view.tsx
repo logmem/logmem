@@ -1,9 +1,10 @@
 'use client';
 
 import Link from 'next/link';
-import { useMemo, useState } from 'react';
-import { filterEntriesByGroup, groupCounts, joinOlder } from '../../../../../lib/activity-model.mjs';
-import { placeOf, relativeTime } from '../../../../../lib/inbox-model.mjs';
+import { useRouter } from 'next/navigation';
+import { useMemo, useState, useTransition } from 'react';
+import { authorChoices, filterEntriesByGroup, groupCounts, joinOlder } from '../../../../../lib/activity-model.mjs';
+import { placeOf, relativeTime, whoLabel } from '../../../../../lib/inbox-model.mjs';
 import type { ActivityEntry } from '../../../../../lib/server/activity';
 import {
   ActivityTimeline,
@@ -26,17 +27,31 @@ const fullWhen = new Intl.DateTimeFormat('en-US', {
   minute: '2-digit',
 });
 
-type Held = { entries: ActivityEntry[]; nextCursor: string | null; coverageNote: string | null };
-interface Props { space: string; entries: ActivityEntry[]; nextCursor: string | null; coverageNote: string | null; now: number }
+type Held = { by?: string | null; entries: ActivityEntry[]; nextCursor: string | null; coverageNote: string | null };
+interface Props { space: string; by: string | null; agents: string[]; entries: ActivityEntry[]; nextCursor: string | null; coverageNote: string | null; now: number }
 
-export function ActivityView({ space, entries, nextCursor, coverageNote, now }: Props) {
+export function ActivityView({ space, by, agents, entries, nextCursor, coverageNote, now }: Props) {
   const [group, setGroup] = useState<GroupFilter>('all');
   const [mode, setMode] = useState<'timeline' | 'compact'>('timeline');
-  const [held, setHeld] = useState<Held | null>(null);
+  const [loaded, setLoaded] = useState<Held | null>(null);
+  // Older pages of another author do not belong to this list.
+  const held = loaded && loaded.by === by ? loaded : null;
+  const router = useRouter();
+  const [changing, startChange] = useTransition();
+  // The list shows the new choice at once, while its entries load.
+  const [picked, setPicked] = useState(by);
+  const author = changing ? picked : by;
+  const authors = useMemo(() => authorChoices(agents, entries, author) as string[], [agents, entries, author]);
+  const pickAuthor = (next: string) => {
+    setPicked(next || null);
+    setError('');
+    startChange(() => router.replace(`/space/${space}/activity${next ? `?by=${encodeURIComponent(next)}` : ''}`, { scroll: false }));
+  };
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
 
-  const joined = useMemo(() => joinOlder(entries, held?.entries) as ActivityEntry[] | null, [entries, held]);
+  // An agent can be missing on the newest page. Then the older pages are the list.
+  const joined = useMemo(() => (by && !entries.length ? held?.entries ?? null : joinOlder(entries, held?.entries)) as ActivityEntry[] | null, [entries, held, by]);
   const all = joined ?? entries;
   const cursor = joined && held ? held.nextCursor : nextCursor;
   const note = joined && held ? held.coverageNote : coverageNote;
@@ -49,11 +64,11 @@ export function ActivityView({ space, entries, nextCursor, coverageNote, now }: 
     setLoading(true);
     setError('');
     try {
-      const res = await fetch(`/api/space/${encodeURIComponent(space)}/activity?before=${cursor}`, { cache: 'no-store' });
+      const res = await fetch(`/api/space/${encodeURIComponent(space)}/activity?before=${cursor}${by ? `&by=${encodeURIComponent(by)}` : ''}`, { cache: 'no-store' });
       if (!res.ok || res.redirected) throw new Error('refused');
       const page = (await res.json()) as Held;
       const keys = new Set(all.map((e) => e.key));
-      setHeld({ ...page, entries: [...all, ...page.entries.filter((e) => !keys.has(e.key))] });
+      setLoaded({ ...page, by, entries: [...all, ...page.entries.filter((e) => !keys.has(e.key))] });
     } catch {
       setError('The older updates could not be read. Try again.');
     }
@@ -109,10 +124,21 @@ export function ActivityView({ space, entries, nextCursor, coverageNote, now }: 
               {label} <span className="font-normal tabular-nums">{counts[id]}</span>
             </button>
           ))}
+          <select aria-label="Filter by agent" value={author ?? ''} onChange={(e) => pickAuthor(e.target.value)} className="lm-form-field max-md:basis-full md:ml-auto md:w-auto">
+            <option value="">All agents</option>
+            {authors.map((a) => <option key={a} value={a}>{whoLabel(a)}</option>)}
+          </select>
         </div>
       </div>
 
-      {all.length === 0 ? (
+      <div aria-busy={changing} className={changing ? 'space-y-3.5 opacity-60' : 'space-y-3.5'}>
+      {all.length === 0 && by ? (
+        cursor ? (
+          <StatePanel variant="empty" title={`Nothing from ${whoLabel(by)} in the newest updates.`} detail="Load older updates to look further back." />
+        ) : (
+          <StatePanel variant="empty" title={`No entries from ${whoLabel(by)}.`} action={<button type="button" onClick={() => pickAuthor('')} className={ACTION_BUTTON}>Show all agents</button>} />
+        )
+      ) : all.length === 0 ? (
         <StatePanel variant="empty" title="No activity recorded in this space yet." detail="Every agent shift start, job update, handoff, and human decision appears here in chronological order." />
       ) : shown.length === 0 ? (
         <StatePanel variant="empty" title="No entries in this filter." detail="Switch back to All to see every recorded event in this space." />
@@ -145,6 +171,7 @@ export function ActivityView({ space, entries, nextCursor, coverageNote, now }: 
           {note ? <p>{note}</p> : null}
         </div>
       ) : null}
+      </div>
     </>
   );
 }
