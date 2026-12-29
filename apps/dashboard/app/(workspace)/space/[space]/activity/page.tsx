@@ -1,4 +1,5 @@
 import { requireSpace } from '../../../../../lib/server/auth';
+import { authorParam } from '../../../../../lib/activity-model.mjs';
 import { getActivityData } from '../../../../../lib/server/activity';
 import { PageHeader, StatePanel, RetryButton } from '../../../../../components/ui';
 import { RecallForm } from '../components/recall-form';
@@ -6,10 +7,11 @@ import { ActivityView } from '../components/activity-view';
 
 export const dynamic = 'force-dynamic';
 
-export default async function ActivityPage({ params }: { params: Promise<{ space: string }> }) {
+export default async function ActivityPage({ params, searchParams }: { params: Promise<{ space: string }>; searchParams: Promise<{ by?: string | string[] }> }) {
   const { space } = await params;
   await requireSpace(space, 'read');
-  const { entries, nextCursor, coverageNote, unavailable, now } = await getActivityData(space);
+  const by = authorParam((await searchParams).by);
+  const { entries, nextCursor, coverageNote, agents, unavailable, now } = await getActivityData(space, undefined, by);
 
   return (
     <div className="space-y-3.5 font-sans">
@@ -30,7 +32,7 @@ export default async function ActivityPage({ params }: { params: Promise<{ space
           />
         </>
       ) : (
-        <ActivityView space={space} entries={entries} nextCursor={nextCursor} coverageNote={coverageNote} now={now} />
+        <ActivityView space={space} by={by} agents={agents} entries={entries} nextCursor={nextCursor} coverageNote={coverageNote} now={now} />
       )}
     </div>
   );

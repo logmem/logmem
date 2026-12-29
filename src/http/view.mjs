@@ -16,7 +16,7 @@ import { KINDS } from "../core/vocab.mjs";
 import { checkAgentId } from "../core/keys.mjs";
 import { listCoordItemsForTrail, getCoordItem, computeItemId, COORD_DEADLINE_MS, coordOpenKey, coordAgentOpenKey, readCoordCoverage } from "../core/coord.mjs";
 import { getAgentSlotsView, getLocalSlotDate } from "../core/sync.mjs";
-import { activityPage, parseCursor } from "../core/activity.mjs";
+import { activityPage, activityPageBy, parseCursor } from "../core/activity.mjs";
 
 const MAX_LOGS = 300;
 const READ_BATCH = 25; // logs read at once
@@ -650,6 +650,21 @@ export async function buildView(redis, space, what, params = {}, now = Date.now(
           oldest: raw.length ? raw.at(-1).ts : null,
           note: nextCursor == null ? "End of this log." : null,
         },
+      };
+    }
+    if (typeof params.by === "string" && params.by) {
+      const page = await activityPageBy(r, space, { by: params.by, limit, cursor, digest: askDigest });
+      // The same rule as below: a young index shows less than the scan.
+      if (!page || (cursor == null && page.read.length < limit && page.next_cursor == null)) {
+        const all = await allEntries(store, r, space, { limit: Infinity });
+        const mine = all.filter((e) => e.by === params.by || `agent:${e.by}` === params.by).slice(0, limit);
+        return { entries: await annotate(mine, all), next_cursor: null, coverage: { source: "scan", partial: true, note: SCAN_NOTE } };
+      }
+      const entries = page.rows.map((row) => slim(row, row.at));
+      return {
+        entries: await annotate(entries, page.read.map((row) => slim(row, row.at))),
+        next_cursor: page.next_cursor,
+        coverage: { source: "index", end: page.next_cursor == null, oldest: page.oldest, note: page.next_cursor == null ? "End of the index. Entries older than the oldest indexed one are not listed." : null },
       };
     }
     const page = await activityPage(r, space, { limit, cursor, digest: askDigest });

@@ -161,6 +161,35 @@ export async function activityPage(redis, space, { limit = 200, cursor = null, d
   return { rows, next_cursor: more && rows.length ? String(rows.at(-1).ts - 1) : null, oldest: await oldestIndexed(redis, space) };
 }
 
+const AUTHOR_PAGE = 1000; // rows read at once when one author is asked for
+const AUTHOR_PAGES = 5; // at most this many pages for one answer
+const writtenBy = (row, by) => row.by === by || `agent:${row.by}` === by;
+
+/**
+ * One page of the entries that one author wrote, newest first. The index is not sorted by author,
+ * so this reads up to AUTHOR_PAGES pages of it. When it stops early, `next_cursor` says where the
+ * next page goes on, so a page can be short or empty while older entries still wait.
+ * `read` holds every row that was read: an ask by somebody else can belong to a decision here.
+ */
+export async function activityPageBy(redis, space, { by, limit = 200, cursor = null, digest } = {}) {
+  const read = [], rows = [];
+  let next = cursor, oldest = null;
+  for (let i = 0; i < AUTHOR_PAGES; i++) {
+    const page = await activityPage(redis, space, { limit: AUTHOR_PAGE, cursor: next, digest });
+    if (!page) return null;
+    oldest = page.oldest;
+    read.push(...page.rows);
+    rows.push(...page.rows.filter((x) => writtenBy(x, by)));
+    next = page.next_cursor;
+    if (next == null || rows.length >= limit) break;
+  }
+  if (rows.length <= limit) return { rows, next_cursor: next, oldest, read };
+  // Never split one millisecond, the same rule as activityPage.
+  const edge = rows[limit - 1].ts;
+  const kept = rows.filter((x) => x.ts >= edge);
+  return { rows: kept, next_cursor: kept.length < rows.length || next != null ? String(edge - 1) : null, oldest, read };
+}
+
 export async function oldestIndexed(redis, space) {
   const r = await redis("ZRANGE", activityKey(space), 0, 0, "WITHSCORES");
   return r && r.length >= 2 ? Number(r[1]) : null;
