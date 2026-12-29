@@ -124,7 +124,7 @@ export function ActivityView({ space, by, agents, entries, nextCursor, coverageN
               {label} <span className="font-normal tabular-nums">{counts[id]}</span>
             </button>
           ))}
-          <select aria-label="Filter by agent" value={author ?? ''} onChange={(e) => pickAuthor(e.target.value)} className="lm-form-field max-md:basis-full md:ml-auto md:w-auto">
+          <select aria-label="Filter by agent" value={author ?? ''} onChange={(e) => pickAuthor(e.target.value)} className="lm-form-field max-md:basis-full md:ml-auto md:w-[180px]!">
             <option value="">All agents</option>
             {authors.map((a) => <option key={a} value={a}>{whoLabel(a)}</option>)}
           </select>
