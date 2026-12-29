@@ -63,7 +63,7 @@
   },
   "dependencies": {
     "@modelcontextprotocol/sdk": "1.32.3",
-    "ai": "7.1.15",
+    "ai": "7.1.20",
     "redis": "^6.3.0",
     "zod": "^4.6.7"
   },
@@ -71,7 +71,7 @@
     "@clerk/backend": "^3.26.1",
     "@madezmedia/acmi": "1.2.0",
     "@playwright/test": "1.66.1",
-    "@vercel/blob": "3.0.0"
+    "@vercel/blob": "3.0.1"
   },
   "mcpName": "si.logmem/mcp"
 }
