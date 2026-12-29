@@ -5,7 +5,7 @@ import assert from "node:assert/strict";
 import { createMemoryRedis } from "../src/lib/memory-redis.mjs";
 import { createLogmem } from "./space-context.mjs";
 import { writeDecision } from "../src/core/tools.mjs";
-import { planCloses, jobsInBody, evidencePRs, RECONCILER } from "../src/core/reconcile.mjs";
+import { dueMs, planCloses, jobsInBody, evidencePRs, RECONCILER } from "../src/core/reconcile.mjs";
 import { runReconcile } from "../scripts/reconcile.mjs";
 import { createHandler } from "../api/cron/reconcile.mjs";
 import { issueCookie } from "../src/http/admin-auth.mjs";
@@ -89,11 +89,24 @@ test("skips: parked jobs, a person's task Done, and GitHub down closes nothing o
   assert.ok(r.skipped.some((s) => s.job === "parked" && s.why === "parked"));
 });
 
+test("a due date with no year is the one nearest to now", () => {
+  const on = (day, due) => new Date(dueMs(due, Date.parse(`${day}T12:00:00Z`))).toISOString();
+  assert.equal(on("2027-01-02", "Oct 16"), "2026-10-16T23:59:59.000Z");
+  assert.equal(on("2027-01-02", "Dec 20"), "2026-12-20T23:59:59.000Z");
+  assert.equal(on("2026-12-28", "Jan 5"), "2027-01-05T23:59:59.000Z");
+  assert.equal(on("2026-10-20", "Oct 16"), "2026-10-16T23:59:59.000Z");
+  assert.equal(on("2027-01-02", "2025-10-16"), "2025-10-16T23:59:59.000Z", "a date with a year does not change");
+  assert.equal(dueMs("soon"), null);
+});
+
 test("stale: overdue with no entry for 48 hours is reported (ISO and 'Oct 16' dates)", async () => {
+  // 30 days ago, so the test does not depend on the day it runs.
+  const past = new Date(Date.now() - 30 * 86400000);
+  const monthDay = past.toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "UTC" });
   const redis = createMemoryRedis();
   const cc = owner(redis);
-  await sc(cc, "logmem_assign", { job: "late", title: "Late", details: { due: "2026-10-16" } });
-  await sc(cc, "logmem_assign", { job: "late2", title: "Late too", details: { due: "Oct 16" } });
+  await sc(cc, "logmem_assign", { job: "late", title: "Late", details: { due: past.toISOString().slice(0, 10) } });
+  await sc(cc, "logmem_assign", { job: "late2", title: "Late too", details: { due: monthDay } });
   const r = await run(redis, { fetchImpl: gh([]), now: Date.now() + 3 * 86400000 });
   assert.deepEqual(r.stale.map((s) => s.job).sort(), ["late", "late2"]);
 });
