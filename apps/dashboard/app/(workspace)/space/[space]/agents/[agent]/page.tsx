@@ -8,12 +8,17 @@ export const dynamic = 'force-dynamic';
 
 export default async function AgentDetailPage({
   params,
+  searchParams,
 }: {
   params: Promise<{ space: string; agent: string }>;
+  searchParams: Promise<{ before?: string | string[] }>;
 }) {
   const { space, agent: rawAgent } = await params;
   const viewer = await requireSpace(space, 'read');
-  const { agent, invalid, unavailable, now } = await getAgentDetailData(space, rawAgent);
+  const { before } = await searchParams;
+  // A wrong cursor opens the newest entries.
+  const cursor = typeof before === 'string' && /^\d{1,16}$/.test(before) ? before : undefined;
+  const { agent, invalid, unavailable, now } = await getAgentDetailData(space, rawAgent, cursor);
 
   if (invalid) {
     return (
@@ -48,5 +53,5 @@ export default async function AgentDetailPage({
     );
   }
 
-  return <AgentDetailView space={space} agent={agent} person={viewer.person} now={now} />;
+  return <AgentDetailView space={space} agent={agent} older={cursor !== undefined} person={viewer.person} now={now} />;
 }

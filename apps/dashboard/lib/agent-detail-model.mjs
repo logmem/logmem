@@ -1,5 +1,6 @@
 // Pure view model for the Next.js Agent Details route (/space/[space]/agents/[agent]).
 // Derives AgentStatus tasks and AgentTrace waterfall spans strictly from real LogMem data.
+import { seenKey } from './activity-model.mjs';
 import { shortName, whoLabel } from './inbox-model.mjs';
 
 const AGENT_ID_RE = /^[a-zA-Z0-9._-]{1,80}$/;
@@ -111,6 +112,32 @@ export function buildAgentTrace(agentId, shifts = [], log = [], now = Date.now()
   };
 }
 
+const LOG_PAGE = 50;
+
+/**
+ * One page of an agent's log, newest first, and where the next older page starts. The read behind it
+ * can hold more than a page. A page never splits one millisecond, so no entry is lost between two pages.
+ */
+export function agentLogPage(rawLog, readCursor = null, size = LOG_PAGE) {
+  const log = (Array.isArray(rawLog) ? rawLog : []).filter((e) => e && typeof e === 'object');
+  let n = Math.min(size, log.length);
+  while (n && n < log.length && Number(log[n].ts) === Number(log[n - 1].ts)) n += 1;
+  const keys = new Map();
+  return {
+    // Several entries can share a trail, so a trail is not a key.
+    log: log.slice(0, n).map((e) => ({
+      key: seenKey(keys, [e.ts, e.trail || '', e.kind || '', e.summary || '']),
+      trail: e.trail ? String(e.trail) : null,
+      kind: String(e.kind || 'memo'),
+      summary: String(e.summary || ''),
+      ts: Number(e.ts || 0),
+      where: e.job ? String(e.job) : null,
+      via: e.via ? String(e.via) : null,
+    })),
+    nextCursor: n < log.length ? String(Number(log[n - 1].ts) - 1) : readCursor ? String(readCursor) : null,
+  };
+}
+
 export function buildAgentDetail(rawView, rawJobs = [], now = Date.now()) {
   if (!rawView || typeof rawView !== 'object' || !rawView.id) return null;
   const id = shortName(String(rawView.id));
@@ -199,16 +226,11 @@ export function buildAgentDetail(rawView, rawJobs = [], now = Date.now()) {
       surface: s.surface ? String(s.surface) : 'unknown',
       startedAt: Number(s.started_at || s.ts || 0),
       endedAt: Number(s.ended_at || 0) || null,
-      entryCount: Number(s.entry_count || 0),
+      // LogMem opened it at the first write, because the agent did not call Start.
+      auto: s.auto === true,
+      model: s.model_id && s.model_id !== 'unknown' ? String(s.model_id) : null,
     })),
-    log: log.slice(0, 50).map((e, i) => ({
-      id: String(e.trail || `log-${i}`),
-      kind: String(e.kind || 'memo'),
-      summary: String(e.summary || ''),
-      ts: Number(e.ts || 0),
-      where: e.job ? String(e.job) : null,
-      via: e.via ? String(e.via) : null,
-    })),
+    ...agentLogPage(log, rawView.next_cursor),
     statusTasks,
     trace,
   };

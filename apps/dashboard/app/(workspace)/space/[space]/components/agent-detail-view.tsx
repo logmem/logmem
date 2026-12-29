@@ -17,22 +17,30 @@ import {
 } from '../../../../../components/ui';
 import { agentStatus } from '../../../../../lib/agents-model.mjs';
 import { placeOf, relativeTime, shortName, whoLabel } from '../../../../../lib/inbox-model.mjs';
+import { ACTION_BUTTON } from './action-button';
 import type { AgentDetailModel, AgentDetailSpan } from '../../../../../lib/server/agent-detail';
 
 const FOCUS =
   'focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus)]';
+// The server reads at most this many shifts.
+const SHIFT_READ = 50;
+const SHIFTS_SHOWN = 5;
+const startedAt = new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit', timeZone: 'America/New_York' });
 const CARD = 'lm-soft lm-brief-panel';
 const CHIP = 'rounded-[var(--radius-pill)] bg-[var(--surface-sunken)] px-3 py-1 text-[13px] text-[var(--text-muted)] break-all';
 
 interface AgentDetailViewProps {
   space: string;
   agent: AgentDetailModel;
+  /** The log shows an older page. */
+  older: boolean;
   person: string;
   now: number;
 }
 
-export function AgentDetailView({ space, agent, person, now }: AgentDetailViewProps) {
+export function AgentDetailView({ space, agent, older, person, now }: AgentDetailViewProps) {
   const [selectedSpan, setSelectedSpan] = React.useState<AgentDetailSpan | null>(null);
+  const [allShifts, setAllShifts] = React.useState(false);
   const [logFilter, setLogFilter] = React.useState<'all' | 'handoffs' | 'problems'>('all');
 
   const filteredLog = React.useMemo(() => {
@@ -54,6 +62,8 @@ export function AgentDetailView({ space, agent, person, now }: AgentDetailViewPr
   );
 
   const base = `/space/${encodeURIComponent(space)}`;
+  const here = `${base}/agents/${encodeURIComponent(agent.id)}`;
+  const shifts = allShifts ? agent.shifts : agent.shifts.slice(0, SHIFTS_SHOWN);
   const status = agentStatus(agent);
   const job = agent.job ? shortName(agent.job) : null;
 
@@ -79,7 +89,7 @@ export function AgentDetailView({ space, agent, person, now }: AgentDetailViewPr
         <StatTile label="Status" value={agent.statusLabel} note={agent.surface ? `via ${agent.surface}` : 'reporting status'} />
         <StatTile label="Open handoffs" value={agent.handoffs.length} note="waiting for reply" />
         <StatTile label="Owned jobs" value={agent.ownedJobs.length} note="in this space" />
-        <StatTile label="Recent shifts" value={agent.shifts.length} note="recorded sessions" />
+        <StatTile label="Recent shifts" value={agent.shifts.length === SHIFT_READ ? `${SHIFT_READ}+` : agent.shifts.length} note="recorded sessions" />
       </section>
 
       <div className="grid gap-3.5 lg:grid-cols-12">
@@ -202,10 +212,39 @@ export function AgentDetailView({ space, agent, person, now }: AgentDetailViewPr
         </section>
       ) : null}
 
+      {agent.shifts.length > 0 ? (
+        <section aria-labelledby="agent-shifts-h" className={CARD}>
+          <div className="lm-brief-head">
+            <h2 id="agent-shifts-h" className="font-heading text-[var(--text)]">Shifts</h2>
+            <span className="text-[13px] text-[var(--text-muted)]">
+              {agent.shifts.length === SHIFT_READ ? `The newest ${SHIFT_READ}` : `${agent.shifts.length} recorded`}
+            </span>
+          </div>
+          <ul id="agent-shift-list" className="lm-list lm-list-short">
+            {shifts.map((s) => (
+              <li key={s.id} className="lm-item">
+                <div className="lm-item-main">
+                  <p className="lm-item-title">{s.startedAt ? `${startedAt.format(s.startedAt)} ET` : 'Unknown start'}</p>
+                  <p className="lm-item-meta">
+                    {[s.startedAt ? relativeTime(s.startedAt, now) : null, `via ${s.surface}`, s.model, s.auto ? 'opened by LogMem at the first write' : null].filter(Boolean).join(' · ')}
+                  </p>
+                </div>
+                <CopyId id={s.id} label="Copy shift id" />
+              </li>
+            ))}
+          </ul>
+          {agent.shifts.length > SHIFTS_SHOWN ? (
+            <button type="button" aria-expanded={allShifts} aria-controls="agent-shift-list" onClick={() => setAllShifts((v) => !v)} className={`${ACTION_BUTTON} mt-3`}>
+              {allShifts ? 'Show fewer shifts' : `Show all ${agent.shifts.length} shifts`}
+            </button>
+          ) : null}
+        </section>
+      ) : null}
+
       <section aria-labelledby="agent-log-h" className="space-y-3 pt-3">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <h2 id="agent-log-h" className="font-heading text-[var(--text)]">
-            Recent entries ({filteredLog.length})
+          <h2 id="agent-log-h" className="scroll-mt-16 font-heading text-[var(--text)]">
+            {older ? 'Older entries' : 'Recent entries'} ({filteredLog.length})
           </h2>
           <div role="group" aria-label="Filter agent entries" className="flex flex-wrap gap-1.5">
             {(
@@ -231,30 +270,36 @@ export function AgentDetailView({ space, agent, person, now }: AgentDetailViewPr
         {filteredLog.length === 0 ? (
           <StatePanel
             variant="empty"
-            title="No entries match this filter."
-            detail="Switch back to All to see every recorded entry on this agent's log."
+            title={agent.log.length ? 'No entries match this filter.' : older ? 'No older entries.' : 'No entries yet.'}
+            detail={agent.log.length ? 'Switch back to All, or open an older page.' : older ? 'This is the end of the log.' : 'Entries appear here when this agent writes.'}
           />
         ) : (
           <ActivityTimeline
-            label={`Recent entries for ${agent.name}`}
+            label={`${older ? 'Older' : 'Recent'} entries for ${agent.name}`}
             now={now}
             timeZone="America/New_York"
             headingLevel={3}
             events={filteredLog.map((e): ActivityTimelineEvent => {
               return {
-                id: e.id,
+                id: e.key,
                 at: e.ts || now,
                 by: `agent:${agent.id}`,
                 actor: agent.name,
                 title: e.summary,
                 meta: <><KindChip kind={e.kind} />{e.where}{e.via ? <span>via {e.via}</span> : null}</>,
-                detail: (
-                  <span className="inline-flex items-center gap-1.5">Trail <CopyId id={e.id} label="Copy trail" /></span>
-                ),
+                detail: e.trail ? (
+                  <span className="inline-flex items-center gap-1.5">Trail <CopyId id={e.trail} label="Copy trail" /></span>
+                ) : undefined,
               };
             })}
           />
         )}
+        {older || agent.nextCursor ? (
+          <nav aria-label="Pages of the log" className="flex flex-wrap gap-2">
+            {older ? <Link prefetch={false} href={`${here}#agent-log-h`} className={ACTION_BUTTON}>Newest entries</Link> : null}
+            {agent.nextCursor ? <Link prefetch={false} href={`${here}?before=${agent.nextCursor}#agent-log-h`} className={ACTION_BUTTON}>Older entries</Link> : null}
+          </nav>
+        ) : null}
       </section>
     </div>
   );
