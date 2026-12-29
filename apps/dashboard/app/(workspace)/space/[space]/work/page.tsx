@@ -10,9 +10,9 @@ export const maxDuration = 60;
 export default async function WorkPage({ params }: { params: Promise<{ space: string }> }) {
   const { space } = await params;
   const viewer = await requireSpace(space, 'read');
-  const { jobs, unavailable, now } = await getWorkData(space);
+  const { jobs, unavailable, quietUnknown, now } = await getWorkData(space);
 
-  if (!unavailable) return <WorkView space={space} jobs={jobs} person={viewer.person} canWrite={viewer.permissions.canWrite} now={now} />;
+  if (!unavailable) return <WorkView space={space} jobs={jobs} quietUnknown={quietUnknown} person={viewer.person} canWrite={viewer.permissions.canWrite} now={now} />;
   return (
     <div className="space-y-3.5 font-sans">
       <PageHeader title="Work" subtitle="Each job has one owner, one stage and its own log." />

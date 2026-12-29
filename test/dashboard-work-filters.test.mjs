@@ -1,6 +1,9 @@
 // The filters of the Work page. They live in the address, so a link or a reload shows the same jobs.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { createMemoryRedis } from '../src/lib/memory-redis.mjs';
+import { createStore } from '../src/core/store.mjs';
+import { readWork } from '../apps/dashboard/lib/server/work-reads.mjs';
 import { filterWork, matchesShow, NO_FILTERS, normalizeJobs, readWorkFilters, showCounts, workChoices, workQuery } from '../apps/dashboard/lib/work-model.mjs';
 
 const TODAY = '2026-12-27';
@@ -60,4 +63,45 @@ test('tracks belong to the chosen plan, one spelling each, and a chosen value st
   assert.deepEqual(workChoices(jobs, { ...NO_FILTERS, plan: 'auth' }).tracks, [['login', 'Login']]);
   const gone = workChoices(jobs, { ...NO_FILTERS, plan: 'old', track: 'gone', owner: 'agent:left' });
   assert.ok(gone.plans.includes('old') && gone.owners.includes('agent:left') && gone.tracks.some(([k]) => k === 'gone'));
+});
+
+const REPORT = 'lm:quiet:reconcile:report';
+async function space(report) {
+  const redis = createMemoryRedis();
+  const store = createStore(redis, { space: 'quiet' });
+  const at = Date.parse('2026-12-27T12:00:00Z');
+  for (const [id, now] of [['blocked', { stage: 'blocked', blocked_on: { note: 'Waits' } }], ['late', { stage: 'open' }], ['quiet', { stage: 'active' }]]) {
+    await store.setWho('job', id, { title: id, ...(id === 'late' ? { due: '2026-12-01' } : {}) });
+    await store.setNow('job', id, now);
+  }
+  if (report !== undefined) await redis('SET', REPORT, report);
+  return { redis, at };
+}
+const attention = (out) => normalizeJobs(out.jobs, out.stale).filter((j) => matchesShow(j, 'attention', TODAY)).map((j) => j.id).sort();
+
+test('the last check marks the quiet jobs, and no check yet is not a problem', async () => {
+  const good = await space(JSON.stringify({ at: 1, stale: [{ job: 'quiet' }] }));
+  const out = await readWork(good.redis, 'quiet', good.at);
+  assert.equal(out.quietUnknown, false);
+  assert.deepEqual(attention(out), ['blocked', 'late', 'quiet']);
+  const none = await space();
+  assert.equal((await readWork(none.redis, 'quiet', none.at)).quietUnknown, false);
+});
+
+test('a report that cannot be read leaves the jobs on the page and says so', async () => {
+  const bad = await space('{"stale": [');
+  const good = await space();
+  const failing = async (...cmd) => {
+    if (cmd[0] === 'GET' && cmd[1] === REPORT) throw new Error('read failed');
+    return good.redis(...cmd);
+  };
+  for (const [name, redis] of [['bad JSON', bad.redis], ['failed read', failing]]) {
+    const out = await readWork(redis, 'quiet', good.at);
+    assert.equal(out.quietUnknown, true, name);
+    assert.deepEqual(attention(out), ['blocked', 'late'], name);
+  }
+});
+
+test('jobs that cannot be read still fail, so the page never shows an empty list', async () => {
+  await assert.rejects(readWork(async () => { throw new Error('down'); }, 'quiet', 1));
 });
