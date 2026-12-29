@@ -28,6 +28,8 @@ export const REGISTRY = Object.freeze({
   BLOB_READ_WRITE_TOKEN: { source: "env", rotated: null },
   CLERK_SECRET_KEY: { source: "env", rotated: null },
   CRON_SECRET: { source: "env", rotated: null },
+  // Public HeyCatch browser project key; kept here to centralize key reads.
+  HEYCATCH_PROJECT_KEY: { source: "env", rotated: null },
   LOGMEM_ADMIN_PASSWORD: { source: "env", rotated: "2026-11-06" },
   LOGMEM_ADMIN_SECRET: { source: "env", rotated: null },
   LOGMEM_CUSTOMER_REDIS_URI: { source: "env", rotated: null },
