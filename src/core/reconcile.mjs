@@ -92,7 +92,7 @@ export function evidencePRs(evidence, repo) {
 }
 
 const MONTHS = ["jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec"];
-/** "2026-10-24", or "Oct 16" (this year), to the end of that UTC day in ms; anything else is null. */
+/** "2026-10-24", or "Oct 16" (the year that puts it nearest to now), to the end of that UTC day in ms; anything else is null. */
 export function dueMs(due, now = Date.now()) {
   const s = String(due || "");
   const iso = /^(\d{4})-(\d{2})-(\d{2})/.exec(s);
@@ -100,7 +100,11 @@ export function dueMs(due, now = Date.now()) {
   const md = /^([A-Za-z]{3})[a-z]*\.?\s+(\d{1,2})\b/.exec(s.trim());
   const mi = md ? MONTHS.indexOf(md[1].toLowerCase()) : -1;
   if (mi < 0) return null;
-  return Date.UTC(new Date(now).getUTCFullYear(), mi, Number(md[2]), 23, 59, 59);
+  // In January, "Dec 20" is last month. In December, "Jan 5" is next month.
+  const year = new Date(now).getUTCFullYear();
+  return [year - 1, year, year + 1]
+    .map((y) => Date.UTC(y, mi, Number(md[2]), 23, 59, 59))
+    .reduce((best, at) => (Math.abs(at - now) < Math.abs(best - now) ? at : best));
 }
 
 /**

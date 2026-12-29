@@ -14,7 +14,7 @@ import { MoveDialog, MoveMenu, STAGES, useJobMoves, type MoveNotice } from './mo
 import { StageChip } from './stage-chip';
 import { useSpaceAction } from './use-space-action';
 import { WorkBar } from './work-bar';
-import { ActionDialog, AgeBucketChips, AgentLogo, CopyId, InboxUndoToast, PageHeader, StatePanel } from '../../../../../components/ui';
+import { ActionDialog, AgeBucketChips, AgentLogo, CopyId, InboxUndoToast, PageHeader, StatePanel, StatusStrip } from '../../../../../components/ui';
 import KanbanBoard, { type KanbanColumn, type KanbanTask } from '@/components/ui/kanban-board';
 
 type Show = 'all' | 'attention' | 'late' | 'blocked' | 'active' | 'open' | 'done';
@@ -60,12 +60,14 @@ function useWorkFilters() {
 export function WorkView({
   space,
   jobs: saved,
+  quietUnknown,
   person,
   canWrite,
   now,
 }: {
   space: string;
   jobs: WorkJob[];
+  quietUnknown: boolean;
   person: string;
   canWrite: boolean;
   now: number;
@@ -217,6 +219,8 @@ export function WorkView({
           </>
         ) : null}
       </WorkBar>
+
+      {quietUnknown ? <StatusStrip tone="warning" dismissible={false} message="Quiet jobs could not be checked. Needs attention shows blocked and overdue jobs only." /> : null}
 
       {jobs.length === 0 ? (
         <StatePanel

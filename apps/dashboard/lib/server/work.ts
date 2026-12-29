@@ -1,7 +1,7 @@
 import 'server-only';
-import { buildView, readReport } from '../../../../src/http/view.mjs';
 import { requireSpace } from './auth';
 import { normalizeJobs } from '../work-model.mjs';
+import { readWork } from './work-reads.mjs';
 
 export interface WorkJob {
   id: string;
@@ -30,6 +30,8 @@ export interface WorkJob {
 export interface WorkData {
   jobs: WorkJob[];
   unavailable: boolean;
+  /** The last check could not be read, so no job is marked quiet. */
+  quietUnknown: boolean;
   now: number;
 }
 
@@ -37,12 +39,9 @@ export async function getWorkData(space: string): Promise<WorkData> {
   const viewer = await requireSpace(space, 'read');
   const now = Date.now();
   try {
-    const [view, report]: [any, { stale: { job?: string }[] }] = await Promise.all([
-      buildView(viewer.redis, viewer.namespace, 'jobs', {}, now),
-      readReport(viewer.redis, viewer.namespace),
-    ]);
-    return { jobs: normalizeJobs(view?.jobs, report.stale.map((x) => x?.job)), unavailable: false, now };
+    const { jobs, stale, quietUnknown } = await readWork(viewer.redis, viewer.namespace, now);
+    return { jobs: normalizeJobs(jobs, stale), unavailable: false, quietUnknown, now };
   } catch {
-    return { jobs: [], unavailable: true, now };
+    return { jobs: [], unavailable: true, quietUnknown: false, now };
   }
 }
