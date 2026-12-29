@@ -42,7 +42,8 @@ import { toTrayItem } from '../../../../../lib/decisions-model.mjs';
 import { requestHref } from '../../../../../lib/request-model.mjs';
 import { ACTION_BUTTON } from './action-button';
 import { OldestRequest, type OldestRequestData } from './oldest-request';
-import { useDecisionAnswer } from './use-decision-answer';
+import { BatchFailures } from './batch-failures';
+import { useDecisionAnswer, useDecisionBatch } from './use-decision-answer';
 import { NudgeRequestDialog } from './nudge-request-dialog';
 import { useSpaceAction } from './use-space-action';
 import {
@@ -474,6 +475,7 @@ export function InboxView({
   };
 
   const answerDecision = useDecisionAnswer(space, (message) => setNotice({ error: false, message }));
+  const batch = useDecisionBatch(space, (message) => setNotice({ error: false, message }));
 
   const canNudge = (item: InboxItem) => canWrite && !String(item.to).startsWith('human:');
   const startNudge = (item: InboxItem) => setNudging(item);
@@ -748,6 +750,7 @@ export function InboxView({
 
       <div className="lm-inbox">
         <div id="inbox-lists" className="min-w-0 scroll-mt-24 space-y-3.5">
+          <BatchFailures failed={batch.failed} onClose={batch.clear} />
           <section id="inbox-decisions" aria-labelledby="inbox-decisions-h" hidden={!shows('decisions')} className="scroll-mt-24">
             {sectionErrors.decisions || visibleDecisions.length === 0 ? (
               <div className="lm-soft lm-brief-panel">
@@ -769,6 +772,7 @@ export function InboxView({
               <DecisionApprovalTray
                 items={visibleDecisions.map((d) => toTrayItem(d, { space, person, canApprove, now }))}
                 onAction={answerDecision}
+                onBatch={batch.answer}
                 totalCount={sortedDecisions.length}
                 showAll={showAllDecisions}
                 onToggleShowAll={() => setShowAllDecisions((v) => !v)}

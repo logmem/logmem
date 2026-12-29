@@ -96,3 +96,39 @@ export function toTrayItem(d, { space, person, canApprove, now }) {
     approveProblem: approveProblem(d),
   };
 }
+
+/** A decision that can join a batch: this person can approve it now, and it can be undone. */
+export const canBatch = (item) => item.irreversible === false && !item.locked && !item.approveProblem && Boolean(item.digest);
+
+/** One pick is for one version of the action. A new version must be picked again. */
+export const pickKey = (item) => `${item.trail} ${item.digest}`;
+
+const LOST = (res) => res.unknown || res.status === 401 || res.status >= 500 || res.code === 'account_suspended';
+
+/**
+ * Answers several decisions, one after the other. The server checks each one. A batch never sends a
+ * confirmation, so the server refuses an approval that cannot be undone. When LogMem does not answer,
+ * the rest is not sent.
+ */
+export async function answerMany(items, verdict, note, send) {
+  const saved = [];
+  const failed = [];
+  let stopped = false;
+  for (const item of items) {
+    if (stopped) {
+      failed.push({ item, error: 'Not sent, because the answer before it did not go through.' });
+      continue;
+    }
+    if (!canBatch(item)) {
+      failed.push({ item, error: 'Answer this decision on its own.' });
+      continue;
+    }
+    const res = await send({ trail: item.trail, verdict, expected_hash: item.digest, ...(note ? { note } : {}) });
+    if (res.ok) saved.push(item);
+    else {
+      failed.push({ item, error: res.error });
+      stopped = LOST(res);
+    }
+  }
+  return { saved, failed };
+}
