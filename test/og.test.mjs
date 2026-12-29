@@ -2,8 +2,9 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import { readFileSync, statSync } from "node:fs";
+import { isHome, renderHomePage } from "./helpers/site-page.mjs";
 
-const page = (p) => readFileSync(new URL(`../public/${p}`, import.meta.url), "utf8");
+const page = (p) => isHome(p) ? renderHomePage() : readFileSync(new URL(`../public/${p}`, import.meta.url), "utf8");
 const meta = (html, attr, key) => new RegExp(`<meta ${attr}="${key.replace(/[:]/g, "\\:")}" content="([^"]+)">`).exec(html)?.[1];
 const ogFile = (name) => readFileSync(new URL(`../public/og/${name}`, import.meta.url));
 

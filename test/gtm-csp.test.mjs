@@ -2,6 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
+import { renderHomePage } from "./helpers/site-page.mjs";
 
 const config = JSON.parse(readFileSync(new URL("../vercel.json", import.meta.url), "utf8"));
 const PUBLIC_DIR = new URL("../public/", import.meta.url).pathname;
@@ -40,6 +41,8 @@ test("csp: every public marketing page loading /gtm.js allows GTM and GA origins
   const gtmPages = walkHtml(PUBLIC_DIR).filter((rel) =>
     readFileSync(join(PUBLIC_DIR, rel), "utf8").includes("/gtm.js")
   );
+  // The homepage has no file: the Next.js app serves it at / (see src/site/home).
+  if (renderHomePage().includes("/gtm.js")) gtmPages.push("index.html");
   assert.ok(gtmPages.includes("pricing.html"), "pricing.html loads /gtm.js");
 
   for (const rel of gtmPages) {

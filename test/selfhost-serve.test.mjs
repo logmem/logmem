@@ -88,7 +88,7 @@ test("health answers 200 through the bundle entry, not just on Vercel", async ()
 test("static wins first: the homepage and cleanUrls both serve", async () => {
   const home = await j("/");
   assert.equal(home.status, 200);
-  assert.match(String(home.body), /<html/i, "index.html is served");
+  assert.match(String(home.body), /<html/i, "the rendered homepage is served");
   const keys = await j("/keys");
   assert.equal(keys.status, 200, "/keys resolves keys.html through cleanUrls");
   assert.match(keys.headers.get("content-type") || "", /text\/html/);

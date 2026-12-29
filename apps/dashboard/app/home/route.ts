@@ -1,4 +1,4 @@
-// The logmem.si homepage. Step 2 of the move rewrites logmem.si/ here (root vercel.json),
+// The logmem.si homepage. The logmem.si project rewrites / here (root vercel.json),
 // so visitors see logmem.si/ and every asset path on the page resolves there.
 //
 // A route handler, not a page: the homepage must stay out of the dashboard's root

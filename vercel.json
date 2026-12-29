@@ -52,6 +52,11 @@
       "statusCode": 302
     },
     {
+      "source": "/index.html",
+      "destination": "/",
+      "permanent": true
+    },
+    {
       "source": "/onboarding",
       "destination": "/start",
       "permanent": true
@@ -113,6 +118,10 @@
     }
   ],
   "rewrites": [
+    {
+      "source": "/",
+      "destination": "https://app.logmem.si/home"
+    },
     {
       "source": "/sign-in",
       "destination": "/api/sign-in"

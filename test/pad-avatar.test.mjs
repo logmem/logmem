@@ -2,8 +2,9 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { PAD_STATES } from "../public/pad-avatar.js";
+import { isHome, renderHomePage } from "./helpers/site-page.mjs";
 
-const read = (p) => readFileSync(new URL("../" + p, import.meta.url), "utf8");
+const read = (p) => isHome(p) ? renderHomePage() : readFileSync(new URL("../" + p, import.meta.url), "utf8");
 
 test("pad-avatar: exposes expected states, reduced-motion CSS, and mounts on index.html and app.html", () => {
   assert.deepEqual(PAD_STATES, ["idle", "listening", "thinking", "speaking", "blocked", "paused"]);

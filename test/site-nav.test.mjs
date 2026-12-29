@@ -3,14 +3,15 @@ import assert from "node:assert/strict";
 import { readFileSync, existsSync, readdirSync } from "node:fs";
 import { MENU, HOME_MENU, CTA, SECONDARY_CTA, WIDE_AFTER } from "../public/site-nav-model.js";
 import { AGENT_CLIENTS } from "../public/app/agent-clients.js";
+import { isHome, renderHomePage } from "./helpers/site-page.mjs";
 
-const read = p => readFileSync(new URL("../" + p, import.meta.url), "utf8");
+const read = p => isHome(p) ? renderHomePage() : readFileSync(new URL("../" + p, import.meta.url), "utf8");
 const HEADER_PAGES = ["index", "docs", "scorecard", "connect", "how-to", "privacy", "pricing", "terms", "agents", "skills", "onboarding", "start", ...Object.keys(AGENT_CLIENTS).map(id => "agents/" + id)];
 const links = [...HOME_MENU, ...MENU.flatMap(i => [i, ...(i.sub || [])]), CTA, SECONDARY_CTA];
 
 function resolves(href) {
   const path = href.split("#")[0] || "/";
-  if (path === "/") return existsSync(new URL("../public/index.html", import.meta.url));
+  if (path === "/") return renderHomePage().startsWith("<!doctype html>"); // served by the Next.js app
   const rel = "public" + path;
   return existsSync(new URL("../" + rel, import.meta.url)) || existsSync(new URL("../" + rel + ".html", import.meta.url));
 }
