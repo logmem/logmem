@@ -40,6 +40,8 @@ export const REGISTRY = Object.freeze({
   LOGMEM_GITHUB_TOKEN: { source: "env", rotated: null },
   LOGMEM_REDIS_URI: { source: "env", rotated: null },
   LOGMEM_REST_TOKEN: { source: "env", rotated: null },
+  // Public browser ingestion token; kept here to centralize token reads.
+  POSTHOG_PROJECT_TOKEN: { source: "env", rotated: null },
   RESEND_API_KEY: { source: "env", rotated: null },
   RESEND_FROM: { source: "env", rotated: null },
   SQUARE_ACCESS_TOKEN: { source: "env", rotated: null },

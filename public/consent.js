@@ -1,5 +1,5 @@
 // consent.js: LogMem Design System Cookie Consent (cookie-consent-01).
-// Google tags load only after explicit analytics consent (window.logmemLoadGoogleTags).
+// Google tags and PostHog load only after explicit analytics consent.
 (function () {
   'use strict';
   if (typeof window === 'undefined' || typeof document === 'undefined') return;
@@ -54,6 +54,7 @@
       182 * 86400 +
       '; path=/; SameSite=Lax' +
       secure;
+    if (window.logmemSetPostHogConsent) window.logmemSetPostHogConsent(analytics);
     if (analytics) {
       if (window.logmemLoadGoogleTags) window.logmemLoadGoogleTags();
     } else {
@@ -78,6 +79,7 @@
   }
 
   var existing = readConsent();
+  if (window.logmemSetPostHogConsent) window.logmemSetPostHogConsent(acceptedAnalytics(existing));
   if (acceptedAnalytics(existing) && window.logmemLoadGoogleTags) {
     window.logmemLoadGoogleTags();
     return;
@@ -105,7 +107,7 @@
       '      </div>' +
       '      <label class="lm-cc-pref-box" style="cursor:pointer">' +
       '        <div class="lm-cc-pref-top"><span>Analytics</span><input type="checkbox" id="lm-cc-analytics"></div>' +
-      '        <span>Google Analytics and Tag Manager. Off until you accept.</span>' +
+      '        <span>Google Analytics, Tag Manager, and PostHog. Off until you accept.</span>' +
       '      </label>' +
       '    </div>' +
       '    <div style="display:flex;justify-content:space-between;align-items:center;gap:12px">' +

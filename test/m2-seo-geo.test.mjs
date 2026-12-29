@@ -8,9 +8,9 @@ const root = fileURLToPath(new URL("..", import.meta.url));
 const read = (rel) => readFileSync(join(root, rel), "utf8");
 
 test("privacy and terms carry Twitter Cards and WebPage JSON-LD", () => {
-  for (const [rel, url] of [
-    ["public/privacy.html", "https://logmem.si/privacy"],
-    ["public/terms.html", "https://logmem.si/terms"],
+  for (const [rel, url, modified] of [
+    ["public/privacy.html", "https://logmem.si/privacy", "2026-12-29"],
+    ["public/terms.html", "https://logmem.si/terms", "2026-12-15"],
   ]) {
     const html = read(rel);
     assert.match(html, /name="twitter:card" content="summary_large_image"/, rel);
@@ -20,7 +20,7 @@ test("privacy and terms carry Twitter Cards and WebPage JSON-LD", () => {
     const schema = JSON.parse(ldMatch[1]);
     assert.equal(schema["@type"], "WebPage");
     assert.equal(schema.url, url);
-    assert.equal(schema.dateModified, "2026-12-15");
+    assert.equal(schema.dateModified, modified);
     assert.equal(schema.publisher?.["@id"], "https://logmem.si/#organization");
   }
 });
