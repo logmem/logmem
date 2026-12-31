@@ -1,6 +1,6 @@
 import './globals.css';
 import { ClerkProvider } from '@clerk/nextjs';
-import { Analytics } from '@vercel/analytics/next';
+import { PageAnalytics } from '../components/page-analytics';
 import { THEME_BOOT } from '../lib/theme.mjs';
 
 export const metadata = { title: 'LogMem', description: 'Shared memory for your agent team.' };
@@ -34,7 +34,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         </head>
         <body>
           {children}
-          <Analytics />
+          <PageAnalytics />
         </body>
       </html>
     </ClerkProvider>
