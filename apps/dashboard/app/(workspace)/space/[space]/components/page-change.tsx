@@ -13,7 +13,7 @@ type Change = { from: string; to: string; what: 'page' | 'same-page' };
 /** Where the person was when the change started. */
 interface Trip { from: string; at?: number; scroll: number; focus: HTMLElement | null; back?: boolean }
 interface PageChangeState {
-  /** The path that the person goes to, or the path of the open page. */
+  /** The path that the person goes to while its outline shows. Else the path of the open page. */
   path: string;
   change: Change | null;
   trip: React.RefObject<Trip | null>;
@@ -90,7 +90,8 @@ export function PageChange({ children }: { children: React.ReactNode }) {
     if (action?.startsWith('/')) start(`${action}?${new URLSearchParams(new FormData(form) as unknown as Record<string, string>)}`);
   };
 
-  const path = change?.what === 'page' ? change.to.split('?')[0] : pathname;
+  // A page without an outline keeps the menu as it is until that page is ready.
+  const path = change?.what === 'page' && outlineOf(change.to) ? change.to.split('?')[0] : pathname;
   const value = useMemo(() => ({ path, change, trip, start }), [path, change, start]);
   return (
     <Context.Provider value={value}>

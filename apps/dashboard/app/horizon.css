@@ -476,3 +476,21 @@ fieldset:not(.flex) > .lm-form-check { display: flex; }
 /* The content of a page that takes the place of its outline. Reduced motion sets the time to zero. */
 .lm-arrive { animation: lm-arrive var(--duration-base) var(--ease-standard); }
 @keyframes lm-arrive { from { opacity: 0.35; } }
+
+/* The highlight of the menu slides to the page that the person picks. Before it is placed, the link has the colour. */
+.lm-nav-on { background: var(--brand-subtle); }
+.lm-nav-pill[data-ready] ~ .lm-nav-on { background: none; }
+.lm-nav-pill { position: absolute; left: 0; top: 0; z-index: -1; background: var(--brand-subtle); pointer-events: none; visibility: hidden; }
+.lm-nav-pill[data-ready] { visibility: visible; }
+
+@media (prefers-reduced-motion: no-preference) {
+  .lm-nav-pill[data-slide] { transition: transform var(--duration-base) var(--ease-standard), width var(--duration-base) var(--ease-standard), height var(--duration-base) var(--ease-standard); }
+
+  /* A press answers under the finger. `scale` leaves a transform alone, and it has no effect on a link in a sentence.
+     A control with its own transition keeps that one, so its press has no time. */
+  @layer base { :where(button, a, summary) { transition: scale var(--duration-fast) var(--ease-standard); } }
+  :where(button, a, summary):active:not(:disabled):not(:where([aria-disabled="true"], [role="slider"], [draggable="true"])) { scale: 0.97; }
+  /* The same share of a wide part is a long way, so a tile and a row move less. */
+  :where(a, button).lm-stat-tile:active { scale: 0.985; }
+  summary:active:not(:disabled) { scale: 0.995; }
+}

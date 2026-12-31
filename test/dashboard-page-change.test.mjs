@@ -66,3 +66,27 @@ test("only a navigation in this tab starts a change", () => {
 test("the live refresh does not touch the page change", () => {
   assert.doesNotMatch(read(`${S}/components/live-refresh.tsx`), /page-change|usePageChange/);
 });
+
+test("the menu marks the page that the person goes to", () => {
+  const src = read(`${S}/components/nav-rail.tsx`);
+  assert.match(src, /const \{ path: pathname \} = usePageChange\(\)/);
+  assert.doesNotMatch(src, /usePathname/);
+  assert.equal((src.match(/<NavPill /g) || []).length, 2); // the rail and the phone bar
+});
+
+test("each button and card reacts when pressed, and not with reduced motion", () => {
+  const css = read("apps/dashboard/app/horizon.css");
+  assert.match(css, /@media \(prefers-reduced-motion: no-preference\) \{[\s\S]*:where\(button, a, summary\):active:not\(:disabled\)[^}]*scale: 0\.97/);
+});
+
+test("the shared save controls show Saving and block a second press", () => {
+  for (const f of ["action-dialog", "decision-approval-card"]) {
+    const src = read(`apps/dashboard/components/ui/${f}.tsx`);
+    assert.match(src, /busy \? 'Saving…'/, f);
+    assert.match(src, /disabled=\{busy/, f);
+  }
+});
+
+test("no menu keeps a click on a link away from the page change", () => {
+  assert.doesNotMatch(read(`${S}/components/nav-rail.tsx`), /stopPropagation/);
+});
