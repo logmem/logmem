@@ -109,7 +109,7 @@
       '      </div>' +
       '      <label class="lm-cc-pref-box" style="cursor:pointer">' +
       '        <div class="lm-cc-pref-top"><span>Analytics</span><input type="checkbox" id="lm-cc-analytics"></div>' +
-      '        <span>Google Analytics, Tag Manager, and PostHog. Off until you accept.</span>' +
+      '        <span>Google Analytics, Tag Manager, PostHog, and HeyCatch. Off until you accept.</span>' +
       '      </label>' +
       '    </div>' +
       '    <div style="display:flex;justify-content:space-between;align-items:center;gap:12px">' +
