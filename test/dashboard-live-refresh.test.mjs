@@ -4,7 +4,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
-import { createLiveLoop, nextDelay, POLL_MS, MAX_BACKOFF_MS, retryOnce, withTimeout } from "../apps/dashboard/lib/live-model.mjs";
+import { createLiveLoop, nextDelay, ACTIVE_FOR_MS, ACTIVE_POLL_MS, POLL_MS, MAX_BACKOFF_MS, retryOnce, withTimeout } from "../apps/dashboard/lib/live-model.mjs";
 import { hasSessionCookie, renewHref, safeRenewTarget, signInHref } from "../apps/dashboard/lib/server/routes.mjs";
 
 const ROOT = join(import.meta.dirname, "..");
@@ -13,7 +13,7 @@ const SPACE_DIR = join(ROOT, "apps/dashboard/app/(workspace)/space/[space]");
 function harness(answers, { rev = 5, build, hidden = false, renew = async () => true } = {}) {
   const log = { refreshes: 0, statuses: [], renewals: 0, reads: 0 };
   const timers = [];
-  const state = { hidden, refreshing: false, still: false };
+  const state = { hidden, refreshing: false, still: false, now: 1_000_000 };
   const loop = createLiveLoop({
     rev,
     build,
@@ -26,6 +26,7 @@ function harness(answers, { rev = 5, build, hidden = false, renew = async () => 
     isStill: () => state.still,
     setTimer: (fn, ms) => { timers.push({ fn, ms }); return timers.length; },
     clearTimer: () => { timers.length = 0; },
+    now: () => state.now,
   });
   const tick = async () => { const t = timers.pop(); await t?.fn(); return t; };
   return { loop, log, timers, tick, state };
@@ -113,6 +114,48 @@ test("a page with no live data does not refresh, and the next live page does", a
   state.still = false;
   await tick();
   assert.equal(log.refreshes, 1);
+});
+
+test("the wait is 2 s while the person uses the page, and 4 s again a minute later", async () => {
+  const { loop, tick, timers, state } = harness([{ rev: 5 }, { rev: 5 }, { rev: 5 }]);
+  loop.start();
+  assert.equal(timers.at(-1).ms, POLL_MS);
+  loop.touch();
+  assert.deepEqual([timers.length, timers.at(-1).ms], [1, ACTIVE_POLL_MS]);
+  await tick();
+  assert.equal(timers.at(-1).ms, ACTIVE_POLL_MS);
+  state.now += ACTIVE_FOR_MS;
+  await tick();
+  assert.equal(timers.at(-1).ms, POLL_MS);
+});
+
+test("use of the page never puts off a check that is near", async () => {
+  const { loop, timers, state } = harness([]);
+  loop.start();
+  const first = timers.at(-1);
+  state.now += 2500;
+  for (let i = 0; i < 20; i++) loop.touch();
+  assert.equal(timers.at(-1), first);
+});
+
+test("a change makes the next waits short, but not on a page with no live data", async () => {
+  const { loop, tick, timers, state } = harness([{ rev: 6 }, { rev: 6 }]);
+  loop.start(); await tick();
+  assert.equal(timers.at(-1).ms, ACTIVE_POLL_MS);
+  state.still = true;
+  loop.touch(); await tick();
+  assert.equal(timers.at(-1).ms, POLL_MS);
+});
+
+test("use of the page does not shorten the wait after a failure, or start a stopped or hidden loop", async () => {
+  const failed = harness([new Error("down")]);
+  failed.loop.start(); await failed.tick(); failed.loop.touch();
+  assert.equal(failed.timers.at(-1).ms, nextDelay(1));
+  failed.loop.stop(); failed.loop.touch();
+  assert.equal(failed.timers.length, 0);
+  const hidden = harness([], { hidden: true });
+  hidden.loop.start(); await hidden.tick(); hidden.loop.touch();
+  assert.equal(hidden.timers.length, 0);
 });
 
 test("a short sign-in check failure gets one more try, and a lasting one still throws", async () => {
