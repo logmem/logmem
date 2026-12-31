@@ -1,6 +1,6 @@
 # Dashboard motion: Lively, with Trail lights
 
-Date: 2026-12-31. Status: waits for approval from Mikey.
+Date: 2026-12-31. Status: approved by Mikey on 2026-12-31.
 Demos (private, throwaway, made-up data): "LogMem motion demo" and "LogMem header ideas".
 
 ## Why
@@ -50,7 +50,7 @@ Three causes exist today:
 
 How to build it (our call):
 
-- **Picked:** page outlines that load ahead of the click, plus the page transitions built into the browser and React. It fits the app as it is.
+- **Picked:** page outlines that are already in the browser before the click, plus the page transitions built into the browser and React. It fits the app as it is.
 - **Not now:** the full instant navigation mode of Next.js. It can be faster, but it changes how every page reads data. Decide on it after the speed numbers.
 - **Not picked:** a motion library on every page. It adds code to each page and does not fix the pause.
 
@@ -167,5 +167,5 @@ Phone alerts follow as their own design.
 - Exact curves and times, inside the limits above. Use the present duration tokens and add one spring curve.
 - Whether the trail uses canvas or another method.
 - The new code goes in the shared parts, so each page gets it from one place.
-- The space layout has a note that `loading.tsx` drops the old page on a tab change. That is now the wanted behaviour for a page change, and not for a filter change. Test both.
+- The outline is a client part of the space layout, and not a `loading.tsx`. So it needs no request, it works for each link, and a filter change keeps its list.
 - Install the Vercel view transitions skill for the builder session only.
