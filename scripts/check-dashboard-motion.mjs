@@ -41,7 +41,7 @@ function buildCopy(dir) {
   const end = site.indexOf('  const backend = await import("../src/lib/backend.mjs");', start);
   if (start < 0 || end < 0) throw new Error("scripts/dev-site.mjs changed: the sample data was not found.");
   const seed = join(dir, "scripts/motion-seed.mjs");
-  writeFileSync(seed, `import { randomBytes } from "node:crypto";\nprocess.env.LOGMEM_DECIDE_SECRET ||= randomBytes(32).toString("hex");\nprocess.env.LOGMEM_ADMIN_ID ||= "admin";\nexport async function seed() {\n${site.slice(start, end)}  return redis;\n}\n`);
+  writeFileSync(seed, `import { randomBytes } from "node:crypto";\nprocess.env.LOGMEM_DECIDE_SECRET = randomBytes(32).toString("hex");\nprocess.env.LOGMEM_ADMIN_ID ||= "admin";\nexport async function seed() {\n${site.slice(start, end)}  return redis;\n}\n`);
 
   writeFileSync(join(app, "lib/clerk-stub.tsx"), `'use client';
 const P = ({ children }: any) => children ?? null;
