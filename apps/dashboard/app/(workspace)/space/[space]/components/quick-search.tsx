@@ -4,6 +4,7 @@
 import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
 import { useAuth } from '@clerk/nextjs';
+import { usePageChange } from './page-change';
 import { pageItems, searchRows } from '../../../../../lib/search-model.mjs';
 import { withTimeout } from '../../../../../lib/live-model.mjs';
 
@@ -34,6 +35,7 @@ export function QuickSearch({ space, open, onOpen, onClose }: { space: string; o
 
 function SearchDialog({ space, data, setData, onClose }: { space: string; data: Data | null; setData: (d: Data) => void; onClose: () => void }) {
   const router = useRouter();
+  const { start } = usePageChange();
   const { getToken } = useAuth();
   const ref = useRef<HTMLDialogElement>(null);
   const [query, setQuery] = useState('');
@@ -99,6 +101,8 @@ function SearchDialog({ space, data, setData, onClose }: { space: string; data: 
     const { href } = row;
     setOpening(row.key);
     startOpen(() => router.push(href));
+    // The outline of the page is the answer, so the box does not have to stay.
+    if (start(href)) onClose();
   };
 
   return (

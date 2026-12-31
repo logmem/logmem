@@ -472,3 +472,24 @@ fieldset:not(.flex) > .lm-form-check { display: flex; }
   .lm-stat-grid { gap: 10px; }
   .lm-stat-tile { padding: 14px 16px; }
 }
+
+/* The content of a page that takes the place of its outline. Reduced motion sets the time to zero. */
+.lm-arrive { animation: lm-arrive var(--duration-base) var(--ease-standard); }
+@keyframes lm-arrive { from { opacity: 0.35; } }
+
+/* The highlight of the menu slides to the page that the person picks. Before it is placed, the link has the colour. */
+.lm-nav-on { background: var(--brand-subtle); }
+.lm-nav-pill[data-ready] ~ .lm-nav-on { background: none; }
+.lm-nav-pill { position: absolute; left: 0; top: 0; z-index: -1; background: var(--brand-subtle); pointer-events: none; visibility: hidden; }
+.lm-nav-pill[data-ready] { visibility: visible; }
+
+@media (prefers-reduced-motion: no-preference) {
+  .lm-nav-pill[data-slide] { transition: transform var(--duration-base) var(--ease-standard), width var(--duration-base) var(--ease-standard), height var(--duration-base) var(--ease-standard); }
+
+  /* A press answers under the finger. Every control dims. Only a compact one also shrinks: a wide row would move
+     away from under a click at its edge, and the click would be lost. The larger ::after keeps those clicks. */
+  :where(button, a, summary):active:not(:disabled):not(:where([aria-disabled="true"], [role="slider"], [draggable="true"])) { opacity: 0.75; }
+  @layer base { .lm-press, .lm-choice { position: relative; transition: scale var(--duration-fast) var(--ease-standard); } }
+  :where(.lm-press, .lm-choice):active:not(:disabled):not([aria-disabled="true"]) { scale: 0.97; }
+  :where(.lm-press, .lm-choice):active::after { content: ""; position: absolute; inset: -6px; }
+}

@@ -1,9 +1,10 @@
 'use client';
 
 import { usePathname } from 'next/navigation';
-import { PageSkeleton } from '../../../../../components/ui';
+import { PageOutline } from '../../../../../components/ui';
+import { outlineOf } from '../../../../../lib/page-outline.mjs';
 
-/** The loading screen has the band of the page that comes, so nothing jumps. */
+/** The first load of a space shows the same outline as a click. */
 export function PageFallback() {
-  return <PageSkeleton rows={6} tall={/\/today$/.test(usePathname() ?? '')} />;
+  return <PageOutline {...(outlineOf(usePathname() ?? '') ?? { kind: 'form', title: '' })} />;
 }

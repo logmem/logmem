@@ -34,7 +34,7 @@ test("both themes have a still picture, and the loading screen has the band", ()
   assert.equal(css.match(/--band-picture: url\([^)]*ridges-night\.svg/g).length, 2, "system dark and chosen dark");
   assert.match(css, /--band-picture: url\([^)]*ridges-morning\.svg/);
   assert.doesNotMatch(read("assets/ridges-night.svg"), /<script|<foreignObject|href=|<animate/i);
-  assert.match(read("components/ui/state-panel.tsx"), /className="lm-band"/);
+  assert.match(read("components/ui/page-outline.tsx"), /className="lm-band"/);
 });
 
 test("a jump to an Inbox section leaves room for the sticky bar", () => {
