@@ -472,3 +472,7 @@ fieldset:not(.flex) > .lm-form-check { display: flex; }
   .lm-stat-grid { gap: 10px; }
   .lm-stat-tile { padding: 14px 16px; }
 }
+
+/* The content of a page that takes the place of its outline. Reduced motion sets the time to zero. */
+.lm-arrive { animation: lm-arrive var(--duration-base) var(--ease-standard); }
+@keyframes lm-arrive { from { opacity: 0.35; } }

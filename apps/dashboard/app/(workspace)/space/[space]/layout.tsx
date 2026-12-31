@@ -1,5 +1,6 @@
 import { Suspense } from 'react';
 import { LiveRefresh } from './components/live-refresh';
+import { PageChange, PageStage } from './components/page-change';
 import { PageFallback } from './components/page-fallback';
 import { NavRail, type SwitcherSpace } from './components/nav-rail';
 import { listMySpaces, requireSpace, validSpaceId } from '../../../../lib/server/auth';
@@ -37,7 +38,7 @@ export default async function WorkspaceSpaceLayout({
   );
 
   return (
-    <div className="flex min-h-screen bg-[var(--bg)] text-[var(--text)] font-sans antialiased">
+    <PageChange>
       <NavRail
         space={space}
         spaceName={spaceName}
@@ -48,11 +49,14 @@ export default async function WorkspaceSpaceLayout({
       <div className="flex min-w-0 flex-1 flex-col">
         <main className="mx-auto w-full max-w-[var(--content-max)] flex-1 p-4 pb-20 md:px-9 md:pb-10">
           <LiveRefresh key={space} space={space} rev={rev} />
-          {/* One boundary for every page. It shows on the first load of a space. On a tab change
-              React keeps the old page until the new one is ready. A loading.tsx would not. */}
-          <Suspense fallback={<PageFallback />}>{children}</Suspense>
+          {/* On a click, PageStage hides the old page and shows the outline of the new one. The boundary
+              shows the same outline on the first load of a space. A loading.tsx would also replace the
+              page on a filter change, and it needs a request before the click. */}
+          <PageStage>
+            <Suspense fallback={<PageFallback />}>{children}</Suspense>
+          </PageStage>
         </main>
       </div>
-    </div>
+    </PageChange>
   );
 }
