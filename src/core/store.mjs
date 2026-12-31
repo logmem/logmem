@@ -124,6 +124,18 @@ function parseHash(arr) {
 
 const typeOf = async (redis, key) => String((await redis("TYPE", key)) || "none").toLowerCase();
 
+const isWrongType = (e) => /WRONGTYPE/.test(String(e?.message));
+
+/** Read an object slot of LogMem. It is a hash or missing, so one command answers. Redis refuses any other type. */
+async function readSlot(redis, key) {
+  try {
+    return parseHash(await redis("HGETALL", key));
+  } catch (e) {
+    if (!isWrongType(e)) throw e;
+    return readObject(redis, key);
+  }
+}
+
 /** Read an object slot that may be a HASH (LogMem) or a JSON STRING (legacy). */
 async function readObject(redis, key) {
   const t = await typeOf(redis, key);
@@ -195,6 +207,16 @@ function legacyStage(ns, old, own = {}) {
 
 /** A ZSET member that carries nothing (an empty or whitespace-only string). */
 const isBlankMember = (m) => m == null || (typeof m === "string" && m.trim() === "");
+
+/** The ids of LogMem's own index: a set or missing, as in readSlot. */
+async function readSet(redis, key) {
+  try {
+    return (await redis("SMEMBERS", key)) || [];
+  } catch (e) {
+    if (!isWrongType(e)) throw e;
+    return readIds(redis, key);
+  }
+}
 
 async function readIds(redis, key) {
   const t = await typeOf(redis, key);
@@ -355,7 +377,7 @@ export function createStore(redis, { space, compat = false, mirror = null, now =
 
     // ─── Now ────────────────────────────────────────────────────────────
     async getNow(ns, id) {
-      const own = await readObject(redis, k(ns, id, "now"));
+      const own = await readSlot(redis, k(ns, id, "now"));
       if (!compat) return own;
       const old = await readObject(redis, legacy(ns, id, "now"));
       const merged = { ...old, ...legacyStage(ns, old, own), ...own };
@@ -488,7 +510,7 @@ export function createStore(redis, { space, compat = false, mirror = null, now =
 
     // ─── Roster ─────────────────────────────────────────────────────────
     async list(ns) {
-      const ids = new Set(await readIds(redis, lmIndexKey(space, ns)));
+      const ids = new Set(await readSet(redis, lmIndexKey(space, ns)));
       if (compat) for (const id of await readIds(redis, acmiIndexKey(space, ns))) ids.add(id);
       return [...ids].map(String).filter(Boolean).sort();
     },

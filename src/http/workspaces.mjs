@@ -94,7 +94,9 @@ export async function readWorkspace(redis, workspaceId) {
   const raw=await redis('GET',workspaceKey(workspaceId));
   if(!raw) failWorkspace('not_found',404);
   let w; try {w=JSON.parse(raw);} catch { failWorkspace('not_found',404); }
-  if(w.id!==workspaceId || w.status!=='active' || await redis('HGET',`acmi:cloud:tenant:${w.tenantId}`,'status')!=='active' || await redis('HGET',`acmi:cloud:tenant:${w.tenantId}`,'deleted_at')) failWorkspace('not_found',404);
+  if(w.id!==workspaceId || w.status!=='active') failWorkspace('not_found',404);
+  const tenant=`acmi:cloud:tenant:${w.tenantId}`, [status,deletedAt]=await Promise.all([redis('HGET',tenant,'status'),redis('HGET',tenant,'deleted_at')]);
+  if(status!=='active' || deletedAt) failWorkspace('not_found',404);
   return {w,raw};
 }
 export function membership(w,u) {
@@ -292,6 +294,20 @@ export async function leaveWorkspace({userId,workspaceId,requestId},deps) {
  }
  failWorkspace('update_conflict',409);
 }
+/**
+ * Every workspace of one person with the spaces they may see, from one read of each record.
+ * `read` gives the record, so a caller can use the same one for its access check.
+ */
+export async function listWorkspacesWithSpaces({userId},{redis,read=(id)=>readWorkspace(redis,id)}) {
+ checkUser(userId);
+ const rows=await Promise.all((await redis('SMEMBERS',userKey(userId))||[]).map(async workspaceId=>{
+  try {
+   const {w}=await read(workspaceId), {role}=membership(w,userId);
+   return {...summary(w),role,spaces:visibleSpaces(w,userId).map(s=>({...s,permissions:accessPolicy(w,userId,s.id,'read').permissions}))};
+  } catch(e) {if(!(e instanceof WorkspaceError))throw e; return null;}
+ }));
+ return rows.filter(Boolean);
+}
 export async function listWorkspaces({userId},deps) {
  checkUser(userId); const out=[];
  for(const workspaceId of await deps.redis('SMEMBERS',userKey(userId))||[]) {
@@ -361,7 +377,7 @@ export async function listWorkspaceAudit(redis, workspaceId, { kinds, spaceId, l
  return out;
 }
 export async function authorizeSpace({userId,workspaceId,spaceId,action},deps) {
- checkUser(userId); const {w}=await readWorkspace(deps.redis,workspaceId); return accessPolicy(w,userId,spaceId,action);
+ checkUser(userId); const {w}=await (deps.read||(id=>readWorkspace(deps.redis,id)))(workspaceId); return accessPolicy(w,userId,spaceId,action);
 }
 export async function setMembership({actorId,workspaceId,userId,role,spaces={},allSpaces,requestId},deps) {
  checkUser(actorId);checkUser(userId);

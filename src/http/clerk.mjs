@@ -68,7 +68,7 @@ export function partyOrigins(publishableKey = "") {
   }
 }
 
-export async function clerkSession(req, { env = process.env, url, client } = {}) {
+export async function clerkSession(req, { env = process.env, url, client, onVerified } = {}) {
   if (!clerkConfigured(env)) throw new ClerkConfigError("Clerk keys are not set on this deploy");
   const clerk = client || createClerkClient({ secretKey: getSecret("CLERK_SECRET_KEY", env), publishableKey: env.CLERK_PUBLISHABLE_KEY });
   const origin = new URL(url).origin;
@@ -106,6 +106,7 @@ export async function clerkSession(req, { env = process.env, url, client } = {})
 
   if (state.status === AuthStatus.SignedIn) {
     const { userId, sessionId } = state.toAuth();
+    onVerified?.(sessionId);
     const email = userId ? primaryEmail(await timed("clerk.users.getUser", () => clerk.users.getUser(userId), { env })) : null;
     if (userId && email) return { status: "signed-in", userId, email, sessionId };
   }
@@ -127,11 +128,18 @@ export async function clerkSession(req, { env = process.env, url, client } = {})
 
 /** Customer routes also check provider revocation, rather than trusting a cached JWT. */
 export async function customerSession(req, options = {}) {
-  const session = await clerkSession(req, options);
-  if (session.status !== "signed-in") return session;
   const env = options.env || process.env;
-  const clerk = createClerkClient({ secretKey: getSecret("CLERK_SECRET_KEY", env), publishableKey: env.CLERK_PUBLISHABLE_KEY });
-  const current = session.sessionId ? await timed("clerk.sessions.getSession", () => clerk.sessions.getSession(session.sessionId), { env }) : null;
+  // The revocation check starts with the user read, not after it. Nothing is answered before both are done.
+  let check = null;
+  const onVerified = (sessionId) => {
+    if (!sessionId) return;
+    const clerk = createClerkClient({ secretKey: getSecret("CLERK_SECRET_KEY", env), publishableKey: env.CLERK_PUBLISHABLE_KEY });
+    check = timed("clerk.sessions.getSession", () => clerk.sessions.getSession(sessionId), { env });
+    check.catch(() => {}); // Awaited below, unless the session is refused first.
+  };
+  const session = await clerkSession(req, { ...options, onVerified });
+  if (session.status !== "signed-in") return session;
+  const current = await check;
   if (!current || current.status !== "active" || current.userId !== session.userId) return { status: "signed-out" };
   return session;
 }
