@@ -56,6 +56,7 @@
     "test:ops": "node --test test/ops*.test.mjs",
     "ci": "npm test && npm run spec:check && npm run conformance",
     "test:e2e": "playwright test",
+    "check:motion": "node scripts/check-dashboard-motion.mjs",
     "smoke": "node scripts/smoke.mjs",
     "release:check": "node scripts/release-guard.mjs",
     "scan:secrets": "node scripts/scan-git-secrets.mjs",

@@ -1,12 +1,13 @@
 'use client';
 
 import Link from 'next/link';
-import { usePathname } from 'next/navigation';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { UserButton } from '@clerk/nextjs';
 import { AfterStart } from '../../../../../components/after-start';
 import { Logo } from '../../../../../components/logo';
 import { LinkPending } from './link-pending';
+import { NavPill } from './nav-pill';
+import { usePageChange } from './page-change';
 import { QuickSearch } from './quick-search';
 import { ThemeSwitch } from './theme-switch';
 import {
@@ -55,7 +56,7 @@ export function NavRail({
   canCreateSpace = false,
   canImport = false,
 }: NavRailProps) {
-  const pathname = usePathname();
+  const { path: pathname } = usePageChange();
   const [moreOpen, setMoreOpen] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
   const openSearch = useCallback(() => {
@@ -97,7 +98,8 @@ export function NavRail({
     };
   }, [switcherOpen]);
 
-  // The menus stay open until the next page is ready, so the pending dot stays in view.
+  // A click on a page closes the menus at once, because its outline is the answer. A link to a page without an
+  // outline keeps them open, so its pending dot stays in view.
   useEffect(() => {
     setMoreOpen(false);
     setSwitcherOpen(false);
@@ -154,14 +156,16 @@ export function NavRail({
       )
     : spaces;
 
-  const at = (href: string) => pathname === href || pathname?.startsWith(`${href}/`);
+  // On a change to another space, the links still have the old one.
+  const page = pathname.replace(/^\/space\/[^/]+/, `/space/${space}`);
+  const at = (href: string) => page === href || page.startsWith(`${href}/`);
   /** Plans opens from Work. Decisions and requests open from the Inbox. That link stays marked there. */
   const isActive = (href: string) =>
     at(href) || (href.endsWith('/work') && at(href.replace(/work$/, 'plans'))) || (href.endsWith('/inbox') && ['decisions', 'requests'].some((page) => at(href.replace(/inbox$/, page))));
   const inMore = moreLinks.some((l) => isActive(l.href));
 
   // A walkthrough fills the screen, so the person sees one step and nothing else.
-  if (/\/tasks\/[^/]+\/walk$/.test(pathname ?? '')) return null;
+  if (/\/tasks\/[^/]+\/walk$/.test(pathname)) return null;
 
   return (
     <>
@@ -225,7 +229,6 @@ export function NavRail({
                       >
                         <span className="truncate">{s.name}</span>
                         <span className="flex shrink-0 items-center gap-1.5">
-                          <LinkPending />
                           <span className="font-mono text-xs text-[var(--text-subtle)]">{s.role}</span>
                           {current ? <Check className="h-3.5 w-3.5 text-[var(--brand)]" aria-hidden="true" /> : null}
                         </span>
@@ -256,7 +259,6 @@ export function NavRail({
                   >
                     <Upload className="h-3.5 w-3.5 text-[var(--brand)]" aria-hidden="true" />
                     <span>Import space</span>
-                    <LinkPending />
                   </Link>
                 ) : null}
                 <Link
@@ -271,7 +273,8 @@ export function NavRail({
           ) : null}
         </div>
 
-        <nav className="flex-1 space-y-0.5 overflow-y-auto px-3 py-0.5" aria-label="Workspace">
+        <nav className="relative isolate flex-1 space-y-0.5 overflow-y-auto px-3 py-0.5" aria-label="Workspace">
+          <NavPill active={pathname} className="rounded-[14px]" />
           <button
             type="button"
             aria-haspopup="dialog"
@@ -293,7 +296,7 @@ export function NavRail({
                 aria-current={active ? 'page' : undefined}
                 className={`flex min-h-[40px] items-center justify-between rounded-[14px] px-3 text-sm transition-colors ${FOCUS} ${
                   active
-                    ? 'bg-[var(--brand-subtle)] font-semibold text-[var(--brand)]'
+                    ? 'lm-nav-on font-semibold text-[var(--brand)]'
                     : 'text-[var(--text-muted)] hover:bg-[var(--surface-sunken)] hover:text-[var(--text)]'
                 }`}
               >
@@ -304,7 +307,6 @@ export function NavRail({
                   />
                   <span>{link.label}</span>
                 </span>
-                <LinkPending />
               </Link>
             );
           })}
@@ -321,7 +323,7 @@ export function NavRail({
                 aria-current={active ? 'page' : undefined}
                 className={`flex min-h-[40px] items-center justify-between rounded-[14px] px-3 text-sm transition-colors ${FOCUS} ${
                   active
-                    ? 'bg-[var(--brand-subtle)] font-semibold text-[var(--brand)]'
+                    ? 'lm-nav-on font-semibold text-[var(--brand)]'
                     : 'text-[var(--text-muted)] hover:bg-[var(--surface-sunken)] hover:text-[var(--text)]'
                 }`}
               >
@@ -332,7 +334,6 @@ export function NavRail({
                   />
                   <span>{link.label}</span>
                 </span>
-                <LinkPending />
               </Link>
             );
           })}
@@ -350,8 +351,9 @@ export function NavRail({
       {/* Mobile 5-tab bar: Brief · Chat · Inbox · Work · More */}
       <nav
         aria-label="Space menu"
-        className="fixed bottom-0 left-0 right-0 z-40 grid h-14 grid-cols-5 border-t border-[var(--border)] bg-[var(--surface)] px-1 font-sans md:hidden"
+        className="fixed bottom-0 left-0 right-0 isolate z-40 grid h-14 grid-cols-5 border-t border-[var(--border)] bg-[var(--surface)] px-1 font-sans md:hidden"
       >
+        <NavPill active={pathname} className="rounded-[var(--radius-md)]" />
         {mobileTabs.map((link) => {
           const active = isActive(link.href);
           const Icon = link.icon;
@@ -360,13 +362,12 @@ export function NavRail({
               key={link.href}
               href={link.href}
               aria-current={active ? 'page' : undefined}
-              className={`relative flex min-h-[44px] flex-col items-center justify-center gap-0.5 rounded-[var(--radius-sm)] text-xs ${FOCUS} ${
+              className={`flex min-h-[44px] flex-col items-center justify-center gap-0.5 rounded-[var(--radius-sm)] text-xs ${FOCUS} ${
                 active ? 'font-semibold text-[var(--brand)]' : 'text-[var(--text-muted)]'
               }`}
             >
               <Icon className="h-4 w-4" aria-hidden="true" />
               <span>{link.label}</span>
-              <LinkPending className="absolute right-3 top-2" />
             </Link>
           );
         })}
@@ -374,6 +375,7 @@ export function NavRail({
           type="button"
           aria-expanded={moreOpen}
           aria-controls="mobile-more-sheet"
+          data-marked={inMore || undefined}
           onClick={() => setMoreOpen((v) => !v)}
           className={`flex min-h-[44px] flex-col items-center justify-center gap-0.5 rounded-[var(--radius-sm)] text-xs ${FOCUS} ${
             moreOpen || inMore ? 'font-semibold text-[var(--brand)]' : 'text-[var(--text-muted)]'
@@ -388,14 +390,13 @@ export function NavRail({
       {moreOpen && (
         <div
           className="fixed inset-0 z-50 flex items-end bg-black/40 md:hidden"
-          onClick={() => setMoreOpen(false)}
+          onClick={(e) => { if (e.target === e.currentTarget) setMoreOpen(false); }}
         >
           <div
             id="mobile-more-sheet"
             role="dialog"
             aria-modal="true"
             aria-label="More workspace pages"
-            onClick={(e) => e.stopPropagation()}
             className="w-full rounded-t-[var(--radius-pane)] bg-[var(--surface)] p-5 shadow-[var(--shadow-3)]"
           >
             <div className="mb-3 flex items-center justify-between border-b border-[var(--border)] pb-3">
@@ -432,7 +433,6 @@ export function NavRail({
                   >
                     <Icon className="h-4 w-4 text-[var(--text-subtle)]" aria-hidden="true" />
                     <span>{link.label}</span>
-                    <LinkPending className="ml-auto" />
                   </Link>
                 );
               })}
