@@ -1,17 +1,18 @@
 'use client';
 
 // A click on a link gets an answer at once. The next page needs the server, so until it is ready this shows
-// the outline of that page, which is already in the browser. The old page stays mounted and hidden, so a
-// cancelled change gives it back with its typed text.
+// the outline of that page, which is already in the browser. The old page stays mounted and hidden, so
+// it is there again when the server sends the person back. A Back builds it again, without its typed text.
 import { createContext, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, useTransition } from 'react';
 import { usePathname, useSearchParams } from 'next/navigation';
 import { PageOutline } from '../../../../../components/ui';
 import { ACTION_BUTTON } from './action-button';
 import { addressOf, changeOf, outlineOf, OUTLINE_SLOW_MS } from '../../../../../lib/page-outline.mjs';
 
-type Change = { from: string; to: string; what: 'page' | 'same-page' };
+type Outline = ReturnType<typeof outlineOf>;
+type Change = { from: string; to: string; what: 'page' | 'same-page'; outline: Outline };
 /** Where the person was when the change started. */
-interface Trip { from: string; at?: number; scroll: number; focus: HTMLElement | null; back?: boolean }
+interface Trip { from: string; at: number; key: string; scroll: number; focus: HTMLElement | null; back?: boolean }
 interface PageChangeState {
   /** The path that the person goes to while its outline shows. Else the path of the open page. */
   path: string;
@@ -33,6 +34,24 @@ export function PageChange({ children }: { children: React.ReactNode }) {
   const [pending, follow] = useTransition();
   const [, mark] = useState(0);
   const trip = useRef<Trip | null>(null);
+  // Where each left page was scrolled to, by its history entry. The browser cannot keep it: it saves the place
+  // when the next page is ready, and by then the outline has moved the window to the top.
+  const places = useRef(new Map<string, { from: string; y: number }>());
+  const wanted = useRef<{ from: string; y: number } | null>(null);
+  const shownAt = useRef(here);
+  const land = useCallback(() => {
+    const to = wanted.current;
+    if (!to || shownAt.current !== to.from) return;
+    const scroll = () => window.scrollTo({ top: to.y, behavior: 'instant' });
+    scroll();
+    // The browser sets its own place just before the next frame.
+    requestAnimationFrame(() => {
+      if (wanted.current !== to) return;
+      scroll();
+      wanted.current = null;
+    });
+  }, []);
+  useLayoutEffect(() => { shownAt.current = here; land(); }, [here, land]);
   const [returning, setReturning] = useState(false);
   const change = returning || (pending && asked?.from === here) ? asked : null;
 
@@ -41,32 +60,40 @@ export function PageChange({ children }: { children: React.ReactNode }) {
     if (url.origin !== window.location.origin) return false;
     const to = addressOf(url.pathname, url.search);
     const what = changeOf(here, to);
+    // Without the Navigation API, Back could not find the place again. Then the old page only dims.
+    const entry = window.navigation?.currentEntry;
+    const outline = what === 'page' && entry ? outlineOf(to) : null;
+    wanted.current = null;
     setReturning(false);
-    setAsked(what ? { from: here, to, what } : null);
+    setAsked(what ? { from: here, to, what, outline } : null);
     if (!what) return false;
     // A second click during a change keeps the place of the first one.
-    if (what === 'page' && trip.current?.from !== here) {
-      trip.current = { from: here, at: window.navigation?.currentEntry?.index, scroll: window.scrollY, focus: document.activeElement as HTMLElement | null };
+    if (outline && entry && trip.current?.from !== here) {
+      places.current.set(entry.key, { from: here, y: window.scrollY });
+      trip.current = { from: here, at: entry.index, key: entry.key, scroll: window.scrollY, focus: document.activeElement as HTMLElement | null };
     }
     follow(() => mark((n) => n + 1));
-    return what === 'page' && Boolean(outlineOf(to));
+    return Boolean(outline);
   }, [here]);
 
   // The trip ends when a page opens or the server sends the person back. Only a Back during the change leaves
   // the browser one entry before the start, and then the listener below still needs the trip.
   useEffect(() => {
     const t = trip.current;
-    if (!change && t && (t.at === undefined || window.navigation?.currentEntry?.index !== t.at - 1)) trip.current = null;
+    const at = window.navigation?.currentEntry?.index;
+    if (change || !t || at === t.at - 1) return;
+    if (at === t.at) places.current.delete(t.key);
+    trip.current = null;
   }, [change, here]);
 
   // The browser adds the next page to its history only when it is ready. So a Back before that skips the page
   // that the person left. This goes one step forward again, and the outline stays until that page is back.
-  // A browser without the Navigation API keeps its plain Back. The listener is always on: the router answers
-  // the same event first, and that would remove a listener that lives only as long as the change.
+  // The listener is always on: the router answers the same event first, and that would remove a listener that
+  // lives only as long as the change.
   useEffect(() => {
     const onMove = () => {
       const t = trip.current;
-      if (t && !t.back && t.at !== undefined && window.navigation?.currentEntry?.index === t.at - 1) {
+      if (t && !t.back && window.navigation?.currentEntry?.index === t.at - 1) {
         t.back = true;
         setReturning(true);
         window.history.forward();
@@ -74,10 +101,14 @@ export function PageChange({ children }: { children: React.ReactNode }) {
       }
       setReturning(false);
       setAsked(null);
+      const key = window.navigation?.currentEntry?.key ?? '';
+      wanted.current = places.current.get(key) ?? null;
+      places.current.delete(key);
+      land();
     };
     window.addEventListener('popstate', onMove);
     return () => window.removeEventListener('popstate', onMove);
-  }, []);
+  }, [land]);
 
   // Link and Form prevent the default only for a navigation in this tab. A new tab or a download does not.
   const onClick = (e: React.MouseEvent) => {
@@ -91,7 +122,7 @@ export function PageChange({ children }: { children: React.ReactNode }) {
   };
 
   // A page without an outline keeps the menu as it is until that page is ready.
-  const path = change?.what === 'page' && outlineOf(change.to) ? change.to.split('?')[0] : pathname;
+  const path = change?.outline ? change.to.split('?')[0] : pathname;
   const value = useMemo(() => ({ path, change, trip, start }), [path, change, start]);
   return (
     <Context.Provider value={value}>
@@ -105,7 +136,7 @@ export function PageChange({ children }: { children: React.ReactNode }) {
 /** The place of the page. */
 export function PageStage({ children }: { children: React.ReactNode }) {
   const { change, trip } = usePageChange();
-  const outline = change?.what === 'page' ? outlineOf(change.to) : null;
+  const outline = change?.outline ?? null;
   const shown = Boolean(outline);
   const page = useRef<HTMLDivElement>(null);
   const sketch = useRef<HTMLDivElement>(null);
@@ -125,10 +156,7 @@ export function PageStage({ children }: { children: React.ReactNode }) {
       const at = addressOf(window.location.pathname, window.location.search);
       if (was && at === was.from) {
         // Nothing opened, so the old page is back.
-        const restore = () => window.scrollTo({ top: was.scroll, behavior: 'instant' });
-        restore();
-        // After a Back, the browser sets its own scroll place just before the next frame.
-        if (was.back) requestAnimationFrame(restore);
+        window.scrollTo({ top: was.scroll, behavior: 'instant' });
         if (page.current?.contains(was.focus)) was.focus?.focus({ preventScroll: true });
         return;
       }

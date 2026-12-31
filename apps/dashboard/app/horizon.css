@@ -486,11 +486,10 @@ fieldset:not(.flex) > .lm-form-check { display: flex; }
 @media (prefers-reduced-motion: no-preference) {
   .lm-nav-pill[data-slide] { transition: transform var(--duration-base) var(--ease-standard), width var(--duration-base) var(--ease-standard), height var(--duration-base) var(--ease-standard); }
 
-  /* A press answers under the finger. `scale` leaves a transform alone, and it has no effect on a link in a sentence.
-     A control with its own transition keeps that one, so its press has no time. */
-  @layer base { :where(button, a, summary) { transition: scale var(--duration-fast) var(--ease-standard); } }
-  :where(button, a, summary):active:not(:disabled):not(:where([aria-disabled="true"], [role="slider"], [draggable="true"])) { scale: 0.97; }
-  /* The same share of a wide part is a long way, so a tile and a row move less. */
-  :where(a, button).lm-stat-tile:active { scale: 0.985; }
-  summary:active:not(:disabled) { scale: 0.995; }
+  /* A press answers under the finger. Every control dims. Only a compact one also shrinks: a wide row would move
+     away from under a click at its edge, and the click would be lost. The larger ::after keeps those clicks. */
+  :where(button, a, summary):active:not(:disabled):not(:where([aria-disabled="true"], [role="slider"], [draggable="true"])) { opacity: 0.75; }
+  @layer base { .lm-press, .lm-choice { position: relative; transition: scale var(--duration-fast) var(--ease-standard); } }
+  :where(.lm-press, .lm-choice):active:not(:disabled):not([aria-disabled="true"]) { scale: 0.97; }
+  :where(.lm-press, .lm-choice):active::after { content: ""; position: absolute; inset: -6px; }
 }

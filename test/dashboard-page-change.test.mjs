@@ -74,9 +74,14 @@ test("the menu marks the page that the person goes to", () => {
   assert.equal((src.match(/<NavPill /g) || []).length, 2); // the rail and the phone bar
 });
 
-test("each button and card reacts when pressed, and not with reduced motion", () => {
+test("a press shrinks only compact controls, and not with reduced motion", () => {
   const css = read("apps/dashboard/app/horizon.css");
-  assert.match(css, /@media \(prefers-reduced-motion: no-preference\) \{[\s\S]*:where\(button, a, summary\):active:not\(:disabled\)[^}]*scale: 0\.97/);
+  const press = css.slice(css.lastIndexOf("@media (prefers-reduced-motion: no-preference)"));
+  // A wide row that shrinks moves away from under a click at its edge, and the click is lost.
+  assert.match(press, /:where\(button, a, summary\):active:not\(:disabled\)[^{]*\{ opacity: [\d.]+; \}/);
+  assert.deepEqual([...press.matchAll(/([^{}]*)\{[^{}]*scale: 0[^{}]*\}/g)].map((m) => /lm-press/.test(m[1])), [true]);
+  assert.match(press, /:active::after \{[^}]*inset: -6px/);
+  assert.match(read(`${S}/components/action-button.ts`), /ACTION_BUTTON =\s*'lm-press [\s\S]*MAIN_BUTTON =\s*'lm-press /);
 });
 
 test("the shared save controls show Saving and block a second press", () => {

@@ -1,0 +1,262 @@
+#!/usr/bin/env node
+// Checks the page changes of the dashboard in a real browser: outline, Back, scroll place, redirects and presses.
+//   npm run check:motion          needs `npm ci` here and in apps/dashboard, and an installed Chrome
+// The dashboard needs a sign-in, so this builds a copy in a temporary folder. In that copy only, sample data
+// replaces the store and a fixed demo person replaces the sign-in. It listens on 127.0.0.1 and is removed at the end.
+import { spawn, spawnSync } from "node:child_process";
+import { constants, cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, realpathSync, rmSync, writeFileSync } from "node:fs";
+import { createRequire } from "node:module";
+import { tmpdir } from "node:os";
+import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
+
+const ROOT = fileURLToPath(new URL("..", import.meta.url));
+const PORT = Number(process.env.PORT || 3191);
+const BASE = `http://127.0.0.1:${PORT}`;
+const SPACE = "/space/fieldnotes/";
+const OUTLINE = '[tabindex="-1"] > [aria-busy="true"]';
+const { chromium } = createRequire(join(ROOT, "package.json"))("playwright");
+
+function buildCopy(dir) {
+  const copy = (from, to) => cpSync(from, to, { recursive: true, mode: constants.COPYFILE_FICLONE, verbatimSymlinks: true, filter: (p) => !p.endsWith("/.next") && !/\/\.env[^/]*$/.test(p) });
+  for (const f of ["api", "cloud", "content", "docs", "packages", "plugins", "public", "scripts", "skills", "src", "apps", "package.json", "server.json"]) copy(join(ROOT, f), join(dir, f));
+  // A git worktree has no packages of its own, so look in the folders above too.
+  let at = ROOT;
+  while (!existsSync(join(at, "node_modules/redis"))) {
+    if (dirname(at) === at) throw new Error("Run `npm ci` in the root folder first.");
+    at = dirname(at);
+  }
+  copy(realpathSync(join(at, "node_modules")), join(dir, "node_modules"));
+  const app = join(dir, "apps/dashboard");
+  // The checks do not ask the chat anything, so an older install without its package gets a stand-in.
+  if (!existsSync(join(dir, "node_modules/ai"))) {
+    mkdirSync(join(dir, "node_modules/ai"));
+    writeFileSync(join(dir, "node_modules/ai/package.json"), '{"name":"ai","version":"0.0.0","type":"module","main":"index.js"}');
+    writeFileSync(join(dir, "node_modules/ai/index.js"), 'export const generateText = async () => ({ text: "" });\n');
+  }
+
+  // The sample day of scripts/dev-site.mjs.
+  const site = readFileSync(join(ROOT, "scripts/dev-site.mjs"), "utf8");
+  const start = site.indexOf('  const { createMemoryRedis } = await import("../src/lib/memory-redis.mjs");\n  const { runDay }');
+  const end = site.indexOf('  const backend = await import("../src/lib/backend.mjs");', start);
+  if (start < 0 || end < 0) throw new Error("scripts/dev-site.mjs changed: the sample data was not found.");
+  const seed = join(dir, "scripts/motion-seed.mjs");
+  writeFileSync(seed, `import { randomBytes } from "node:crypto";\nprocess.env.LOGMEM_DECIDE_SECRET ||= randomBytes(32).toString("hex");\nprocess.env.LOGMEM_ADMIN_ID ||= "admin";\nexport async function seed() {\n${site.slice(start, end)}  return redis;\n}\n`);
+
+  writeFileSync(join(app, "lib/clerk-stub.tsx"), `'use client';
+const P = ({ children }: any) => children ?? null;
+export const ClerkProvider = P, ClerkLoaded = P, SignOutButton = P;
+export const SignIn = (_: any) => null, UserButton = (_: any) => null;
+const getToken = async (_?: any) => 't';
+export const useAuth = () => ({ getToken });
+`);
+  for (const part of ["app", "components", "lib"]) {
+    for (const f of readdirSync(join(app, part), { recursive: true })) {
+      if (!/\.tsx?$/.test(f) || f.endsWith("clerk-stub.tsx")) continue;
+      const src = readFileSync(join(app, part, f), "utf8");
+      if (src.includes("'@clerk/nextjs'")) writeFileSync(join(app, part, f), src.replaceAll("'@clerk/nextjs'", "'@/lib/clerk-stub'"));
+    }
+  }
+  writeFileSync(join(app, "proxy.ts"), `import { NextResponse, type NextRequest } from 'next/server';
+import { PATH_HEADER } from './lib/server/routes.mjs';
+export default function proxy(req: NextRequest) {
+  const headers = new Headers(req.headers);
+  headers.set(PATH_HEADER, req.nextUrl.pathname);
+  return NextResponse.next({ request: { headers } });
+}
+export const config = { matcher: ['/space/(.*)', '/api/(.*)'] };
+`);
+  // Two cookies steer a page: \`wait\` is a delay in ms, \`mode\` is crash:<page> or go:<from>:<to>.
+  writeFileSync(join(app, "lib/server/auth.ts"), `import 'server-only';
+import { cache } from 'react';
+import { cookies, headers } from 'next/headers';
+import { redirect } from 'next/navigation';
+import { PATH_HEADER, safeReturnTo, spacePath, validSpaceId } from './routes.mjs';
+export { safeReturnTo, spacePath, validSpaceId };
+export type SpaceAction = string;
+const G = globalThis as any;
+const redis = async (...a: any[]) => { G.__sample ??= import(/* turbopackIgnore: true */ ${JSON.stringify(seed)}).then((m) => m.seed()); return (await G.__sample)(...a); };
+const permissions = Object.fromEntries(['canWrite', 'canApprove', 'canExport', 'canImport', 'canManageConnections', 'canManageMembers', 'canShareSnapshot', 'canTransfer', 'canCreateSpace'].map((k) => [k, true]));
+export async function requireSession(_r?: string): Promise<any> { return { req: { headers: {} }, session: { userId: 'u1', status: 'signed-in' } }; }
+export const requireSuspended = requireSession;
+export async function listMySpaces(_r?: string): Promise<any[]> { return [{ id: 'w1', name: 'Demo', role: 'owner', spaces: [{ id: 'fieldnotes', name: 'Field Notes' }] }]; }
+export const requireSpace = cache(async (space: string, _a: any = 'read'): Promise<any> => {
+  const jar = await cookies(), path = (await headers()).get(PATH_HEADER) ?? '';
+  if (!path.startsWith('/api/')) {
+    await new Promise((r) => setTimeout(r, Number(jar.get('wait')?.value ?? 0)));
+    const [what, on, to] = (jar.get('mode')?.value ?? '').split(':');
+    if (what === 'crash' && path.endsWith(on)) throw new Error('check');
+    if (what === 'go' && path.endsWith(on)) redirect('/space/' + space + '/' + to);
+  }
+  return { workspaceId: 'w1', spaceId: space, namespace: 'fieldnotes', person: 'human:admin', userId: 'u1', role: 'owner', isFleetAdmin: false, permissions, redis, space: { id: space, name: 'Field Notes', status: 'active' }, workspace: { id: 'w1', name: 'Demo' } };
+});
+`);
+  const built = spawnSync(process.execPath, ["node_modules/next/dist/bin/next", "build"], { cwd: app, encoding: "utf8" });
+  if (built.status !== 0) throw new Error(`The copy does not build.\n${(built.stdout + built.stderr).slice(-3000)}`);
+  return app;
+}
+
+async function check(browser) {
+  let failed = 0;
+  const say = (name, ok, more = "") => { if (!ok) failed += 1; console.log(ok ? "ok  " : "FAIL", name, more); };
+  const open = async (page, { wait = 0, mode, size = { width: 1440, height: 900 } } = {}) => {
+    const context = await browser.newContext({ viewport: size });
+    const set = (name, value) => context.addCookies([{ name, value: String(value), url: BASE }]);
+    if (mode) await set("mode", mode);
+    const p = await context.newPage();
+    p.setDefaultTimeout(10000);
+    await p.goto(BASE + SPACE + page);
+    await p.waitForSelector("main h1:visible");
+    await p.waitForTimeout(500);
+    await set("wait", wait);
+    p.wait = (ms) => set("wait", ms);
+    p.go = (to) => p.evaluate((href) => [...document.querySelectorAll("a[href]")].find((a) => a.getAttribute("href") === href).click(), SPACE + to);
+    p.outline = () => p.$(OUTLINE).then(Boolean);
+    p.done = () => p.waitForFunction((s) => !document.querySelector(s), OUTLINE);
+    p.title = () => p.textContent("main h1:visible");
+    p.y = () => p.evaluate(() => Math.round(window.scrollY));
+    p.back = () => p.evaluate(() => window.history.back());
+    return p;
+  };
+  const small = { width: 1000, height: 420 };
+  const cases = [
+    ...["activity", "inbox", "work"].flatMap((from) => [0, 800].map((wait) => async () => {
+      const p = await open(from, { wait, size: small });
+      await p.evaluate(() => window.scrollTo(0, 300));
+      await p.waitForTimeout(300);
+      const before = await p.y();
+      await p.go("agents");
+      await p.waitForURL("**/agents");
+      await p.done();
+      await p.waitForTimeout(400);
+      const top = await p.y();
+      await p.back();
+      await p.waitForURL(`**/${from}`);
+      await p.waitForTimeout(1200);
+      say(`Back to ${from} (${wait} ms) returns to the same place`, before > 0 && top === 0 && (await p.y()) === before, `${before} -> ${top} -> ${await p.y()}`);
+    })),
+    async () => {
+      const p = await open("today");
+      await p.go("inbox");
+      await p.waitForURL("**/inbox");
+      await p.waitForTimeout(500);
+      await p.wait(2500);
+      await p.evaluate(() => window.scrollTo(0, 200));
+      const before = await p.y();
+      await p.go("work");
+      await p.waitForSelector(OUTLINE);
+      await p.back();
+      await p.waitForTimeout(700);
+      say("Back during a load returns the page that was left", p.url().endsWith("/inbox") && !(await p.outline()) && (await p.y()) === before);
+      await p.waitForTimeout(2500);
+      say("  and it stays", p.url().endsWith("/inbox"));
+    },
+    async () => {
+      const p = await open("today", { wait: 1200 });
+      await p.go("inbox");
+      await p.waitForSelector(OUTLINE);
+      await p.go("work");
+      await p.waitForTimeout(150);
+      const shown = await p.textContent(`${OUTLINE} h1`);
+      await p.waitForURL("**/work");
+      await p.done();
+      say("the second click wins", shown === "Work" && (await p.title()) === "Work");
+    },
+    async () => {
+      const p = await open("today", { wait: 600, mode: "go:work:today" });
+      await p.go("work");
+      await p.waitForSelector(OUTLINE);
+      await p.waitForTimeout(2500);
+      say("a redirect to the same address ends the outline", !(await p.outline()) && (await p.isVisible("main h1")));
+    },
+    async () => {
+      const p = await open("today", { wait: 600, mode: "go:work:agents" });
+      await p.go("work");
+      await p.waitForURL("**/agents");
+      await p.waitForTimeout(500);
+      say("a redirect to another page ends the outline", !(await p.outline()) && (await p.title()) === "Agents");
+    },
+    async () => {
+      const p = await open("today", { wait: 600, mode: "crash:work" });
+      await p.go("work");
+      await p.waitForSelector(OUTLINE);
+      await p.waitForTimeout(2500);
+      say("a page that fails shows the error page", !(await p.outline()) && /could not load/i.test(await p.evaluate(() => document.body.innerText)));
+    },
+    async () => {
+      const p = await open("today", { wait: 9500 });
+      await p.go("work");
+      await p.waitForSelector('main a:has-text("Reload")');
+      const slow = /Still loading/.test(await p.textContent("main"));
+      await p.done();
+      say("a slow page says so, and then opens", slow && (await p.title()) === "Work");
+    },
+    async () => {
+      const p = await open("today", { wait: 800 });
+      await p.locator(`nav a[href="${SPACE}inbox"]:visible`).first().click({ modifiers: ["ControlOrMeta"] });
+      await p.waitForTimeout(300);
+      say("a click for a new tab changes nothing here", !(await p.outline()) && p.url().endsWith("/today"));
+    },
+    async () => {
+      const p = await open("today", { wait: 1200 });
+      await p.keyboard.press("ControlOrMeta+k");
+      await p.waitForSelector("dialog[open]");
+      await p.keyboard.type("Work");
+      await p.waitForTimeout(500);
+      await p.keyboard.press("Enter");
+      await p.waitForTimeout(400);
+      say("quick search shows the outline", (await p.outline()) && !(await p.$("dialog[open]")));
+    },
+    async () => {
+      const p = await open("today", { wait: 1200, size: { width: 390, height: 844 } });
+      await p.click('button:has-text("More")');
+      await p.click('#mobile-more-sheet a:has-text("Agents")');
+      await p.waitForTimeout(350);
+      say("the phone sheet closes and shows the outline", (await p.outline()) && !(await p.$("#mobile-more-sheet")));
+    },
+    ...[["activity", ".lm-log-row"], ["inbox", "button.lm-fold"], ["inbox", 'button:has-text("Request map")'], ["inbox", "button.lm-choice"], ["health", "a.lm-stat-tile"], ["health", "main summary"]].map(([page, sel]) => async () => {
+      const p = await open(page);
+      const el = p.locator(sel).filter({ visible: true }).first();
+      await el.scrollIntoViewIfNeeded();
+      const box = await el.boundingBox();
+      let lost = 0;
+      for (const x of [box.x + 3, box.x + 8, box.x + box.width - 3]) {
+        await el.evaluate((node) => { window.hit = false; window.addEventListener("click", (e) => { window.hit = node.contains(e.target); e.preventDefault(); e.stopPropagation(); }, { capture: true, once: true }); });
+        await p.mouse.move(x, box.y + box.height / 2);
+        await p.mouse.down();
+        await p.waitForTimeout(200);
+        await p.mouse.up();
+        await p.waitForTimeout(150);
+        if (!(await p.evaluate(() => window.hit))) lost += 1;
+      }
+      say(`a press at the edge of ${sel} counts`, lost === 0, `${Math.round(box.width)} px wide, ${lost} of 3 lost`);
+    }),
+  ];
+  const next = cases.values();
+  await Promise.all(Array.from({ length: 5 }, async () => {
+    for (const run of next) await run().catch((e) => say("a check stopped", false, e.message.split("\n")[0]));
+  }));
+  return failed;
+}
+
+const dir = realpathSync(mkdtempSync(join(tmpdir(), "logmem-motion-")));
+let server;
+let browser;
+let failed = 1;
+try {
+  const app = buildCopy(dir);
+  server = spawn(process.execPath, ["node_modules/next/dist/bin/next", "start", "-p", String(PORT), "-H", "127.0.0.1"], { cwd: app, stdio: "ignore" });
+  for (let i = 0; ; i += 1) {
+    if (await fetch(`${BASE}${SPACE}today`).then((r) => r.ok, () => false)) break;
+    if (i === 40 || server.exitCode !== null) throw new Error("The copy does not start.");
+    await new Promise((r) => setTimeout(r, 500));
+  }
+  browser = await chromium.launch({ channel: process.env.PW_CHANNEL || "chrome" });
+  failed = await check(browser);
+  console.log(failed ? `${failed} checks failed.` : "All checks passed.");
+} finally {
+  await browser?.close();
+  server?.kill();
+  rmSync(dir, { recursive: true, force: true });
+}
+process.exitCode = failed ? 1 : 0;
