@@ -1,10 +1,12 @@
 'use client';
 
-// Keeps the open screen current. When the space version changes, router.refresh() fetches the new
+// Keeps the open screen current. When the space version changes, useRefresh() fetches the new
 // data and React merges it, so scroll, focus, open panels and typed text stay.
 import { useEffect, useRef, useState, useTransition } from 'react';
-import { usePathname, useRouter } from 'next/navigation';
+import { usePathname } from 'next/navigation';
 import { useAuth } from '@clerk/nextjs';
+import { usePageChange } from './page-change';
+import { useRefresh } from './use-refresh';
 import { createLiveLoop, withTimeout } from '../../../../../lib/live-model.mjs';
 
 /** What counts as use of the page. */
@@ -16,15 +18,16 @@ const USE = ['pointermove', 'pointerdown', 'keydown', 'wheel', 'touchmove'] as c
 const STILL_PAGE = /^\/space\/[^/]+\/(settings|chat|recall|work\/[^/]+\/walkthrough|tasks\/[^/]+\/(edit|walk))$/;
 
 export function LiveRefresh({ space, rev }: { space: string; rev: number }) {
-  const router = useRouter();
+  const refresh = useRefresh();
+  const opening = Boolean(usePageChange().change);
   const { getToken } = useAuth();
   const [status, setStatus] = useState<'live' | 'reconnecting' | 'outdated'>('live');
   const pathname = usePathname();
   const [refreshing, startRefresh] = useTransition();
   // The loop starts once per space. It reads the newest values from here.
-  const latest = useRef({ router, getToken, rev, pathname, refreshing });
+  const latest = useRef({ refresh, getToken, rev, pathname, refreshing, opening });
   useEffect(() => {
-    latest.current = { router, getToken, rev, pathname, refreshing };
+    latest.current = { refresh, getToken, rev, pathname, refreshing, opening };
   });
 
   useEffect(() => {
@@ -44,10 +47,11 @@ export function LiveRefresh({ space, rev }: { space: string; rev: number }) {
         return res.json();
       },
       renew: async () => Boolean(await withTimeout(latest.current.getToken({ skipCache: true }))),
-      refresh: () => startRefresh(() => latest.current.router.refresh()),
+      refresh: () => startRefresh(() => latest.current.refresh()),
       onStatus: setStatus,
       isHidden: () => document.hidden,
       isRefreshing: () => latest.current.refreshing,
+      isOpening: () => latest.current.opening,
       isStill: () => STILL_PAGE.test(latest.current.pathname ?? ''),
     });
     const wake = () => {

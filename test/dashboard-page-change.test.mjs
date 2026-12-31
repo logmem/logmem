@@ -63,8 +63,14 @@ test("only a navigation in this tab starts a change", () => {
   assert.match(src, /popstate/);
 });
 
-test("the live refresh does not touch the page change", () => {
-  assert.doesNotMatch(read(`${S}/components/live-refresh.tsx`), /page-change|usePageChange/);
+test("a refresh reads the page change, but never starts one, so it shows no outline", () => {
+  for (const f of ["live-refresh.tsx", "use-refresh.ts"]) {
+    const src = read(`${S}/components/${f}`);
+    const uses = src.split("\n").filter((l) => l.includes("usePageChange("));
+    assert.equal(uses.length, 1, f);
+    assert.match(uses[0], /const opening = Boolean\(usePageChange\(\)\.change\);|const \{ change \} = usePageChange\(\);/, f);
+    assert.doesNotMatch(src, /(?<!loop\.)\bstart\(/, f);
+  }
 });
 
 test("the menu marks the page that the person goes to", () => {
