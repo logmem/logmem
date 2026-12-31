@@ -22,7 +22,8 @@ const MAX_LOGS = 300;
 const READ_BATCH = 25; // logs read at once
 const AGENT_LOG_BATCH = 12; // full agent logs read at once, for the audit
 const HANDOFF_BATCH = 10; // handoffs of one agent checked at once
-const AGENT_BATCH = 8; // agents read at once, five reads each
+const AGENT_BATCH = 16; // agents read at once, five reads each
+const JOB_BATCH = 40; // jobs read at once, three reads each
 const GROUP = Object.fromEntries(Object.entries(KINDS).map(([k, d]) => [k, d.group]));
 export const groupOf = (kind) => GROUP[kind] || "system";
 
@@ -232,6 +233,19 @@ export async function agentsNow(store, { now = Date.now(), errors = [] } = {}) {
 /** Mission control (live app spec, Home): plans, blocked jobs with their reasons, agents' Now. */
 export async function homeView(store, r, space, { secret, person, now = Date.now() } = {}) {
   const errors = [];
+  // Read together: none of these needs the jobs.
+  const plansRead = listPlans(store).then(async (registered) => {
+    const recs = new Map();
+    await inBatches(registered, 25, async (name) => {
+      recs.set(name, await getPlan(store, name));
+    });
+    return { registered, planRecs: recs };
+  });
+  const agentsRead = agentsNow(store, { now, errors });
+  const needsRead = needsView(store, r, space, { secret, person });
+  const receiptRead = r("GET", `lm:${space}:meta:import`).then((raw) => (raw ? JSON.parse(raw) : null)).catch(() => null); // optional metadata
+  // Awaited below. This only stops a failure of one from being reported twice.
+  for (const p of [plansRead, agentsRead, needsRead]) p.catch(() => {});
   const ids = await store.list("job");
   const jobs = (await inBatches(ids, 40, async (id) => {
     try {
@@ -242,12 +256,8 @@ export async function homeView(store, r, space, { secret, person, now = Date.now
       return null;
     }
   })).filter(Boolean);
-  const registered = await listPlans(store);
+  const { registered, planRecs } = await plansRead;
   const names = [...new Set([...registered, ...jobs.map((j) => j.who.plan).filter(Boolean)])];
-  const planRecs = new Map();
-  await inBatches(names.filter((n) => registered.includes(n)), 25, async (name) => {
-    planRecs.set(name, await getPlan(store, name));
-  });
   const plans = [];
   for (const name of names) {
     const mine = jobs.filter((j) => j.who.plan === name);
@@ -279,8 +289,8 @@ export async function homeView(store, r, space, { secret, person, now = Date.now
     // No reason first (it needs a person to ask), then the longest blocked.
     .sort((a, b) => (!!a.blocked_on - !!b.blocked_on) || (a.since || 0) - (b.since || 0));
   const [agents, needs, updates] = await Promise.all([
-    agentsNow(store, { now, errors }),
-    needsView(store, r, space, { secret, person }),
+    agentsRead,
+    needsRead,
     inBatches(jobs.slice(0, 100), 40, async (j) => {
       try {
         return (await store.readLog("job", j.id, { reverse: true, limit: 3 })).map(e => slim(e, `job:${j.id}`));
@@ -297,11 +307,7 @@ export async function homeView(store, r, space, { secret, person, now = Date.now
     }
     return true;
   }).sort((a, b) => b.ts - a.ts).slice(0, 12);
-  let import_receipt = null;
-  try {
-    const rawReceipt = await r("GET", `lm:${space}:meta:import`);
-    if (rawReceipt) import_receipt = JSON.parse(rawReceipt);
-  } catch { /* optional metadata */ }
+  const import_receipt = await receiptRead;
   return {
     plans, blocked, parked_count: jobs.filter((j) => j.now.stage === "blocked" && j.now.blocked_on?.parked === true).length,
     agents, needs_count: needs.count, needs_items: needs.items, recent,
@@ -909,8 +915,8 @@ export async function planView(store, name) {
 
 async function jobsView(store) {
   const ids = await store.list("job");
-  // Batched, not one at a time: a REST bridge answers ~25 reads at once far faster than in series.
-  const jobs = (await inBatches(ids, 25, async (id) => {
+  // Batched, not one at a time: a REST bridge answers many reads at once far faster than in series.
+  const jobs = (await inBatches(ids, JOB_BATCH, async (id) => {
     try {
       const [who, nowSlot, last] = await Promise.all([store.getWho("job", id), store.getNow("job", id), store.readLog("job", id, { reverse: true, limit: 1 })]);
       return {

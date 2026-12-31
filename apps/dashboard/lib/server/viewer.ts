@@ -3,7 +3,8 @@
 
 import {
   resolveDashboardViewer as resolveDashboardViewerJs,
-  listViewerWorkspaces as listViewerWorkspacesJs
+  listViewerWorkspaces as listViewerWorkspacesJs,
+  workspaceReader as workspaceReaderJs
 } from './viewer.mjs';
 
 export type DashboardAction =
@@ -75,7 +76,14 @@ export interface ViewerDependencies {
   session?: (req: any, opts: any) => Promise<any>;
   env?: Record<string, string | undefined>;
   origin?: string;
+  /** The records already read in this request. See workspaceReader. */
+  readRecord?: WorkspaceReader;
 }
+
+export type WorkspaceReader = (workspaceId: string) => Promise<{ w: any; raw: string }>;
+
+/** Reads each workspace record once. One for each request. */
+export const workspaceReader = (): WorkspaceReader => workspaceReaderJs() as WorkspaceReader;
 
 /**
  * Resolves the authenticated viewer context for Next.js dashboard routes.

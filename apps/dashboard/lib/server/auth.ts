@@ -14,7 +14,7 @@ import { isSuspendedSafe } from '../../../../src/http/admin-roles.mjs';
 import { customerSession } from '../../../../src/http/clerk.mjs';
 import { customerRedis } from '../../../../src/http/jail.mjs';
 import { WorkspaceError } from '../../../../src/http/workspaces.mjs';
-import { listViewerWorkspaces as readViewerWorkspaces, resolveDashboardViewer } from './viewer';
+import { listViewerWorkspaces as readViewerWorkspaces, resolveDashboardViewer, workspaceReader } from './viewer';
 import { retryOnce } from '../live-model.mjs';
 import {
   ACCESS_DENIED_PATH,
@@ -71,7 +71,11 @@ const verifySession = cache(async () => {
   }
 });
 
-const listViewerWorkspaces = cache((userId: string) => readViewerWorkspaces(userId));
+// The list and the access check of one request use the same workspace records. React cache drops both with the request.
+const viewerListing = cache((userId: string) => {
+  const readRecord = workspaceReader();
+  return { readRecord, workspaces: readViewerWorkspaces(userId, { readRecord }) };
+});
 
 // One read per request, like the session. A record that cannot be read throws SuspensionStoreError:
 // nobody comes in, and nobody is called suspended.
@@ -115,7 +119,7 @@ export async function requireSuspended() {
 /** Workspaces and spaces this person may see. */
 export async function listMySpaces(returnTo = SELECT_SPACE_PATH) {
   const { session } = await requireSession(returnTo);
-  return listViewerWorkspaces(session.userId);
+  return viewerListing(session.userId).workspaces;
 }
 
 /**
@@ -141,7 +145,7 @@ export const requireSpace = cache(async (space: string, action: SpaceAction = 'r
   const returnTo = spacePath(space, 'today');
   const { req, session } = await requireSignedIn(returnTo);
   // Both reads start together, so the suspension check adds no wait. Nothing is used before it passes.
-  const listing = listViewerWorkspaces(session.userId);
+  const { readRecord, workspaces: listing } = viewerListing(session.userId);
   listing.catch(() => {});
   await refuseSuspended(session.userId);
   if (!validSpaceId(space)) redirect(ACCESS_DENIED_PATH);
@@ -158,7 +162,7 @@ export const requireSpace = cache(async (space: string, action: SpaceAction = 'r
   try {
     return await resolveDashboardViewer(
       { workspaceId: workspace.id, spaceId: space, action, req },
-      { session: async () => session },
+      { session: async () => session, readRecord },
     );
   } catch (error) {
     return redirectForAccessError(error, returnTo);

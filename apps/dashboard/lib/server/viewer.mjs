@@ -11,8 +11,8 @@ import {
   authorizeSpace,
   workspaceVersionKey,
   WorkspaceError,
-  listWorkspaces,
-  listSpaces
+  listWorkspacesWithSpaces,
+  readWorkspace
 } from '../../../../src/http/workspaces.mjs';
 import {
   FLEET_WORKSPACE_ID,
@@ -73,6 +73,18 @@ ${original || 'return redis.call(unpack(ARGV))'}
 }
 
 /**
+ * Reads each workspace record once. Make one for each request and never keep it: the next request
+ * must see a removed member. Every later command checks the version of this record again.
+ */
+export function workspaceReader({ redis = customerRedis(process.env) } = {}) {
+  const reads = new Map();
+  return (id) => {
+    if (!reads.has(id)) reads.set(id, readWorkspace(redis, id));
+    return reads.get(id);
+  };
+}
+
+/**
  * Resolves the authenticated viewer context for the Next.js dashboard.
  * 
  * @param {object} options
@@ -80,7 +92,7 @@ ${original || 'return redis.call(unpack(ARGV))'}
  * @param {string} options.spaceId
  * @param {string} [options.action='read']
  * @param {object} [options.req] - Optional request or headers envelope
- * @param {object} [deps] - Server-level dependency injection (redis, env, session)
+ * @param {object} [deps] - Server-level dependency injection (redis, env, session, readRecord)
  * @returns {Promise<object>} DashboardViewerContext
  */
 export async function resolveDashboardViewer(options = {}, deps = {}) {
@@ -138,7 +150,7 @@ export async function resolveDashboardViewer(options = {}, deps = {}) {
 
   // 3. Authorize membership and space role
   const authOpts = { userId, workspaceId, spaceId, action };
-  const context = await authorizeSpace(authOpts, { redis });
+  const context = await authorizeSpace(authOpts, { redis, read: deps.readRecord });
 
   // 4. Invariant revalidation hook
   const revalidate = async () => {
@@ -222,13 +234,9 @@ export async function resolveDashboardViewer(options = {}, deps = {}) {
 export async function listViewerWorkspaces(userId, deps = {}) {
   const env = deps.env || process.env;
   const redis = deps.redis || customerRedis(env);
-  const workspaces = await listWorkspaces({ userId }, { redis });
-  const result = [];
-  for (const w of workspaces) {
-    const spaces = await listSpaces({ userId, workspaceId: w.id }, { redis });
-    result.push({ ...w, spaces });
-  }
-  const fleet = await listFleetAdminWorkspace(userId, { redis, env }).catch(() => null);
-  if (fleet) result.push(fleet);
-  return result;
+  const [workspaces, fleet] = await Promise.all([
+    listWorkspacesWithSpaces({ userId }, { redis, read: deps.readRecord }),
+    listFleetAdminWorkspace(userId, { redis, env }).catch(() => null),
+  ]);
+  return fleet ? [...workspaces, fleet] : workspaces;
 }
