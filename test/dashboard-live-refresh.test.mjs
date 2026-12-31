@@ -13,7 +13,7 @@ const SPACE_DIR = join(ROOT, "apps/dashboard/app/(workspace)/space/[space]");
 function harness(answers, { rev = 5, build, hidden = false, renew = async () => true } = {}) {
   const log = { refreshes: 0, statuses: [], renewals: 0, reads: 0 };
   const timers = [];
-  const state = { hidden, refreshing: false, still: false, now: 1_000_000 };
+  const state = { hidden, refreshing: false, still: false, opening: false, now: 1_000_000 };
   const loop = createLiveLoop({
     rev,
     build,
@@ -24,6 +24,7 @@ function harness(answers, { rev = 5, build, hidden = false, renew = async () => 
     isHidden: () => state.hidden,
     isRefreshing: () => state.refreshing,
     isStill: () => state.still,
+    isOpening: () => state.opening,
     setTimer: (fn, ms) => { timers.push({ fn, ms }); return timers.length; },
     clearTimer: () => { timers.length = 0; },
     now: () => state.now,
@@ -104,6 +105,40 @@ test("a refresh that still loads holds the next check, and nothing is missed", a
   state.refreshing = false;
   await tick();
   assert.deepEqual([log.reads, log.refreshes], [2, 2]);
+});
+
+test("a page that opens is not held up by a refresh, and the change shows after it", async () => {
+  const { loop, log, tick, state } = harness([{ rev: 6 }]);
+  loop.start();
+  state.opening = true;
+  await tick();
+  assert.deepEqual([log.reads, log.refreshes], [0, 0]);
+  state.opening = false;
+  await tick();
+  assert.deepEqual([log.reads, log.refreshes], [1, 1]);
+});
+
+test("a click during the read also holds the refresh", async () => {
+  let release;
+  const { loop, log, tick, state } = harness([new Promise((r) => { release = r; }), { rev: 6 }]);
+  loop.start();
+  const running = tick();
+  state.opening = true;
+  release({ rev: 6 }); await running;
+  assert.equal(log.refreshes, 0);
+  state.opening = false;
+  await tick();
+  assert.equal(log.refreshes, 1);
+});
+
+test("Work refreshes without a scroll, and never cancels a page that opens", () => {
+  const hook = readFileSync(join(SPACE_DIR, "components/use-refresh.ts"), "utf8");
+  assert.match(hook, /!opening && WRITES_ADDRESS\.test\(pathname\)\) r\.replace\(pathname \+ search, \{ scroll: false \}\)/);
+  for (const f of ["live-refresh.tsx", "use-space-action.ts"]) {
+    const src = readFileSync(join(SPACE_DIR, "components", f), "utf8");
+    assert.match(src, /useRefresh\(\)/, f);
+    assert.doesNotMatch(src, /router\.refresh\(\)/, f);
+  }
 });
 
 test("a page with no live data does not refresh, and the next live page does", async () => {

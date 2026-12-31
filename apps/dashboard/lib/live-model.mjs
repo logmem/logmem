@@ -42,11 +42,12 @@ export async function retryOnce(fn, ms = 250) {
  * @param {(s: 'live'|'reconnecting'|'outdated') => void} [o.onStatus]
  * @param {() => boolean} [o.isHidden]
  * @param {() => boolean} [o.isRefreshing]  true while the last refresh still loads
+ * @param {() => boolean} [o.isOpening]    true while the page that the person clicked still loads
  * @param {() => boolean} [o.isStill]       true on a page that shows no live data
  */
 export function createLiveLoop({
   rev, build, read, renew, refresh, onStatus = () => {}, isHidden = () => false,
-  isRefreshing = () => false, isStill = () => false,
+  isRefreshing = () => false, isOpening = () => false, isStill = () => false,
   setTimer = setTimeout, clearTimer = clearTimeout, now = Date.now,
 }) {
   let known = rev;
@@ -72,7 +73,8 @@ export function createLiveLoop({
     // A hidden tab sets no timer. wake() checks at once when the person comes back.
     if (isHidden()) return;
     // One refresh at a time. A slow page must not start a second one.
-    if (isRefreshing()) return schedule();
+    // A page that opens would also wait for the refresh, and it brings new data itself.
+    if (isRefreshing() || isOpening()) return schedule();
     busy = true;
     try {
       let answer = await read();
@@ -94,8 +96,8 @@ export function createLiveLoop({
         return;
       }
       onStatus('live');
-      // A still page keeps the old number, so the next live page refreshes once.
-      if (answer.rev !== known && !isStill()) {
+      // A still page keeps the old number, so the next live page refreshes once. So does a click during the read.
+      if (answer.rev !== known && !isStill() && !isOpening()) {
         known = answer.rev;
         activeUntil = now() + ACTIVE_FOR_MS; // changes often come in groups
         refresh();

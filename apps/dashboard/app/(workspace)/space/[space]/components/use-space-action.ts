@@ -2,8 +2,8 @@
 
 // Sends one space action, then refreshes the open screen in place.
 import { useCallback } from 'react';
-import { useRouter } from 'next/navigation';
 import { useAuth } from '@clerk/nextjs';
+import { useRefresh } from './use-refresh';
 import { ActionError, sendAction } from '../../../../../lib/actions-model.mjs';
 import { withTimeout } from '../../../../../lib/live-model.mjs';
 
@@ -16,7 +16,7 @@ export type RunSpaceAction = (
 ) => Promise<SpaceActionResult>;
 
 export function useSpaceAction(space: string): RunSpaceAction {
-  const router = useRouter();
+  const update = useRefresh();
   const { getToken } = useAuth();
   return useCallback(
     async (op, fields = {}, { refresh = true } = {}) => {
@@ -26,15 +26,15 @@ export function useSpaceAction(space: string): RunSpaceAction {
             await withTimeout(getToken({ skipCache: true }));
           },
         });
-        if (refresh) router.refresh();
+        if (refresh) update();
         return { ok: true, data };
       } catch (e) {
         const known = e instanceof ActionError ? e : new ActionError('LogMem had a problem. Try again.');
         // Another person may have answered first, or the write may be saved. Show the current state.
-        if (refresh && (known.status === 409 || known.status >= 500 || known.unknown)) router.refresh();
+        if (refresh && (known.status === 409 || known.status >= 500 || known.unknown)) update();
         return { ok: false, error: known.message, code: known.code, status: known.status, unknown: known.unknown };
       }
     },
-    [getToken, router, space],
+    [getToken, update, space],
   );
 }
