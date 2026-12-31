@@ -7,6 +7,9 @@ import { usePathname, useRouter } from 'next/navigation';
 import { useAuth } from '@clerk/nextjs';
 import { createLiveLoop, withTimeout } from '../../../../../lib/live-model.mjs';
 
+/** What counts as use of the page. */
+const USE = ['pointermove', 'pointerdown', 'keydown', 'wheel', 'touchmove'] as const;
+
 /** Settings copies its data once and Chat shows none, so a refresh there changes nothing on screen.
  *  Recall reads every log, so it searches only when a person asks. The walkthrough pages hold typed text,
  *  and a refresh that cannot read the job or the task would close them. */
@@ -50,11 +53,15 @@ export function LiveRefresh({ space, rev }: { space: string; rev: number }) {
     const wake = () => {
       if (!document.hidden) void loop.wake();
     };
+    // Listeners only note the time. Passive, so they never hold up a scroll.
+    const used = () => loop.touch();
+    for (const type of USE) window.addEventListener(type, used, { passive: true });
     loop.start();
     document.addEventListener('visibilitychange', wake);
     window.addEventListener('online', wake);
     return () => {
       loop.stop();
+      for (const type of USE) window.removeEventListener(type, used);
       document.removeEventListener('visibilitychange', wake);
       window.removeEventListener('online', wake);
     };

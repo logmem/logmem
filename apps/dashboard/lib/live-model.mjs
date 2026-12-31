@@ -3,12 +3,16 @@
 // When the number changes, the screen refreshes in place.
 
 export const POLL_MS = 4000;
+/** The shorter wait while a person uses the page, or just after a change. Each check costs two Clerk calls. */
+export const ACTIVE_POLL_MS = 2000;
+export const ACTIVE_FOR_MS = 60000;
 export const MAX_BACKOFF_MS = 60000;
 export const RENEW_MS = 10000;
 
-/** Wait after `fails` misses in a row: 4 s when healthy, then 8, 16, 32 and at most 60 s. */
-export function nextDelay(fails) {
-  return fails > 0 ? Math.min(MAX_BACKOFF_MS, POLL_MS * 2 ** Math.min(fails, 10)) : POLL_MS;
+/** Wait after `fails` misses in a row: 4 s when healthy (2 s when active), then 8, 16, 32 and at most 60 s. */
+export function nextDelay(fails, active = false) {
+  if (fails > 0) return Math.min(MAX_BACKOFF_MS, POLL_MS * 2 ** Math.min(fails, 10));
+  return active ? ACTIVE_POLL_MS : POLL_MS;
 }
 
 /** Clerk waits for its script with no limit. A blocked script must not stop the loop for good. */
@@ -43,17 +47,24 @@ export async function retryOnce(fn, ms = 250) {
 export function createLiveLoop({
   rev, build, read, renew, refresh, onStatus = () => {}, isHidden = () => false,
   isRefreshing = () => false, isStill = () => false,
-  setTimer = setTimeout, clearTimer = clearTimeout,
+  setTimer = setTimeout, clearTimer = clearTimeout, now = Date.now,
 }) {
   let known = rev;
   let fails = 0;
   let timer = null;
   let running = false;
   let busy = false;
+  let activeUntil = 0;
+  let due = 0;
 
   function schedule() {
     clearTimer(timer);
-    timer = running ? setTimer(check, nextDelay(fails)) : null;
+    timer = null;
+    if (!running) return;
+    // A still page shows no live data, so a shorter wait there gives nothing.
+    const wait = nextDelay(fails, now() < activeUntil && !isStill());
+    due = now() + wait;
+    timer = setTimer(check, wait);
   }
 
   async function check() {
@@ -86,6 +97,7 @@ export function createLiveLoop({
       // A still page keeps the old number, so the next live page refreshes once.
       if (answer.rev !== known && !isStill()) {
         known = answer.rev;
+        activeUntil = now() + ACTIVE_FOR_MS; // changes often come in groups
         refresh();
       }
     } catch {
@@ -101,6 +113,11 @@ export function createLiveLoop({
   return {
     start() { running = true; schedule(); },
     stop() { running = false; clearTimer(timer); timer = null; },
+    /** The person used the page. A long wait that already runs gets shorter, never longer. */
+    touch() {
+      activeUntil = now() + ACTIVE_FOR_MS;
+      if (timer !== null && fails === 0 && !busy && !isHidden() && !isStill() && due - now() > ACTIVE_POLL_MS) schedule();
+    },
     /** The tab is visible again, or the network is back. */
     wake() { return check(); },
   };
