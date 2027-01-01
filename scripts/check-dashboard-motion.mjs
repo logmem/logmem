@@ -19,7 +19,11 @@ const OUTLINE = '[tabindex="-1"] > [aria-busy="true"]';
 const { chromium } = createRequire(join(ROOT, "package.json"))("playwright");
 
 function buildCopy(dir) {
-  const copy = (from, to) => cpSync(from, to, { recursive: true, mode: constants.COPYFILE_FICLONE, verbatimSymlinks: true, filter: (p) => !p.endsWith("/.next") && !/\/\.env[^/]*$/.test(p) });
+  const copy = (from, to) => {
+    // Node copies every byte, which is over 500 MB of packages. A clone on a Mac shares them, and needs almost nothing.
+    if (process.platform === "darwin" && spawnSync("cp", ["-Rc", from, to]).status === 0) return;
+    cpSync(from, to, { recursive: true, mode: constants.COPYFILE_FICLONE, verbatimSymlinks: true });
+  };
   for (const f of ["api", "cloud", "content", "docs", "packages", "plugins", "public", "scripts", "skills", "src", "apps", "package.json", "server.json"]) copy(join(ROOT, f), join(dir, f));
   // A git worktree has no packages of its own, so look in the folders above too.
   let at = ROOT;
@@ -29,6 +33,9 @@ function buildCopy(dir) {
   }
   copy(realpathSync(join(at, "node_modules")), join(dir, "node_modules"));
   const app = join(dir, "apps/dashboard");
+  // The copy never holds a build or a secret of this folder.
+  rmSync(join(app, ".next"), { recursive: true, force: true });
+  for (const at of [dir, app]) for (const f of readdirSync(at)) if (f.startsWith(".env")) rmSync(join(at, f));
   // The checks do not ask the chat anything, so an older install without its package gets a stand-in.
   if (!existsSync(join(dir, "node_modules/ai"))) {
     mkdirSync(join(dir, "node_modules/ai"));
