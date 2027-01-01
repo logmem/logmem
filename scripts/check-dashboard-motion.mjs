@@ -106,6 +106,8 @@ export const requireSpace = cache(async (space: string, _a: any = 'read'): Promi
   writeFileSync(lua, scripts.replace(list, "const scripts = (globalThis.__sampleScripts ??= new Map());"));
   const built = spawnSync(process.execPath, ["node_modules/next/dist/bin/next", "build"], { cwd: app, encoding: "utf8" });
   if (built.status !== 0) throw new Error(`The copy does not build.\n${(built.stdout + built.stderr).slice(-3000)}`);
+  // The server does not need the build cache, and it is the largest part of the copy.
+  rmSync(join(app, ".next/cache"), { recursive: true, force: true });
   return app;
 }
 
