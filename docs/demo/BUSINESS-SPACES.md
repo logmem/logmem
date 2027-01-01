@@ -38,7 +38,7 @@ node --test test/business-demos.test.mjs
 
 ## Homepage screenshots
 
-The five JPEGs in `public/home-assets/screenshots/` show the actual `/app` Home view.
+The five JPEGs in `public/home-assets/screenshots/` show the actual Next.js dashboard Brief view (`/space/<id>/today`), one per business sample.
 The homepage audience tabs select the relevant capture. The figures carry the shared `lm-demo` badge.
 `provenance.json` records the source, synthetic-data boundary, capture time, and image hashes.
 Images use local URLs and load lazily. No browser or provider runs when a visitor views them.
