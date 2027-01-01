@@ -4,6 +4,7 @@ import vm from 'node:vm';
 import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { createHandler } from '../api/heycatch-config.mjs';
+import { renderHomePage } from '../src/site/home/index.mjs';
 
 const read = (path) => readFileSync(new URL(`../${path}`, import.meta.url), 'utf8');
 const loader = read('public/heycatch.js');
@@ -168,9 +169,10 @@ test('HeyCatch: SDK module pins the npm latest release from esm.sh', () => {
 test('HeyCatch: every PostHog page loads heycatch.js, and private pages load neither', () => {
   const dir = new URL('../public/', import.meta.url).pathname;
   const pages = walkHtml(dir).filter((rel) => readFileSync(join(dir, rel), 'utf8').includes('/posthog.js'));
-  assert.ok(pages.includes('index.html'));
-  for (const rel of pages) {
-    const html = readFileSync(join(dir, rel), 'utf8');
+  // The homepage is rendered by the Next.js app now, not read from public/index.html.
+  const home = renderHomePage();
+  assert.ok(home.includes('/posthog.js'), 'the homepage loads posthog.js');
+  for (const [rel, html] of [['home', home], ...pages.map((r) => [r, readFileSync(join(dir, r), 'utf8')])]) {
     assert.ok(html.includes('<script src="/heycatch.js" defer></script>'), `${rel} loads heycatch.js`);
     assert.ok(html.indexOf('/heycatch.js') < html.indexOf('/consent.js'), `${rel} loads heycatch.js before consent.js`);
   }
