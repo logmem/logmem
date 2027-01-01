@@ -1,32 +1,33 @@
 {
-  "capturedAt": "2026-10-23T15:19:05.384230+00:00",
-  "source": "Actual LogMem /app home view on the local --business-demos server",
-  "data": "Synthetic fixtures created through real LogMem tools",
+  "capturedAt": "2026-12-29T02:36:15+00:00",
+  "source": "Actual LogMem Next.js dashboard (apps/dashboard) Brief view, run locally against a local Redis",
+  "data": "Synthetic business-demo samples written through the dashboard's own sample seeding (seedSample). No customer data.",
+  "viewport": "1280x720 at 1.5x (1920x1080)",
   "files": [
     {
       "file": "development.jpg",
-      "sha256": "7df6d32d595bbd3c6b9051e4a3229cfdde64fe4e76cdefa73b9e245ce05436cf",
-      "bytes": 74070
+      "sha256": "3f159eb0300a5f265f21c808261247a1a2c13f56b08e8bb8dba8e547f67cea0b",
+      "bytes": 143580
     },
     {
       "file": "restaurant.jpg",
-      "sha256": "c689c2c7a9fdaceda32eecca6c3ab8f1c40dce1dc7e473d8630ca467af3d5e50",
-      "bytes": 75352
+      "sha256": "1f4c739cf972c2914872e9958fa00f071eb7a74a4eff1aa913133ba56983ddf5",
+      "bytes": 141765
     },
     {
       "file": "sales.jpg",
-      "sha256": "9855ff52ea933c64faf5c5ba089fec174da10e9761ce7ac6422ab2c7c8ab95c5",
-      "bytes": 73077
+      "sha256": "3f329292a5a1653b8f3e6c5395d23f34b96acc4e5d8de6db8418c161b4bfb59c",
+      "bytes": 141002
     },
     {
       "file": "solo.jpg",
-      "sha256": "aa177cf2a7f67e7aefda5739fc87b93f3a3f2bb9b7e51942316877361a55a6c9",
-      "bytes": 69474
+      "sha256": "da989549d2436e60f3cc4f53d2b942ce8553e7b876a8fd77c5ef8b468b6c87b1",
+      "bytes": 141051
     },
     {
       "file": "trades.jpg",
-      "sha256": "c41820ee18e1e2c09c264dfb116f4d94eaacedd3732db7a07d6fcf729f9a739c",
-      "bytes": 77234
+      "sha256": "434737e7082e495b25173c1194b1ac62553dfc5e40cdd438638ec91e7e7ec4e7",
+      "bytes": 143303
     }
   ]
 }

@@ -46,7 +46,7 @@ The website runs five seeded demo spaces — solo business, development, trades,
 
 Inside a space, the console shows the plan, what is blocked, who needs a decision, and which agents are live — the same record your agents read:
 
-![A LogMem space: plan progress, blockers, a pending decision, and five live agents (sample data from the public demo space)](assets/screenshot-console.png)
+![The LogMem Brief for a sample product team: one decision waiting, five active agents, and how the work reached you (sample data)](assets/screenshot-console.png)
 
 ## Who it's for
 
