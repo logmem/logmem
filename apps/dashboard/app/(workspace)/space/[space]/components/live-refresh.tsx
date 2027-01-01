@@ -47,7 +47,7 @@ export function LiveRefresh({ space, rev }: { space: string; rev: number }) {
         return res.json();
       },
       renew: async () => Boolean(await withTimeout(latest.current.getToken({ skipCache: true }))),
-      refresh: () => startRefresh(() => latest.current.refresh()),
+      refresh: () => startRefresh(() => latest.current.refresh('live')),
       onStatus: setStatus,
       isHidden: () => document.hidden,
       isRefreshing: () => latest.current.refreshing,

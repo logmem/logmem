@@ -1,5 +1,7 @@
 'use client';
 
+import { Count } from './count';
+
 export interface BucketOption<T extends string = string> {
   id: T;
   label: string;
@@ -12,11 +14,14 @@ export function AgeBucketChips<T extends string = string>({
   value,
   onChange,
   ariaLabel = 'Filter items',
+  at,
 }: {
   options: Array<BucketOption<T>>;
   value: T;
   onChange: (next: T) => void;
   ariaLabel?: string;
+  /** The server time of the counts. They tick only when this changes, and not for a filter. */
+  at?: number;
 }) {
   return (
     <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label={ariaLabel}>
@@ -33,7 +38,7 @@ export function AgeBucketChips<T extends string = string>({
             className="lm-choice"
           >
             <span>{opt.label}</span>
-            <span className="font-normal tabular-nums">{opt.count}</span>
+            <span className="font-normal"><Count value={opt.count} at={at} /></span>
           </button>
         );
       })}

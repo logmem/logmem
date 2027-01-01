@@ -9,6 +9,7 @@ import {
   AgentTrace,
   CopyId,
   KindChip,
+  LiveList,
   PageHeader,
   StatTile,
   StatePanel,
@@ -170,7 +171,7 @@ export function AgentDetailView({ space, agent, older, person, now }: AgentDetai
       {agent.handoffs.length > 0 ? (
         <section aria-labelledby="agent-handoffs-h" className={CARD}>
           <h2 id="agent-handoffs-h" className="font-heading text-[var(--text)]">Open handoffs ({agent.handoffs.length})</h2>
-          <ul className="lm-list mt-3">
+          <LiveList ids={agent.handoffs.map((h) => h.id)} at={now} className="lm-list mt-3">
             {agent.handoffs.map((h) => {
               const place = placeOf(h.where, base);
               return (
@@ -187,7 +188,7 @@ export function AgentDetailView({ space, agent, older, person, now }: AgentDetai
                 </li>
               );
             })}
-          </ul>
+          </LiveList>
         </section>
       ) : null}
 
@@ -220,7 +221,7 @@ export function AgentDetailView({ space, agent, older, person, now }: AgentDetai
               {agent.shifts.length === SHIFT_READ ? `The newest ${SHIFT_READ}` : `${agent.shifts.length} recorded`}
             </span>
           </div>
-          <ul id="agent-shift-list" className="lm-list lm-list-short">
+          <LiveList id="agent-shift-list" ids={shifts.map((s) => s.id)} at={now} view={String(allShifts)} capped className="lm-list lm-list-short">
             {shifts.map((s) => (
               <li key={s.id} className="lm-item">
                 <div className="lm-item-main">
@@ -232,7 +233,7 @@ export function AgentDetailView({ space, agent, older, person, now }: AgentDetai
                 <CopyId id={s.id} label="Copy shift id" />
               </li>
             ))}
-          </ul>
+          </LiveList>
           {agent.shifts.length > SHIFTS_SHOWN ? (
             <button type="button" aria-expanded={allShifts} aria-controls="agent-shift-list" onClick={() => setAllShifts((v) => !v)} className={`${ACTION_BUTTON} mt-3`}>
               {allShifts ? 'Show fewer shifts' : `Show all ${agent.shifts.length} shifts`}
@@ -277,6 +278,7 @@ export function AgentDetailView({ space, agent, older, person, now }: AgentDetai
           <ActivityTimeline
             label={`${older ? 'Older' : 'Recent'} entries for ${agent.name}`}
             now={now}
+            view={`${logFilter}|${older}|${agent.nextCursor && older ? agent.nextCursor : ''}`}
             timeZone="America/New_York"
             headingLevel={3}
             events={filteredLog.map((e): ActivityTimelineEvent => {

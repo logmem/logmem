@@ -495,3 +495,12 @@ fieldset:not(.flex) > .lm-form-check { display: flex; }
   :where(.lm-press, .lm-choice):active:not(:disabled):not([aria-disabled="true"]) { scale: 0.97; }
   :where(.lm-press, .lm-choice):active::after { content: ""; position: absolute; inset: -6px; }
 }
+
+/* Live changes. The button for new items takes no room in the page. The Inbox bar keeps its place above it. */
+.lm-new-items { position: sticky; top: 12px; z-index: 30; display: flex; justify-content: center; align-items: flex-start; height: 0; }
+.lm-new-items > button { min-height: 44px; border-radius: 999px; }
+@media (min-width: 1180px) {
+  .lm-new-items:has(~ main .lm-bar-stick) { top: 84px; }
+}
+/* A row that another person finished, while this person still uses the list. */
+[data-gone] { opacity: 0.45; }

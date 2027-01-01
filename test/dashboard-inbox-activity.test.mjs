@@ -71,7 +71,7 @@ test("the route for older updates checks access before it reads, and takes only 
 
 test("the Inbox keys skip lists that the filter hides", () => {
   const src = read("apps/dashboard/app/(workspace)/space/[space]/components/inbox-view.tsx");
-  assert.match(src, /every\.filter\(\(n\) => n\.offsetParent !== null\)/);
+  assert.match(src, /every\.filter\(\(n\) => n\.offsetParent !== null && !n\.inert\)/);
   assert.equal(src.match(/hidden=\{!shows\(/g).length, 5);
 });
 

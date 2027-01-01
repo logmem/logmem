@@ -126,3 +126,49 @@ test("the button says how many are new", () => {
 test("exits are faster than entries, and one change ends in 420 ms", () => {
   assert.ok(EXIT_MS < ENTER_MS && ENTER_MS <= 420 && EXIT_MS + CLOSE_MS <= 420);
 });
+
+test("one file moves the rows, and it obeys reduced motion and a hidden tab", () => {
+  const src = read(`${U}/live-motion.ts`);
+  assert.match(src, /prefers-reduced-motion: reduce/);
+  assert.match(src, /document\.hidden/);
+  assert.doesNotMatch(src, /pointer-events|pointerEvents|\.finished|#[0-9a-f]{3,8}\b/i);
+  for (const f of [`${U}/live-list.tsx`, `${U}/count.tsx`, `${S}/components/new-items.tsx`]) assert.doesNotMatch(read(f), /\.animate\(/, f);
+  assert.match(read(`${S}/components/page-motion.ts`), /import \{[^}]*canMove[^}]*\} from '[^']*live-motion'/);
+});
+
+test("only the live loop asks for data as the live loop", () => {
+  assert.match(read(`${S}/components/live-refresh.tsx`), /refresh\('live'\)/);
+  for (const f of ["use-space-action.ts", "use-decision-answer.ts", "plan-priority.tsx", "inbox-view.tsx"]) {
+    const src = read(`${S}/components/${f}`);
+    assert.match(src, /useRefresh\(\)/, f);
+    assert.doesNotMatch(src, /'live'\)|router\.refresh/, f);
+  }
+});
+
+test("the layout holds the state once, and shows the button", () => {
+  const src = read(`${S}/layout.tsx`);
+  assert.equal((src.match(/<LiveHold>/g) || []).length, 1);
+  assert.match(src, /<NewItems \/>/);
+});
+
+test("the button is a real button, and a number is plain text that ticks", () => {
+  assert.match(read(`${S}/components/new-items.tsx`), /<button[\s\S]*newLabel\(/);
+  assert.match(read(`${U}/count.tsx`), /\{value\}/);
+  assert.match(read(`${U}/stat-tile.tsx`), /<Count value=\{value\}/);
+});
+
+test("every list of records shows live changes", () => {
+  const C = `${S}/components`;
+  for (const [f, lists] of [[`${S}/today/page.tsx`, 4], [`${C}/inbox-view.tsx`, 4], [`${C}/work-view.tsx`, 1], [`${C}/activity-view.tsx`, 1], [`${C}/plans-view.tsx`, 1], [`${C}/plan-detail-view.tsx`, 2], [`${C}/agents-table-view.tsx`, 2], [`${C}/agent-detail-view.tsx`, 2], [`${C}/decisions-view.tsx`, 1], [`${C}/job-detail-view.tsx`, 2], [`${C}/comments-section.tsx`, 1]]) {
+    const src = read(f);
+    const found = src.match(/<LiveList\b.*/g) || [];
+    assert.equal(found.length, lists, f);
+    for (const tag of found) assert.match(tag, /\bat=\{/, f);
+  }
+  for (const f of ["kanban-board", "activity-timeline", "decision-approval-card"]) assert.match(read(`${U}/${f}.tsx`), /useLiveRows\(/, f);
+  for (const f of ["settings-view", "chat-panel", "recall-form", "walk-player", "walkthrough-writer"]) assert.doesNotMatch(read(`${C}/${f}.tsx`), /LiveList|useLiveRows/, f);
+});
+
+test("the Inbox keys skip a row that is gone", () => {
+  assert.match(read(`${S}/components/inbox-view.tsx`), /!n\.inert/);
+});

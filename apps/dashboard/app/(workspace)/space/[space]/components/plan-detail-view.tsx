@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import { AgentLogo, PageHeader, StatTile } from '../../../../../components/ui';
+import { AgentLogo, LiveList, PageHeader, StatTile } from '../../../../../components/ui';
 import { dayText, priorityLabel } from '../../../../../lib/plans-model.mjs';
 import { donePercent } from '../../../../../lib/work-model.mjs';
 import { whoLabel } from '../../../../../lib/inbox-model.mjs';
@@ -49,7 +49,7 @@ export function PlanDetailView({ space, plan, comments, canWrite, person, now }:
         {plan.milestones.length === 0 ? (
           <p className="text-sm text-[var(--text-muted)]">No milestones yet. Agents add one with logmem_assign and details.milestone set to true.</p>
         ) : (
-          <ol className="space-y-3.5">
+          <LiveList as="ol" ids={plan.milestones.map((m) => m.id)} at={now} className="space-y-3.5">
             {plan.milestones.map((m) => (
               <li key={m.id} className={CARD}>
                 <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-2">
@@ -61,16 +61,16 @@ export function PlanDetailView({ space, plan, comments, canWrite, person, now }:
                   {m.jobs.length > 0 && ` · ${m.done} of ${m.jobs.length} jobs done`}
                 </p>
                 {m.criteria && <p className="mt-1 text-[13px] text-[var(--text-muted)] break-words">Done when: {m.criteria}</p>}
-                <JobList space={space} person={person} jobs={m.jobs} empty="No jobs count toward this milestone yet." />
+                <JobList space={space} person={person} jobs={m.jobs} now={now} empty="No jobs count toward this milestone yet." />
               </li>
             ))}
-          </ol>
+          </LiveList>
         )}
       </section>
 
       <section aria-labelledby="plan-loose" className={CARD}>
         <h2 id="plan-loose" className="font-heading text-[var(--text)]">{plan.milestones.length ? 'Jobs in no milestone' : 'Jobs'}</h2>
-        <JobList space={space} person={person} jobs={plan.loose} empty={plan.total ? 'Every job counts toward a milestone.' : 'No jobs in this plan yet.'} />
+        <JobList space={space} person={person} jobs={plan.loose} now={now} empty={plan.total ? 'Every job counts toward a milestone.' : 'No jobs in this plan yet.'} />
       </section>
 
       <CommentsSection space={space} comments={comments} person={person} now={now} missingText="This plan has no record of its own to hold comments. Comment on one of its jobs." />
@@ -79,10 +79,10 @@ export function PlanDetailView({ space, plan, comments, canWrite, person, now }:
   );
 }
 
-function JobList({ space, jobs, person, empty }: { space: string; jobs: PlanJob[]; person: string; empty: string }) {
+function JobList({ space, jobs, person, now, empty }: { space: string; jobs: PlanJob[]; person: string; now: number; empty: string }) {
   if (jobs.length === 0) return <p className="mt-3 text-sm text-[var(--text-muted)]">{empty}</p>;
   return (
-    <ul className="mt-3">
+    <LiveList ids={jobs.map((j) => j.id)} at={now} className="mt-3">
       {jobs.map((j) => (
         <li key={j.id} className="lm-item items-center">
           <AgentLogo id={j.ownerRef} />
@@ -101,6 +101,6 @@ function JobList({ space, jobs, person, empty }: { space: string; jobs: PlanJob[
           </div>
         </li>
       ))}
-    </ul>
+    </LiveList>
   );
 }

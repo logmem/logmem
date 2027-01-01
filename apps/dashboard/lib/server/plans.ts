@@ -43,9 +43,9 @@ export async function getPlans(space: string) {
   const read = (what: string): Promise<any> => buildView(viewer.redis, viewer.namespace, what, {}, now);
   try {
     const [lanes, jobs] = await Promise.all([read('lanes'), read('jobs')]);
-    return { plans: buildPlanRows(lanes.lanes, jobs.jobs, now) as PlanRow[], canWrite, unavailable: false };
+    return { plans: buildPlanRows(lanes.lanes, jobs.jobs, now) as PlanRow[], canWrite, now, unavailable: false };
   } catch {
-    return { plans: [] as PlanRow[], canWrite, unavailable: true };
+    return { plans: [] as PlanRow[], canWrite, now, unavailable: true };
   }
 }
 

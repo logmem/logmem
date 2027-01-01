@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
-import { AgentLogo, DecisionApprovalTray, InboxUndoToast, StatePanel } from '../../../../../components/ui';
+import { AgentLogo, Count, DecisionApprovalTray, InboxUndoToast, LiveList, StatePanel } from '../../../../../components/ui';
 import { answeredText, decisionCommentsHref, filterAnswered, toTrayItem } from '../../../../../lib/decisions-model.mjs';
 import { relativeTime } from '../../../../../lib/inbox-model.mjs';
 import type { AnsweredDecision, DecisionsData } from '../../../../../lib/server/decisions';
@@ -33,6 +33,7 @@ export function DecisionsView({ space, open, later, answered, person, canApprove
       caption={caption}
       items={list.map((d) => toTrayItem(d, { space, person, canApprove, now }))}
       totalCount={list.length}
+      at={now}
       commentHref={`/space/${space}/activity`}
       onAction={answer}
       onBatch={batch.answer}
@@ -69,7 +70,7 @@ function AnsweredSection({ space, answered, now }: { space: string; answered: An
     <section aria-labelledby="decisions-answered" className="lm-soft lm-brief-panel space-y-3">
       {toast}
       <h2 id="decisions-answered" className="scroll-mt-16 font-heading text-[var(--text)]">
-        Answered <b className="font-normal text-[var(--text-muted)]">{answered.length}</b>
+        Answered <b className="font-normal text-[var(--text-muted)]"><Count value={answered.length} at={now} /></b>
       </h2>
       {answered.length === 0 ? (
         <p className="text-sm text-[var(--text-muted)]">No answered decisions in the recent log.</p>
@@ -91,11 +92,11 @@ function AnsweredSection({ space, answered, now }: { space: string; answered: An
           {shown.length === 0 ? (
             <p className="text-sm text-[var(--text-muted)]">No answered decisions match. Clear the search or pick All agents.</p>
           ) : (
-            <ul>
+            <LiveList ids={shown.slice(0, showAll ? undefined : FIRST).map((d) => d.trail)} at={now} view={`${query}|${agent}|${showAll}`} capped>
               {shown.slice(0, showAll ? undefined : FIRST).map((d) => (
                 <AnsweredRow key={d.trail} d={d} now={now} commentsHref={decisionCommentsHref(space, d.trail)} />
               ))}
-            </ul>
+            </LiveList>
           )}
           {shown.length > FIRST && (
             <button type="button" aria-expanded={showAll} onClick={() => setShowAll((v) => !v)} className={`min-h-[44px] text-sm font-medium text-[var(--link)] hover:underline ${FOCUS}`}>

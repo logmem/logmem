@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import { Count } from './count';
 
 export function StatTile({
   label,
@@ -20,7 +21,7 @@ export function StatTile({
   const body = (
     <>
       <span className="lm-stat-tile-label">{label}</span>
-      <strong className="lm-stat-tile-value" data-tone={isZero ? undefined : tone}>{value}</strong>
+      <strong className="lm-stat-tile-value" data-tone={isZero ? undefined : tone}><Count value={value} /></strong>
       {note ? <span className="lm-stat-tile-note">{note}</span> : null}
     </>
   );

@@ -2,7 +2,7 @@
 
 // The comments of one job, task, decision, plan or request, with the form to add one.
 import { useRef, useState } from 'react';
-import { AgentLogo, InboxUndoToast, StatePanel } from '../../../../../components/ui';
+import { AgentLogo, InboxUndoToast, LiveList, StatePanel } from '../../../../../components/ui';
 import { relativeTime, whoLabel } from '../../../../../lib/inbox-model.mjs';
 import type { Comments } from '../../../../../lib/server/discussion';
 import { ACTION_BUTTON } from './action-button';
@@ -43,7 +43,7 @@ export function CommentsSection({
       ) : items.length === 0 ? (
         <p className="text-sm text-[var(--text-muted)]">{problem === 'missing' ? missingText : 'No comments yet.'}</p>
       ) : (
-        <ul className="lm-log pt-2">
+        <LiveList ids={items.map((c) => String(c.trail ?? c.ts))} at={now} capped className="lm-log pt-2">
           {items.map((c) => (
             <li key={c.trail ?? c.ts}>
               <AgentLogo id={`human:${c.by}`} size="lg" />
@@ -55,7 +55,7 @@ export function CommentsSection({
               </div>
             </li>
           ))}
-        </ul>
+        </LiveList>
       )}
       {more && <p className="text-xs text-[var(--text-muted)]">These are the newest {items.length} comments. Older ones are in the log.</p>}
       <InboxUndoToast open={Boolean(notice)} message={notice} status="restored" onUndo={() => {}} onDismiss={() => setNotice('')} />

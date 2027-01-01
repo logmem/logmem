@@ -2,6 +2,8 @@ export { AgentLogo } from './agent-logo';
 export { PageHeader } from './page-header';
 export { StatusStrip } from './status-strip';
 export { StatTile } from './stat-tile';
+export { Count } from './count';
+export { LiveList, LiveMotion, useLiveRows } from './live-list';
 export { CopyId, truncateId } from './copy-id';
 export { AgeBucketChips } from './age-bucket-chips';
 export type { BucketOption } from './age-bucket-chips';

@@ -17,12 +17,13 @@ export interface LogLineEntry {
 }
 
 /** The log of one job or channel, with a line that joins the authors. */
-export function LogLine({ entries, label, now }: { entries: LogLineEntry[]; label: string; now: number }) {
+export function LogLine({ entries, label, now, view }: { entries: LogLineEntry[]; label: string; now: number; /** The page of the log. */ view?: string }) {
   if (entries.length === 0) return <p className="text-sm text-[var(--text-muted)]">No entries here.</p>;
   return (
     <ActivityTimeline
       label={label}
       now={now}
+      view={view}
       timeZone="America/New_York"
       headingLevel={3}
       events={entries.map((e) => ({

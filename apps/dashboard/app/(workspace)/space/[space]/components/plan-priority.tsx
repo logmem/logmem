@@ -2,9 +2,9 @@
 
 // The priority buttons of one plan. Pausing asks why first, because the server needs a reason.
 import { useState, useTransition } from 'react';
-import { useRouter } from 'next/navigation';
 import { ActionDialog, InboxUndoToast } from '../../../../../components/ui';
 import { PRIORITIES, priorityNotice } from '../../../../../lib/plans-model.mjs';
+import { useRefresh } from './use-refresh';
 import { useSpaceAction } from './use-space-action';
 
 const TONE: Record<string, string> = { p0: 'success', parked: 'warning' };
@@ -18,7 +18,7 @@ type Plan = { id: string; title: string; status: string };
 /** Priority changes for one screen: one save at a time, one dialog and one notice. */
 export function usePlanPriority(space: string) {
   const run = useSpaceAction(space);
-  const router = useRouter();
+  const refresh = useRefresh();
   const [refreshing, startRefresh] = useTransition();
   const [saving, setSaving] = useState(false);
   const [pausing, setPausing] = useState<Plan | null>(null);
@@ -35,7 +35,7 @@ export function usePlanPriority(space: string) {
     setSaving(false);
     setSent(res.ok ? { id: plan.id, status } : null);
     // Also after an error: the change may be saved, or the plan may have changed.
-    startRefresh(() => router.refresh());
+    startRefresh(() => refresh());
     if (!res.ok) return res.error;
     setNotice({ text: priorityNotice(plan.title, status, res.data.demoted), error: false });
     return null;

@@ -8,6 +8,8 @@ import Link from 'next/link';
 import { canBatch, pickKey } from '../../lib/decisions-model.mjs';
 import { ActionDialog } from './action-dialog';
 import { AgentLogo } from './agent-logo';
+import { Count } from './count';
+import { LiveMotion, useLiveRows } from './live-list';
 import { ROW_BUTTON, ROW_MAIN, ROW_QUIET } from './row-button';
 import {
   AlertTriangle,
@@ -58,6 +60,10 @@ export interface DecisionApprovalTrayProps {
   allHref?: string;
   commentHref: string;
   onCopyAction?: (action: string) => void;
+  /** The server time of the items. */
+  at?: number;
+  /** The filters of the list. */
+  view?: string;
   /** The first Approve button is the main button of the view. */
   lead?: boolean;
   /** Saves the answer. Resolves with an error to show, or null when it is saved. */
@@ -85,6 +91,8 @@ export function DecisionApprovalTray({
   allHref,
   commentHref,
   onCopyAction,
+  at = 0,
+  view,
   lead = true,
   onAction,
   onBatch,
@@ -102,6 +110,9 @@ export function DecisionApprovalTray({
   const [picked, setPicked] = React.useState<Set<string>>(new Set());
   // The dialog keeps the items that the person sees in it, also when a refresh changes the list.
   const [batch, setBatch] = React.useState<{ verdict: 'approve' | 'reject'; items: DecisionTrayItem[] } | null>(null);
+
+  // The rows are drawn from the items, so a note that a person types in a row that is gone stays.
+  const { rows, motion } = useLiveRows(items, (i) => i.trail, { at, view });
 
   const batchable = onBatch ? items.filter((i) => canBatch(i) && !resolved[i.trail] && !saving.has(i.trail)) : [];
   const showBatch = batchable.length > 1;
@@ -172,7 +183,7 @@ export function DecisionApprovalTray({
       <header className="lm-brief-head">
         <div className="flex min-w-0 flex-wrap items-baseline gap-x-3 gap-y-1">
           <h2 id={headingId} className="font-heading text-[var(--text)]">
-            {title} {totalCount === undefined ? null : <b className="font-normal text-[var(--text-muted)]">{totalCount}</b>}
+            {title} {totalCount === undefined ? null : <b className="font-normal text-[var(--text-muted)]"><Count value={totalCount} at={at} /></b>}
           </h2>
           <span className="hidden text-[13px] text-[var(--text-muted)] sm:inline">
             {caption ?? (hasIrreversible ? 'irreversible first' : '')}
@@ -217,8 +228,9 @@ export function DecisionApprovalTray({
         </div>
       )}
 
-      <div>
-        {items.map((item, idx) => {
+      <LiveMotion motion={motion}>
+      <div ref={motion.root as React.RefObject<HTMLDivElement | null>}>
+        {rows.map((item, idx) => {
           const isFolded = idx >= 2 && !unfolded.has(item.trail);
           const mode = noteMode[item.trail] || '';
           const isActionExpanded = expandedAction.has(item.trail);
@@ -231,6 +243,7 @@ export function DecisionApprovalTray({
           return (
             <article
               key={item.trail}
+              data-live-row={item.trail}
               data-cockpit-item="true"
               data-irreversible={item.irreversible ? 'true' : 'false'}
               className="lm-item"
@@ -484,6 +497,7 @@ export function DecisionApprovalTray({
           );
         })}
       </div>
+      </LiveMotion>
 
       {batch && (
         <ActionDialog

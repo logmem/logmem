@@ -18,6 +18,7 @@ const CALM = { reading: false, aiming: false, focused: null };
 
 export const sameIds = (a, b) => a.length === b.length && a.every((id, i) => id === b[i]);
 
+/** @returns {ListState} */
 export const first = (ids, at, view) => ({ ids, at, view, order: ids, waiting: [], gone: [] });
 
 /** True while the list does not show what the server sent last. */
@@ -38,7 +39,19 @@ export function keepIn(order, before, rows) {
   return out;
 }
 
-/** @param {'live' | 'person' | 'local'} by */
+/**
+ * @typedef {{ ids: string[], at: number, view: string, order: string[], waiting: string[], gone: string[] }} ListState
+ * @typedef {{ reading: boolean, aiming: boolean, focused: string | null }} Doing  what the person does now
+ * @typedef {{ state: ListState, added: string[], left: string[], mode: 'none' | 'rows' | 'together' }} Step
+ */
+
+/**
+ * @param {ListState} state
+ * @param {{ ids: string[], at: number, capped?: boolean }} input
+ * @param {'live' | 'person' | 'local'} by
+ * @param {Doing} hold
+ * @returns {Step}
+ */
 function step(state, { ids, at, capped = false }, by, hold) {
   const listed = new Set(ids);
   const shown = new Set(state.order);
@@ -71,13 +84,23 @@ function step(state, { ids, at, capped = false }, by, hold) {
   };
 }
 
-/** @param {'live' | 'person'} by who asked for this data. The same `at` means a change on this screen only. */
+/**
+ * @param {ListState} state
+ * @param {{ ids: string[], at: number, view: string, capped?: boolean }} input
+ * @param {'live' | 'person'} by who asked for this data. The same `at` means a change on this screen only.
+ * @param {Doing} hold
+ * @returns {Step}
+ */
 export function next(state, input, by, hold) {
   if (input.view !== state.view) return { state: first(input.ids, input.at, input.view), added: [], left: [], mode: "none" };
   return step(state, input, input.at === state.at ? "local" : by, hold);
 }
 
-/** Shows all that waits. Only the row with the focus can stay longer. */
+/**
+ * Shows all that waits. Only the row with the focus can stay longer.
+ * @param {ListState} state
+ * @param {string | null} [focused]
+ */
 export const release = (state, focused = null) => step(state, { ids: state.ids, at: state.at }, "live", { ...CALM, focused });
 
 export const newLabel = (n) => `${n > 99 ? "99+" : n} new`;
