@@ -46,7 +46,7 @@ export default async function WorkspaceSpaceLayout({
         canCreateSpace={Boolean(viewer.permissions?.canCreateSpace)}
         canImport={Boolean(viewer.permissions?.canImport)}
       />
-      <div className="flex min-w-0 flex-1 flex-col">
+      <div className="flex min-w-0 flex-1 flex-col overflow-x-clip">
         <main className="mx-auto w-full max-w-[var(--content-max)] flex-1 p-4 pb-20 md:px-9 md:pb-10">
           <LiveRefresh key={space} space={space} rev={rev} />
           {/* On a click, PageStage hides the old page and shows the outline of the new one. The boundary

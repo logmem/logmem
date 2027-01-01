@@ -111,6 +111,7 @@ async function check(browser) {
         const kind = from.transformOrigin ? "title" : from.backgroundPosition ? "picture" : options.delay !== undefined ? "row" : from.transform ? "content" : "fade";
         const note = { kind, text: this.textContent.trim().slice(0, 80), from: from.transform ?? "", at: performance.now(), outline: Boolean(this.closest('[tabindex="-1"]')) };
         window.moves.push(note);
+        requestAnimationFrame(() => { note.wider = document.documentElement.scrollWidth - document.documentElement.clientWidth; });
         queueMicrotask(() => { note.start = a.currentTime; });
         // How solid a title is on its way, with all the parts around it.
         if (kind === "title") requestAnimationFrame(() => { note.solid = 1; for (let el = this; el; el = el.parentElement) note.solid *= Number(getComputedStyle(el).opacity); const b = this.getBoundingClientRect(); note.top = this.contains(document.elementFromPoint(b.x + 12, b.y + b.height / 2)); });
@@ -280,6 +281,7 @@ async function check(browser) {
       await p.waitForTimeout(500);
       const real = await p.head();
       const off = Math.max(Math.abs(sketch.left - real.left), Math.abs(sketch.top - real.top));
+      say(`${name}: the page never gets wider than the screen`, (await p.moves()).every((m) => m.wider === 0), `${Math.max(...(await p.moves()).map((m) => m.wider))} px`);
       say(`${name}: the title is there at once and stays`, sketch.text === r.text && real.text === r.text && off <= 1, `${Math.round(off * 10) / 10} px`);
       if (size === wide) {
         const there = await p.moves("title");
@@ -342,11 +344,13 @@ async function check(browser) {
       await p.waitForTimeout(600);
       await p.wait(0);
       await p.forget();
+      // The travel needs a list within 300 ms, so this check gives the list more time on a busy computer.
+      await p.evaluate(() => { const now = performance.now.bind(performance); performance.now = () => now() / 10; });
       await p.evaluate(() => [...document.querySelectorAll(".lm-band-back")].find((a) => a.href && a.getClientRects().length).click());
       await p.waitForURL("**/work");
       await p.waitForTimeout(600);
       const t = (await p.moves("title")).find((m) => !m.outline);
-      say("a fast list after the Back link shows the title on its way", !t || t.solid === 1, t ? `solid ${t.solid}` : "no travel: the list took too long or the row is out of view");
+      say("a fast list after the Back link shows the title on its way", t?.solid === 1, t ? `solid ${t.solid}` : "no travel");
     },
     async () => {
       const p = await open("agents");

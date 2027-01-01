@@ -54,12 +54,15 @@ export function needCards(items, { base, person, now }) {
     const kind = attentionKind(item);
     const { head, body } = splitHeadline(text(item.summary) || text(item.ask?.summary) || 'No summary recorded.');
     const made = time(item.created_at);
+    const href = needHref(item, kind, base);
     return {
       ...CARD[kind],
       key: `${item.type}:${item.trail || item.job || ''}`,
       kind,
-      href: needHref(item, kind, base),
+      href,
       title: head,
+      // The page of this item has the same title only if the card shows all of it. A review opens the Inbox.
+      record: body || kind === 'review' ? undefined : href,
       // A decision is easy to misread when its text is cut, so the rest of a long summary comes first.
       body: [body, needBody(item, kind)].filter(Boolean).join(' '),
       by: text(item.by) || text(item.owner) || null,

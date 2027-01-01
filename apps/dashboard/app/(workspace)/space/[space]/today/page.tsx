@@ -99,7 +99,7 @@ export default async function TodayPage({ params }: { params: Promise<{ space: s
                 {cards.map((c, i) => (
                   <li key={c.key} className="lm-soft lm-need">
                     <NeedChip kind={c.kind}>{c.chip}</NeedChip>
-                    <h3 data-title={c.href.split('#')[0]} className="lm-card-title">{c.title}</h3>
+                    <h3 data-title={c.record} className="lm-card-title">{c.title}</h3>
                     {c.body ? <p className="line-clamp-3 text-sm text-[var(--text-muted)]">{c.body}</p> : null}
                     <div className="mt-auto flex flex-wrap items-center gap-3 pt-1">
                       <p className="flex min-w-0 flex-1 basis-48 items-center gap-2 text-xs text-[var(--text-muted)]">

@@ -5,6 +5,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { moveOf, rowDelay, titleKey, travelOf, MOVE_MS, ROW_MS } from "../apps/dashboard/lib/motion-model.mjs";
 import { outlineOf } from "../apps/dashboard/lib/page-outline.mjs";
+import { needCards } from "../apps/dashboard/lib/brief-model.mjs";
 
 const S = "apps/dashboard/app/(workspace)/space/[space]";
 const read = (p) => readFileSync(join(import.meta.dirname, "..", p), "utf8");
@@ -74,4 +75,16 @@ test("the spring passes its end by 4% at most", () => {
   const stops = curve.split(",").map((s) => parseFloat(s));
   assert.ok(Math.max(...stops) > 1 && Math.max(...stops) <= 1.04);
   assert.equal(stops.at(-1), 1);
+});
+
+test("a Brief card marks its title only when it shows all the words of the page", () => {
+  const card = (summary) => needCards([{ type: "decision", trail: "t1", summary }], { base: "/space/a", person: "human:a", now: 1 })[0];
+  const long = "Send issue 15 to all subscribers on Tuesday at 9 am. The draft is final and the sponsor has approved the link, so nothing else has to change before it goes out.";
+  assert.equal(card("Send issue 15?").record, "/space/a/decisions/t1");
+  assert.notEqual(card(long).title, long);
+  assert.equal(card(long).record, undefined);
+});
+
+test("a page that slides in cannot make the screen wider", () => {
+  assert.match(read(`${S}/layout.tsx`), /min-w-0 flex-1 flex-col overflow-x-clip/);
 });
