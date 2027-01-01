@@ -13,6 +13,8 @@
   --band-picture: url('../../../public/home-assets/ridges-morning.svg');
   --band-veil-start: color-mix(in srgb, var(--bg) 93%, transparent);
   --band-veil-mid: color-mix(in srgb, var(--bg) 64%, transparent);
+  /* For a card that arrives: it goes a little too far once, and then rests. See components/page-motion.ts. */
+  --ease-spring: linear(0, 0.18, 0.5, 0.79, 0.96, 1.03, 1.04, 1.02, 1.005, 1);
   --trail-mark: color-mix(in srgb, var(--trail) 86%, black);
   --glass: color-mix(in srgb, var(--surface) 88%, transparent);
   --shadow-card: 0 24px 50px -38px rgba(8, 30, 27, 0.55), 0 1px 2px rgba(18, 26, 25, 0.05);
@@ -86,6 +88,7 @@
 }
 .lm-band-main { min-width: 0; flex: 1 1 420px; max-width: 760px; }
 .lm-band h1.lm-band-title {
+  position: relative;
   font-size: 52px;
   line-height: 1.04;
   letter-spacing: -0.045em;
@@ -473,9 +476,8 @@ fieldset:not(.flex) > .lm-form-check { display: flex; }
   .lm-stat-tile { padding: 14px 16px; }
 }
 
-/* The content of a page that takes the place of its outline. Reduced motion sets the time to zero. */
-.lm-arrive { animation: lm-arrive var(--duration-base) var(--ease-standard); }
-@keyframes lm-arrive { from { opacity: 0.35; } }
+/* A title in a link. It can move on its own, and the link keeps its full area and its underline. */
+.lm-marked { display: inline-block; text-decoration: inherit; }
 
 /* The highlight of the menu slides to the page that the person picks. Before it is placed, the link has the colour. */
 .lm-nav-on { background: var(--brand-subtle); }

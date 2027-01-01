@@ -115,7 +115,7 @@ export function AnsweredRow({ d, now, commentsHref }: { d: AnsweredDecision; now
       <AgentLogo id={d.askedBy} size="lg" />
       <div className="lm-item-main space-y-1">
         <div className="flex flex-wrap items-start justify-between gap-2">
-          <h3 className="lm-item-title flex-1 basis-56">{d.summary}</h3>
+          <h3 data-title={commentsHref?.split('#')[0]} className="lm-item-title flex-1 basis-56">{d.summary}</h3>
           <span className="lm-due" data-tone={d.verdict.tone}>{d.verdict.label}</span>
         </div>
         <p className="lm-item-meta">

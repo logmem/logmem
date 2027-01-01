@@ -248,7 +248,7 @@ export function WorkView({
             <li key={j.id} className="lm-item">
               <AgentLogo id={ownerRef(j)} size="lg" />
               <div className="lm-item-main">
-                <h2 className="lm-item-title">
+                <h2 data-title={jobHref(j.id)} className="lm-item-title">
                   <Link prefetch={false} href={jobHref(j.id)} className="rounded-[var(--radius-sm)] hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus)]">
                     {j.title}
                   </Link>

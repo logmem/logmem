@@ -340,7 +340,7 @@ function CardShell({ task, floating, grip, actions }: { task: KanbanTask; /** On
         {grip}
       </div>
       <h3>
-        {task.href ? <Link prefetch={false} draggable={false} href={task.href} className="lm-open-all">{task.title}</Link> : task.title}
+        {task.href ? <Link prefetch={false} draggable={false} href={task.href} className="lm-open-all"><span data-title={task.href} className="lm-marked">{task.title}</span></Link> : task.title}
       </h3>
       {task.note && <p>{task.note}</p>}
       <div className="lm-job-foot">

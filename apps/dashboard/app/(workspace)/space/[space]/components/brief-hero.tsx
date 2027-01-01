@@ -8,7 +8,7 @@ import { ACTION_BUTTON, MAIN_BUTTON } from './action-button';
 
 type Viewer = Awaited<ReturnType<typeof requireSpace>>;
 export interface NeedCard {
-  key: string; kind: 'decision' | 'task' | 'review'; chip: string; next: string; action: string; href: string; title: string; body: string;
+  key: string; kind: 'decision' | 'task' | 'review'; chip: string; next: string; action: string; href: string; record?: string; title: string; body: string;
   by: string | null; byLabel: string | null; plan: string | null; due: string | null; when: string | null;
 }
 

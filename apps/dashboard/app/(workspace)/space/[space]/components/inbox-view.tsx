@@ -650,7 +650,7 @@ export function InboxView({
         </label>
         <AgentLogo id={r.from} size="lg" />
         <div className="lm-item-main">
-          <button type="button" onClick={() => setOpen(r)} className={`lm-item-title rounded-[var(--radius-sm)] text-left hover:underline ${FOCUS}`}>
+          <button type="button" data-title={requestHref(space, r).split('#')[0]} onClick={() => setOpen(r)} className={`lm-item-title rounded-[var(--radius-sm)] text-left hover:underline ${FOCUS}`}>
             {r.summary}
           </button>
           <p className="lm-item-meta flex flex-wrap items-center gap-x-2 gap-y-1.5">
@@ -802,7 +802,7 @@ export function InboxView({
                   <li key={t.trail} data-cockpit-item="true" className="lm-item">
                     <AgentLogo id={t.by} size="lg" />
                     <div className="lm-item-main">
-                      <h3 className="lm-item-title">{t.summary}</h3>
+                      <h3 data-title={`/space/${space}/tasks/${encodeURIComponent(t.trail)}`} className="lm-item-title">{t.summary}</h3>
                       <p className="lm-item-meta flex flex-wrap items-center gap-x-2 gap-y-1.5">
                         {t.due && <span className="lm-due" data-tone="warning">due {t.due}</span>}
                         {meta(`from ${who(t.by)}`, t.stepsTotal > 0 && `${t.stepsDone} of ${t.stepsTotal} steps`, t.job)}
@@ -1089,7 +1089,7 @@ export function InboxView({
                       <Link href={`/space/${space}/agents/${encodeURIComponent(c.id)}`} title={meta(c.name, c.job, c.lastWrite)} className="lm-agent-row">
                         <AgentLogo id={c.id} />
                         <span className="min-w-0 flex-1">
-                          <b className="block truncate text-sm font-semibold text-[var(--text)]">{c.name}</b>
+                          <b data-title={`/space/${space}/agents/${encodeURIComponent(c.id)}`} className="block truncate text-sm font-semibold text-[var(--text)]">{c.name}</b>
                           {c.job ? <span className="block truncate text-xs text-[var(--text-muted)]">{c.job}</span> : null}
                         </span>
                         <span className="shrink-0 text-right text-xs text-[var(--text-muted)]">

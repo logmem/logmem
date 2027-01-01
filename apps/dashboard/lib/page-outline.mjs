@@ -7,7 +7,7 @@ export const OUTLINE_SLOW_MS = 8000;
 /**
  * The first shape and the title of each page of a space. A record has no title here: only its page knows it.
  * `sub` is the sentence below the title where it never changes. `act` keeps the place of the main button.
- * `lines` is how many lines the sentence takes on a phone.
+ * `lines` is how many lines the sentence takes on a phone. `logo` keeps the place of a picture beside the title.
  */
 const PAGES = {
   today: { kind: 'brief', title: '' },
@@ -24,7 +24,7 @@ const PAGES = {
   health: { kind: 'tiles', title: 'Health', lines: 2 },
   access: { kind: 'form', title: 'Agent access', sub: 'The keys and apps that can use this space.' },
   chat: { kind: 'chat', title: 'Chat', lines: 2 },
-  'agents/[agent]': { kind: 'record', title: '' },
+  'agents/[agent]': { kind: 'record', title: '', logo: true },
   'decisions/[trail]': { kind: 'record', title: '' },
   'knowledge/[channel]': { kind: 'record', title: '' },
   'plans/[plan]': { kind: 'record', title: '' },
