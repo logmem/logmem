@@ -299,6 +299,15 @@ The script already builds a copy with sample data and removes it at the end. Add
 
 After it is live, Mikey clicks through it while signed in, on a laptop and on a real phone. Only that shows the feel and the true phone speed.
 
+## What the build changed
+
+- The fade of `lm-arrive` moved from CSS into `page-motion.ts`. There it can leave out the title, a sentence that the outline already showed, and rows that arrive by themselves.
+- The title travels above the cards, and the card of a title that travels does not fade. Pictures of a stopped movement showed that the title was hidden or dim without this.
+- A row whose title travels does not take its turn with the other rows.
+- A title in a link that covers a whole card sits in its own element (`lm-marked`), so the link keeps its area and its underline.
+- Inbox rows for reviews have no `data-title`, because their text can differ from the title of the job.
+- The code adds no request, so the count of server requests was checked by reading and not measured.
+
 ## Not in this plan
 
 - New, moved and finished items in an open page, and the "3 new" button. That is step 3.

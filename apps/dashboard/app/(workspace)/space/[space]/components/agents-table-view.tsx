@@ -63,7 +63,7 @@ export function AgentsTableView({ space, agents, now }: { space: string; agents:
                 <div className="flex items-start gap-3.5">
                   <AgentLogo id={a.id} size="xl" />
                   <div className="min-w-0 flex-1">
-                    <h2><Link prefetch={false} href={`${base}/agents/${encodeURIComponent(a.id)}`} className="lm-open-all">{a.name}</Link></h2>
+                    <h2><Link prefetch={false} href={`${base}/agents/${encodeURIComponent(a.id)}`} className="lm-open-all"><span data-title={`${base}/agents/${encodeURIComponent(a.id)}`} className="lm-marked">{a.name}</span></Link></h2>
                     <p className="mt-0.5 text-xs text-[var(--text-muted)] break-words">{[a.lastTs ? `updated ${relativeTime(a.lastTs, now)}` : null, about(a)].filter(Boolean).join(' · ')}</p>
                   </div>
                   <span className="lm-presence-dot shrink-0 pt-1 text-[13px]" data-state={status.state}>{status.label}</span>
@@ -97,7 +97,7 @@ export function AgentsTableView({ space, agents, now }: { space: string; agents:
                         <div className="flex items-center gap-3">
                           <AgentLogo id={a.id} />
                           <div className="min-w-0">
-                            <Link prefetch={false} href={`${base}/agents/${encodeURIComponent(a.id)}`} className={`font-medium text-[var(--text)] hover:underline ${FOCUS}`}>{a.name}</Link>
+                            <Link prefetch={false} href={`${base}/agents/${encodeURIComponent(a.id)}`} className={`font-medium text-[var(--text)] hover:underline ${FOCUS}`}><span data-title={`${base}/agents/${encodeURIComponent(a.id)}`} className="lm-marked">{a.name}</span></Link>
                             <span className="block text-xs text-[var(--text-muted)]">{about(a)}</span>
                           </div>
                         </div>

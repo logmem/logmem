@@ -88,7 +88,7 @@ function JobList({ space, jobs, person, empty }: { space: string; jobs: PlanJob[
           <AgentLogo id={j.ownerRef} />
           <div className="lm-item-main">
             <Link prefetch={false} href={`/space/${space}/work/${encodeURIComponent(j.id)}`} className={`rounded-[var(--radius-sm)] text-[15px] font-medium text-[var(--text)] break-words hover:underline ${FOCUS}`}>
-              {j.title}
+              <span data-title={`/space/${space}/work/${encodeURIComponent(j.id)}`} className="lm-marked">{j.title}</span>
             </Link>
             <p className="text-[13px] text-[var(--text-muted)] break-words">
               {whoLabel(j.ownerRef, person) ?? 'No owner'}

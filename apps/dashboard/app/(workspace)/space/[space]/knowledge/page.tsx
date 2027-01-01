@@ -38,7 +38,7 @@ export default async function KnowledgePage({ params }: { params: Promise<{ spac
                 <AgentLogo id={c.by} size="lg" />
                 <div className="lm-item-main">
                   <h3 className="lm-item-title flex flex-wrap items-center gap-2">
-                    <Link prefetch={false} href={`/space/${space}/knowledge/${encodeURIComponent(c.id)}`} className="min-w-0 rounded-[var(--radius-sm)] hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus)]">
+                    <Link prefetch={false} data-title={`/space/${space}/knowledge/${encodeURIComponent(c.id)}`} href={`/space/${space}/knowledge/${encodeURIComponent(c.id)}`} className="min-w-0 rounded-[var(--radius-sm)] hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus)]">
                       {c.board ? 'Fleet truth' : `#${c.id}`}
                     </Link>
                     {c.board && <span className="lm-due" data-tone="success">Board</span>}

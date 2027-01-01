@@ -8,9 +8,20 @@ import { usePathname, useSearchParams } from 'next/navigation';
 import { PageOutline } from '../../../../../components/ui';
 import { ACTION_BUTTON } from './action-button';
 import { addressOf, changeOf, outlineOf, OUTLINE_SLOW_MS } from '../../../../../lib/page-outline.mjs';
+import { BACK_TRAVEL_MS, moveOf, titleKey } from '../../../../../lib/motion-model.mjs';
+import { arriveRows, boxOf, fadeIn, findTitle, heading, openPage, stopMoves, travel, type Box, type Move } from './page-motion';
 
 type Outline = ReturnType<typeof outlineOf>;
-type Change = { from: string; to: string; what: 'page' | 'same-page'; outline: Outline };
+/** The title of a record, and where it was on the screen. */
+interface Title { key: string; text: string; box: Box }
+interface Change {
+  from: string; to: string; what: 'page' | 'same-page'; outline: Outline;
+  move: Move;
+  /** The title that was clicked in a list. */
+  clicked: Title | null;
+  /** The title of the record that the person leaves. */
+  left: Title | null;
+}
 /** Where the person was when the change started. */
 interface Trip { from: string; at: number; key: string; scroll: number; focus: HTMLElement | null; back?: boolean }
 interface PageChangeState {
@@ -19,11 +30,15 @@ interface PageChangeState {
   change: Change | null;
   trip: React.RefObject<Trip | null>;
   /** Say that a router.push() to this address starts now. True when an outline shows. */
-  start: (href: string) => boolean;
+  start: (href: string, link?: Element) => boolean;
 }
 
 const Context = createContext<PageChangeState>({ path: '', change: null, trip: { current: null }, start: () => false });
 export const usePageChange = () => useContext(Context);
+
+function titleOf(key: string | null, el: HTMLElement | null): Title | null {
+  return key && el ? { key, text: el.textContent ?? '', box: boxOf(el) } : null;
+}
 
 export function PageChange({ children }: { children: React.ReactNode }) {
   const pathname = usePathname() ?? '';
@@ -55,20 +70,42 @@ export function PageChange({ children }: { children: React.ReactNode }) {
   const [returning, setReturning] = useState(false);
   const change = returning || (pending && asked?.from === here) ? asked : null;
 
-  const start = useCallback((href: string) => {
+  // A Back or Forward of the browser shows the page with no outline, so its movement starts here. This runs
+  // after the scroll place is set, because the title goes to where its row is then.
+  const popped = useRef<{ from: string; left: Title | null } | null>(null);
+  const frame = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    const was = popped.current;
+    popped.current = null;
+    const page = frame.current?.querySelector<HTMLElement>('[data-page]');
+    if (!was || !page || changeOf(was.from, here) !== 'page') return;
+    // Without a known place, the browser still moves the page after this, so the row has no sure position.
+    const row = was.left && wanted.current ? findTitle(page, was.left.key) : null;
+    openPage(page, moveOf(was.from, here) as Move, 0, row);
+    if (row) travel(row, was.left!.box);
+  }, [here]);
+
+  const start = useCallback((href: string, link?: Element) => {
     const url = new URL(href, window.location.href);
     if (url.origin !== window.location.origin) return false;
     const to = addressOf(url.pathname, url.search);
     const what = changeOf(here, to);
     // Without the Navigation API, Back could not find the place again. Then the old page only dims.
     const entry = window.navigation?.currentEntry;
-    const outline = what === 'page' && entry ? outlineOf(to) : null;
+    const known = what === 'page' && entry ? outlineOf(to) : null;
+    const first = trip.current?.from !== here;
+    // Measured here, because the window moves to the top when the outline shows.
+    const key = known ? titleKey(url.pathname + url.search + url.hash) : null;
+    const clicked = key && link && first ? titleOf(key, findTitle(frame.current!, key, link)) : null;
+    const left = known && first ? titleOf(titleKey(here), heading(frame.current!)) : null;
+    const outline = known && clicked ? { ...known, title: clicked.text } : known;
+    popped.current = null;
     wanted.current = null;
     setReturning(false);
-    setAsked(what ? { from: here, to, what, outline } : null);
+    setAsked(what ? { from: here, to, what, outline, move: moveOf(here, to) as Move, clicked, left } : null);
     if (!what) return false;
     // A second click during a change keeps the place of the first one.
-    if (outline && entry && trip.current?.from !== here) {
+    if (outline && entry && first) {
       places.current.set(entry.key, { from: here, y: window.scrollY });
       trip.current = { from: here, at: entry.index, key: entry.key, scroll: window.scrollY, focus: document.activeElement as HTMLElement | null };
     }
@@ -101,6 +138,8 @@ export function PageChange({ children }: { children: React.ReactNode }) {
       }
       setReturning(false);
       setAsked(null);
+      // The page that the person leaves is still on screen.
+      popped.current = frame.current ? { from: shownAt.current, left: titleOf(titleKey(shownAt.current), heading(frame.current)) } : null;
       const key = window.navigation?.currentEntry?.key ?? '';
       wanted.current = places.current.get(key) ?? null;
       places.current.delete(key);
@@ -113,7 +152,7 @@ export function PageChange({ children }: { children: React.ReactNode }) {
   // Link and Form prevent the default only for a navigation in this tab. A new tab or a download does not.
   const onClick = (e: React.MouseEvent) => {
     const link = e.defaultPrevented && e.target instanceof Element ? e.target.closest<HTMLAnchorElement>('a[href]') : null;
-    if (link && !link.closest('[data-no-outline]')) start(link.href);
+    if (link && !link.closest('[data-no-outline]')) start(link.href, link);
   };
   const onSubmit = (e: React.FormEvent) => {
     const form = e.target as HTMLFormElement;
@@ -126,7 +165,7 @@ export function PageChange({ children }: { children: React.ReactNode }) {
   const value = useMemo(() => ({ path, change, trip, start }), [path, change, start]);
   return (
     <Context.Provider value={value}>
-      <div onClick={onClick} onSubmit={onSubmit} className="flex min-h-screen bg-[var(--bg)] text-[var(--text)] font-sans antialiased">
+      <div ref={frame} onClick={onClick} onSubmit={onSubmit} className="flex min-h-screen bg-[var(--bg)] text-[var(--text)] font-sans antialiased">
         {children}
       </div>
     </Context.Provider>
@@ -140,9 +179,8 @@ export function PageStage({ children }: { children: React.ReactNode }) {
   const shown = Boolean(outline);
   const page = useRef<HTMLDivElement>(null);
   const sketch = useRef<HTMLDivElement>(null);
-  // Redirects end somewhere else, so only the page that was asked for fades in.
-  const to = useRef<string | null>(null);
-  useLayoutEffect(() => { if (outline) to.current = change!.to; });
+  // The last change that showed an outline, and when it did. The real page continues the same movement.
+  const last = useRef<{ change: Change; at: number } | null>(null);
 
   useLayoutEffect(() => {
     if (!shown) return;
@@ -161,14 +199,31 @@ export function PageStage({ children }: { children: React.ReactNode }) {
         return;
       }
       const el = page.current;
-      if (!el || at !== to.current) return;
-      el.classList.add('lm-arrive');
-      el.addEventListener('animationend', () => el.classList.remove('lm-arrive'), { once: true });
+      const done = last.current;
+      // Redirects end somewhere else, so only the page that was asked for moves.
+      if (!el || !done || at !== done.change.to) return stopMoves();
+      const { move, outline: known, clicked, left } = done.change;
+      const elapsed = performance.now() - done.at;
+      const row = left && elapsed < BACK_TRAVEL_MS ? findTitle(el, left.key) : null;
+      const moving = openPage(el, move, elapsed, row);
+      fadeIn(el, known!, moving);
+      arriveRows(el, row);
+      const title = clicked && heading(el);
+      if (title && title.textContent === clicked.text) travel(title, clicked.box, elapsed);
+      if (row) travel(row, left!.box);
     };
   }, [shown, trip]);
 
-  const [slow, setSlow] = useState(false);
   const target = shown ? change!.to : null;
+  useLayoutEffect(() => {
+    if (!target || !sketch.current) return;
+    last.current = { change: change!, at: performance.now() };
+    openPage(sketch.current, change!.move);
+    const title = change!.clicked && heading(sketch.current);
+    if (title) travel(title, change!.clicked!.box);
+  }, [target]); // Only a new target starts a movement.
+
+  const [slow, setSlow] = useState(false);
   useEffect(() => {
     setSlow(false);
     if (!target) return;
@@ -193,7 +248,7 @@ export function PageStage({ children }: { children: React.ReactNode }) {
           </PageOutline>
         </div>
       ) : null}
-      <div ref={page} hidden={shown} aria-busy={busy || undefined} className={busy ? 'opacity-60' : undefined}>
+      <div ref={page} data-page hidden={shown} aria-busy={busy || undefined} className={busy ? 'opacity-60' : undefined}>
         {children}
       </div>
     </>

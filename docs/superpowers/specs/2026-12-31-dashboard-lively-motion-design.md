@@ -50,7 +50,7 @@ Three causes exist today:
 
 How to build it (our call):
 
-- **Picked:** page outlines that are already in the browser before the click, plus the page transitions built into the browser and React. It fits the app as it is.
+- **Picked:** page outlines that are already in the browser before the click, plus small movements of the real elements. It fits the app as it is. Step 2 found that the page transitions of React do not work with these outlines or with browser Back. See its plan.
 - **Not now:** the full instant navigation mode of Next.js. It can be faster, but it changes how every page reads data. Decide on it after the speed numbers.
 - **Not picked:** a motion library on every page. It adds code to each page and does not fix the pause.
 

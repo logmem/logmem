@@ -7,6 +7,7 @@ export interface Outline {
   sub?: string;
   act?: boolean;
   lines?: number;
+  logo?: boolean;
 }
 
 /** The sentence below the title. On a phone it can take more than one line. */
@@ -62,7 +63,7 @@ const SHAPE: Record<Outline['kind'], ReactNode> = {
   chat: null,
 };
 
-export function PageOutline({ kind, title, sub, act, lines = 1, children }: Outline & { children?: ReactNode }) {
+export function PageOutline({ kind, title, sub, act, lines = 1, logo, children }: Outline & { children?: ReactNode }) {
   return (
     <div className="space-y-3.5 font-sans" aria-busy="true">
       {kind === 'brief' ? (
@@ -78,8 +79,11 @@ export function PageOutline({ kind, title, sub, act, lines = 1, children }: Outl
       ) : (
         <div className="lm-band" data-kind={kind === 'record' ? 'record' : undefined}>
           <div className="lm-band-main">
-            {kind === 'record' ? <Bar className="mb-1.5 h-[32px] w-32" /> : null}
-            {title ? <h1 className="lm-band-title">{title}</h1> : <Bar className={kind === 'record' ? 'h-[40px] w-full max-w-md' : 'h-[42px] w-60 md:h-[54px]'} />}
+            {kind === 'record' ? <div className="lm-band-back"><Bar className="h-[20px] w-32" /></div> : null}
+            <div className={logo ? 'lm-band-named' : undefined}>
+              {logo ? <span aria-hidden="true" data-size="xl" className="lm-agent-logo lm-skeleton" /> : null}
+              {title ? <h1 className="lm-band-title">{title}</h1> : <Bar className={kind === 'record' ? 'h-[34px] w-full max-w-md md:h-[40px]' : 'h-[42px] w-60 md:h-[54px]'} />}
+            </div>
             {sub ? <p className="lm-band-sub">{sub}</p> : <Bar className={`mt-2.5 w-full max-w-sm ${SUB[lines]}`} />}
           </div>
           {act ? <div className="lm-band-actions"><Bar className="h-[44px] w-28 md:h-[40px]" /></div> : null}

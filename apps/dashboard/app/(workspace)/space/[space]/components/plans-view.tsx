@@ -66,7 +66,7 @@ export function PlansView({ space, plans, canWrite }: { space: string; plans: Pl
             <li key={p.id} className="lm-item items-center lg:gap-x-8">
               <div className="lm-item-main">
                 <div className="flex flex-wrap items-center gap-2">
-                  <h2 className="lm-item-title min-w-0">
+                  <h2 data-title={`/space/${space}/plans/${encodeURIComponent(p.id)}`} className="lm-item-title min-w-0">
                     <Link prefetch={false} href={`/space/${space}/plans/${encodeURIComponent(p.id)}`} className={`rounded-[var(--radius-sm)] hover:underline ${FOCUS}`}>
                       {p.title}
                     </Link>

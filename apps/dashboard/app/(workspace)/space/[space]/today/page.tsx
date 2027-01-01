@@ -99,7 +99,7 @@ export default async function TodayPage({ params }: { params: Promise<{ space: s
                 {cards.map((c, i) => (
                   <li key={c.key} className="lm-soft lm-need">
                     <NeedChip kind={c.kind}>{c.chip}</NeedChip>
-                    <h3 className="lm-card-title">{c.title}</h3>
+                    <h3 data-title={c.href.split('#')[0]} className="lm-card-title">{c.title}</h3>
                     {c.body ? <p className="line-clamp-3 text-sm text-[var(--text-muted)]">{c.body}</p> : null}
                     <div className="mt-auto flex flex-wrap items-center gap-3 pt-1">
                       <p className="flex min-w-0 flex-1 basis-48 items-center gap-2 text-xs text-[var(--text-muted)]">
@@ -126,7 +126,7 @@ export default async function TodayPage({ params }: { params: Promise<{ space: s
                         <li key={a.id}>
                           <Link href={`${base}/agents/${encodeURIComponent(a.id)}`} className="lm-agent-row">
                             <AgentLogo id={a.id} />
-                            <span className="min-w-0 flex-1"><b className="block truncate text-sm font-semibold text-[var(--text)]">{a.id}</b><span className="line-clamp-2 text-[13px] text-[var(--text-muted)]">{a.doing || (a.job ? `On ${a.job}` : 'Nothing recorded')}</span></span>
+                            <span className="min-w-0 flex-1"><b data-title={`${base}/agents/${encodeURIComponent(a.id)}`} className="block truncate text-sm font-semibold text-[var(--text)]">{a.id}</b><span className="line-clamp-2 text-[13px] text-[var(--text-muted)]">{a.doing || (a.job ? `On ${a.job}` : 'Nothing recorded')}</span></span>
                             <span className="shrink-0 text-right text-xs text-[var(--text-muted)]"><span className="lm-presence-dot" data-state={p.state}>{p.label}</span><span className="block">{updatedLabel(a.seen)}</span></span>
                           </Link>
                         </li>
@@ -173,7 +173,7 @@ export default async function TodayPage({ params }: { params: Promise<{ space: s
                   {waits.slice(0, WAITS_SHOWN).map((j) => (
                     <li key={j.id} className="lm-soft flex flex-wrap items-center gap-4 px-5 py-4">
                       <div className="min-w-0 flex-1 basis-56 space-y-1">
-                        <h3 className="text-[15px] font-semibold text-[var(--text)] [overflow-wrap:anywhere]">{j.title || j.id}</h3>
+                        <h3 data-title={`${base}/work/${encodeURIComponent(j.id)}`} className="text-[15px] font-semibold text-[var(--text)] [overflow-wrap:anywhere]">{j.title || j.id}</h3>
                         <p className="text-xs text-[var(--text-muted)]">{[j.plan || 'No plan', j.owner ? who(j.owner) : 'Owner not assigned', j.since ? `blocked ${relativeTime(j.since, now)}` : null].filter(Boolean).join(' · ')}</p>
                         <p className="line-clamp-4 text-[13px] text-[var(--text)] [overflow-wrap:anywhere]">{blockedReason(j.blocked_on)}</p>
                       </div>
