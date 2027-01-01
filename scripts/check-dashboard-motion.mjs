@@ -1,5 +1,6 @@
 #!/usr/bin/env node
 // Checks the page changes of the dashboard in a real browser: outline, Back, scroll place, redirects and presses.
+//   npm run check:motion -- live   runs only the checks of live changes, and `pages` only those of page changes
 //   npm run check:motion          needs `npm ci` here and in apps/dashboard, and an installed Chrome
 // The dashboard needs a sign-in, so this builds a copy in a temporary folder. In that copy only, sample data
 // replaces the store and a fixed demo person replaces the sign-in. It listens on 127.0.0.1 and is removed at the end.
@@ -75,7 +76,8 @@ import { PATH_HEADER, safeReturnTo, spacePath, validSpaceId } from './routes.mjs
 export { safeReturnTo, spacePath, validSpaceId };
 export type SpaceAction = string;
 const G = globalThis as any;
-const redis = async (...a: any[]) => { G.__sample ??= import(/* turbopackIgnore: true */ ${JSON.stringify(seed)}).then((m) => m.seed()); return (await G.__sample)(...a); };
+// Each space has its own store, so a check that saves does not change the page of another check.
+const redisOf = (space: string) => async (...a: any[]) => { const all = (G.__sample ??= {}); all[space] ??= import(/* turbopackIgnore: true */ ${JSON.stringify(seed)}).then((m) => m.seed()); return (await all[space])(...a); };
 const permissions = Object.fromEntries(['canWrite', 'canApprove', 'canExport', 'canImport', 'canManageConnections', 'canManageMembers', 'canShareSnapshot', 'canTransfer', 'canCreateSpace'].map((k) => [k, true]));
 export async function requireSession(_r?: string): Promise<any> { return { req: { headers: {} }, session: { userId: 'u1', status: 'signed-in' } }; }
 export const requireSuspended = requireSession;
@@ -88,9 +90,20 @@ export const requireSpace = cache(async (space: string, _a: any = 'read'): Promi
     if (what === 'crash' && path.endsWith(on)) throw new Error('check');
     if (what === 'go' && path.endsWith(on)) redirect('/space/' + space + '/' + to);
   }
-  return { workspaceId: 'w1', spaceId: space, namespace: 'fieldnotes', person: 'human:admin', userId: 'u1', role: 'owner', isFleetAdmin: false, permissions, redis, space: { id: space, name: 'Field Notes', status: 'active' }, workspace: { id: 'w1', name: 'Demo' } };
+  return { workspaceId: 'w1', spaceId: space, namespace: 'fieldnotes', person: 'human:admin', userId: 'u1', role: 'owner', isFleetAdmin: false, permissions, redis: redisOf(space), revalidate: async () => {}, space: { id: space, name: 'Field Notes', status: 'active' }, workspace: { id: 'w1', name: 'Demo' } };
 });
 `);
+  // Saves go to the sample store too.
+  const actions = join(app, "app/api/space/[space]/actions/route.ts");
+  const route = readFileSync(actions, "utf8");
+  if (!route.includes("customerRedis(process.env)")) throw new Error("The actions route changed: the store was not found.");
+  writeFileSync(actions, route.replace("customerRedis(process.env)", "viewer.redis"));
+  // The store and the routes load this file apart from each other, so its list of scripts is shared.
+  const lua = join(dir, "src/lib/lua-scripts.mjs");
+  const list = "const scripts = new Map();";
+  const scripts = readFileSync(lua, "utf8");
+  if (!scripts.includes(list)) throw new Error("src/lib/lua-scripts.mjs changed: the list of scripts was not found.");
+  writeFileSync(lua, scripts.replace(list, "const scripts = (globalThis.__sampleScripts ??= new Map());"));
   const built = spawnSync(process.execPath, ["node_modules/next/dist/bin/next", "build"], { cwd: app, encoding: "utf8" });
   if (built.status !== 0) throw new Error(`The copy does not build.\n${(built.stdout + built.stderr).slice(-3000)}`);
   return app;
@@ -99,7 +112,7 @@ export const requireSpace = cache(async (space: string, _a: any = 'read'): Promi
 async function check(browser) {
   let failed = 0;
   const say = (name, ok, more = "") => { if (!ok) failed += 1; console.log(ok ? "ok  " : "FAIL", name, more); };
-  const open = async (page, { wait = 0, mode, size = { width: 1440, height: 900 }, reduced = false } = {}) => {
+  const open = async (page, { wait = 0, mode, size = { width: 1440, height: 900 }, reduced = false, space = "fieldnotes" } = {}) => {
     const context = await browser.newContext({ viewport: size, reducedMotion: reduced ? "reduce" : "no-preference" });
     // Notes each movement that a page starts. `from` is where the element comes from.
     await context.addInitScript(() => {
@@ -109,7 +122,7 @@ async function check(browser) {
         const a = animate.call(this, frames, options);
         const from = frames?.[0] ?? {};
         const kind = from.transformOrigin ? "title" : from.backgroundPosition ? "picture" : options.delay !== undefined ? "row" : from.transform ? "content" : "fade";
-        const note = { kind, text: this.textContent.trim().slice(0, 80), from: from.transform ?? "", at: performance.now(), outline: Boolean(this.closest('[tabindex="-1"]')) };
+        const note = { kind, text: this.textContent.trim().slice(0, 80), from: from.transform ?? "", id: options.id ?? "", row: this.dataset.liveRow ?? "", list: this.hasAttribute("data-live-list"), at: performance.now(), outline: Boolean(this.closest('[tabindex="-1"]')) };
         window.moves.push(note);
         requestAnimationFrame(() => { note.wider = document.documentElement.scrollWidth - document.documentElement.clientWidth; });
         queueMicrotask(() => { note.start = a.currentTime; });
@@ -122,7 +135,7 @@ async function check(browser) {
     if (mode) await set("mode", mode);
     const p = await context.newPage();
     p.setDefaultTimeout(10000);
-    await p.goto(BASE + SPACE + page);
+    await p.goto(`${BASE}/space/${space}/${page}`);
     await p.waitForSelector("main h1:visible");
     await p.waitForTimeout(500);
     await set("wait", wait);
@@ -135,7 +148,7 @@ async function check(browser) {
     p.back = () => p.evaluate(() => window.history.back());
     p.moves = (kind) => p.evaluate((k) => window.moves.filter((m) => !k || m.kind === k), kind);
     p.forget = () => p.evaluate(() => { window.moves.length = 0; });
-    p.rest = () => p.evaluate(() => [...document.querySelectorAll("main *")].filter((el) => el.getAnimations().some((a) => !(a instanceof CSSAnimation) && !(a instanceof CSSTransition))).length);
+    p.rest = () => p.evaluate(() => [...document.querySelectorAll("main *")].filter((el) => el.getAnimations().some((a) => a.id !== "tint" && !(a instanceof CSSAnimation) && !(a instanceof CSSTransition))).length);
     p.head = () => p.evaluate(() => { const el = [...document.querySelectorAll("main h1")].find((h) => h.getClientRects().length); const r = el.getBoundingClientRect(); return { text: el.textContent, left: r.left, top: r.top }; });
     /** The first record on this page that opens at its top: the title in its row, and the link to it. */
     p.record = (kind) => p.evaluate((part) => {
@@ -430,11 +443,237 @@ async function check(browser) {
       say(`speed at ${size.width} px with a CPU 4 times slower`, Math.max(...answer) < 100 && answer.every(Boolean), `answers ${answer.join(" ")} ms, middle frame ${Math.round(frames[frames.length >> 1])} ms, slowest ${frames.slice(-4).map(Math.round).join(" ")} ms`);
     }),
   );
-  const next = cases.values();
+  const only = process.argv[2];
+  const next = (only === "live" ? [] : cases).concat(only === "pages" ? [] : liveCases(open, say)).values();
   await Promise.all(Array.from({ length: 5 }, async () => {
     for (const run of next) await run().catch((e) => say("a check stopped", false, e.message.split("\n")[0]));
   }));
   return failed;
+}
+
+/** What another person changes while the page is open. Each check has its own space. */
+function liveCases(open, say) {
+  const wide = { width: 1440, height: 900 };
+  const phone = { width: 390, height: 844 };
+  let spaces = 0;
+  const start = async (page, options = {}) => {
+    spaces += 1;
+    const space = `live-${spaces}`;
+    const p = await open(page, { ...options, space });
+    // The first page of a space waits for its sample data.
+    await p.waitForSelector("[data-page] h1:visible");
+    await p.waitForTimeout(500);
+    /** Saves as another browser does: this page does not know of it before its next live check. */
+    p.write = (op, fields) => p.evaluate(async ([url, body]) => {
+      const res = await fetch(url, { method: "POST", headers: { "Content-Type": "application/json", "X-LogMem-Intent": "work" }, body: JSON.stringify(body) });
+      if (!res.ok) throw new Error(`save ${res.status} ${await res.text()}`);
+    }, [`/api/space/${space}/actions`, { ...fields, op }]);
+    p.add = (job) => p.write("create_job", { job, title: `Check ${job}` });
+    p.finish = (job) => p.write("confirm_done", { job });
+    p.list = () => p.click('button[aria-pressed]:has-text("List")');
+    p.row = (job) => p.locator(`[data-live-row="${job}"]`);
+    p.button = () => p.locator(".lm-new-items button");
+    /** Marks each row, so a row that React builds again is found. */
+    p.mark = (sel) => p.evaluate((q) => { const rows = [...document.querySelectorAll(q)]; for (const el of rows) el.marked = true; return rows.length; }, sel);
+    p.marked = (sel) => p.evaluate((q) => [...document.querySelectorAll(q)].filter((el) => el.marked).length, sel);
+    /** The first whole row on screen. */
+    p.line = () => p.evaluate(() => { const el = [...document.querySelectorAll("main [data-live-row]")].find((x) => x.getBoundingClientRect().top >= 0 && x.getClientRects().length); window.line = el; return el.getBoundingClientRect().top; });
+    p.moved = () => p.evaluate(() => (window.line.isConnected ? window.line.getBoundingClientRect().top : NaN));
+    await p.evaluate(() => window.dispatchEvent(new WheelEvent("wheel")));
+    return p;
+  };
+  const noChromePlace = (p) => p.addStyleTag({ content: "* { overflow-anchor: none !important; }" });
+  const near = (a, b) => Math.abs(a - b) <= 1;
+
+  return [
+    ...[wide, phone].map((size) => async () => {
+      const at = `at ${size.width} px`;
+      const p = await start("work", { size });
+      await p.list();
+      const chip = () => p.locator('[aria-label="Filter jobs by state"] button').first().textContent();
+      await p.add("zero");
+      await p.row("zero").waitFor();
+      await p.click('[aria-label="Filter jobs by state"] button:has-text("Open")');
+      await p.waitForTimeout(300);
+      const open = await p.mark("main [data-live-row]");
+      const before = parseInt((await chip()).replace(/\D/g, ""), 10);
+      await p.forget();
+      await p.add("one");
+      await p.row("one").waitFor();
+      const moves = await p.moves();
+      await p.waitForTimeout(500);
+      say(`live ${at}: a new job slides in with a tint`, moves.some((m) => m.row === "one" && m.id === "tint") && moves.some((m) => m.row === "one" && m.kind === "content"), `${moves.length} movements`);
+      say(`live ${at}: the other rows stay, and nothing stays moved`, open > 0 && (await p.marked("main [data-live-row]")) === open && (await p.rest()) === 0, `${open} rows`);
+      say(`live ${at}: the count ticks to the new number`, parseInt((await chip()).replace(/\D/g, ""), 10) === before + 1 && moves.some((m) => m.from === "translateY(40%)"), `${before} to ${await chip()}`);
+      await p.forget();
+      await p.evaluate(() => { const el = document.querySelector('[data-live-row="one"]'); window.end = 0; new MutationObserver(() => { if (el.hasAttribute("data-gone") && !window.end) window.end = performance.now(); if (!el.isConnected && !window.out) window.out = performance.now() - window.end; }).observe(document.body, { subtree: true, childList: true, attributes: true, attributeFilter: ["data-gone"] }); });
+      await p.finish("one");
+      await p.row("one").waitFor({ state: "detached" });
+      const out = await p.evaluate(() => window.out);
+      await p.waitForTimeout(400);
+      say(`live ${at}: a finished job fades, and the gap closes`, out > 60 && out < 400 && (await p.rest()) === 0, `${Math.round(out)} ms`);
+    }),
+    async () => {
+      const p = await start("today");
+      // The sample day has no job update yet, and the list holds 6.
+      for (const n of [1, 2, 3, 4, 5, 6]) await p.add(`old-${n}`);
+      await p.waitForFunction(() => document.querySelectorAll(".lm-feed > li").length === 6);
+      const rows = await p.mark(".lm-feed > li");
+      await p.add("one");
+      await p.locator('.lm-feed > li:has-text("Check one")').first().waitFor();
+      await p.waitForTimeout(600);
+      say("live Brief: a new entry replaces one Recent row", (await p.marked(".lm-feed > li")) === rows - 1 && (await p.locator(".lm-feed > li").count()) === rows, `${await p.marked(".lm-feed > li")} of ${rows} stay`);
+    },
+    async () => {
+      const p = await start("work");
+      await p.list();
+      let go;
+      const wait = new Promise((done) => { go = done; });
+      await p.route("**/pulse", async (route) => { await wait; await route.continue(); });
+      await p.forget();
+      for (const n of [1, 2, 3, 4, 5, 6]) await p.add(`six-${n}`);
+      go();
+      await p.row("six-6").waitFor();
+      const moves = await p.moves();
+      say("live: six new jobs show together with one fade", moves.filter((m) => m.list).length === 1 && !moves.some((m) => m.row) && (await p.locator('[data-live-row^="six-"]').count()) === 6, `${moves.length} movements`);
+    },
+    ...["activity", "work"].flatMap((page) => [wide, phone].flatMap((size) => [true, false].map((chrome) => async () => {
+      const name = `live ${page} at ${size.width} px${chrome ? "" : ", no scroll correction in the browser"}`;
+      const p = await start(page, { size });
+      if (page === "work") await p.list();
+      if (!chrome) await noChromePlace(p);
+      await p.evaluate(() => window.scrollTo(0, 500));
+      await p.waitForTimeout(200);
+      const line = await p.line();
+      await p.add("one");
+      await p.button().waitFor();
+      const label = (await p.button().textContent()).trim();
+      await p.waitForTimeout(300);
+      say(`${name}: the line that a person reads stays`, near(await p.moved(), line) && (await p.y()) > 200, `${line} to ${await p.moved()}`);
+      say(`${name}: the button says 1 new`, label === "1 new" && !(await p.locator('main [data-live-row]:has-text("Check one")').count()), label);
+      await p.button().click();
+      await p.waitForTimeout(500);
+      const seen = await p.evaluate(() => { const b = document.activeElement.getBoundingClientRect(); return { text: document.activeElement.textContent, inside: b.top >= 0 && b.bottom <= innerHeight }; });
+      say(`${name}: a click shows the new row, with the focus`, /Check one/.test(seen.text) && seen.inside && !(await p.button().count()), seen.text.slice(0, 40));
+    }))),
+    async () => {
+      const p = await start("work");
+      await p.list();
+      await p.evaluate(() => window.scrollTo(0, 500));
+      await p.add("one");
+      await p.button().waitFor();
+      await p.add("two");
+      await p.locator('.lm-new-items button:has-text("2 new")').waitFor();
+      await p.finish("one");
+      await p.waitForTimeout(3500);
+      const still = (await p.button().textContent()).trim();
+      await p.evaluate(() => window.scrollTo(0, 0));
+      await p.row("two").waitFor();
+      say("live: the number follows, and the rows come back at the top", /^[12] new$/.test(still) && !(await p.button().count()), still);
+    },
+    async () => {
+      const p = await start("work");
+      await p.list();
+      await p.focus("#next-work-search");
+      await p.add("one");
+      await p.button().waitFor();
+      const typing = await p.evaluate(() => document.activeElement.id === "next-work-search");
+      say("live: new rows wait while a person is in a field", typing && !(await p.row("one").count()));
+      await p.evaluate(() => document.activeElement.blur());
+      await p.row("one").waitFor();
+      say("  and show when the person leaves it", !(await p.button().count()));
+      await p.click('button:has-text("New task")');
+      await p.waitForSelector("dialog[open]");
+      await p.keyboard.type("Half a title");
+      await p.add("two");
+      await p.button().waitFor();
+      const kept = await p.evaluate(() => document.querySelector("dialog[open]").querySelector("input, textarea").value);
+      say("live: an open dialog keeps its text", kept === "Half a title" && !(await p.row("two").count()), kept);
+    },
+    async () => {
+      const p = await start("work");
+      await p.list();
+      const box = await p.locator("main [data-live-row]").nth(1).boundingBox();
+      const over = () => p.evaluate(([x, y]) => document.elementFromPoint(x, y)?.closest("[data-live-row]")?.dataset.liveRow, [box.x + 300, box.y + box.height / 2]);
+      const was = await over();
+      const count = () => p.locator('[aria-label="Filter jobs by state"] button').first().textContent();
+      const total = await count();
+      await p.add("one");
+      let same = true;
+      let after = 0;
+      for (let i = 0; after < 8 && i < 60; i += 1) {
+        await p.mouse.move(box.x + 300 + (i % 2), box.y + box.height / 2);
+        await p.waitForTimeout(150);
+        if ((await count()) !== total) after += 1;
+        same &&= (await over()) === was;
+      }
+      say("live: the row under the pointer stays", same && after === 8 && !(await p.row("one").count()) && !(await p.button().count()), was);
+      await p.row("one").waitFor({ timeout: 4000 });
+      say("  and the new row shows when the pointer rests", true);
+    },
+    async () => {
+      const p = await start("work");
+      await p.list();
+      await p.add("zero");
+      await p.add("one");
+      await p.row("one").waitFor();
+      await p.click('[aria-label="Filter jobs by state"] button:has-text("Open")');
+      await p.row("one").locator("a").first().focus();
+      await p.finish("one");
+      await p.waitForSelector('[data-live-row="one"][data-gone]');
+      await p.waitForTimeout(2500);
+      const kept = await p.evaluate(() => document.activeElement.closest("[data-live-row]")?.dataset.liveRow === "one");
+      await p.evaluate(() => document.activeElement.blur());
+      await p.row("one").waitFor({ state: "detached" });
+      say("live: a finished row stays while it has the focus", kept);
+    },
+    async () => {
+      const p = await start("work");
+      await p.add("one");
+      await p.row("one").waitFor();
+      const moves = await p.moves();
+      say("live board: a new card gets the tint", moves.some((m) => m.id === "tint"), `${moves.length} movements`);
+      await p.evaluate(() => window.scrollTo(0, 400));
+      await p.waitForTimeout(200);
+      const line = await p.line();
+      await p.add("two");
+      await p.button().waitFor();
+      await p.waitForTimeout(600);
+      say("live board: the card that a person reads stays", near(await p.moved(), line), `${line} to ${await p.moved()}`);
+    },
+    async () => {
+      const p = await start("work/i15-photos", { size: { width: 1000, height: 420 } });
+      const field = p.locator("#comment-text");
+      await field.fill("My own comment");
+      const sent = await p.evaluate(() => window.scrollY);
+      await p.click('button:has-text("Add comment")');
+      await p.locator('#comments li:has-text("My own comment")').waitFor({ timeout: 4000 });
+      say("live: the person's own comment never waits", sent > 200 && !(await p.button().count()), `scrolled ${sent} px`);
+    },
+    async () => {
+      const p = await start("work", { reduced: true });
+      await p.list();
+      await p.forget();
+      await p.add("one");
+      await p.row("one").waitFor();
+      await p.evaluate(() => window.scrollTo(0, 500));
+      await p.add("two");
+      await p.button().click();
+      await p.row("two").waitFor();
+      say("live: with reduced motion the rows change and nothing moves", !(await p.moves()).length);
+    },
+    async () => {
+      const p = await start("activity");
+      await (await p.context().newCDPSession(p)).send("Emulation.setCPUThrottlingRate", { rate: 4 });
+      await p.evaluate(() => { window.gaps = []; let was = performance.now(); const loop = (now) => { window.gaps.push([now, now - was]); was = now; requestAnimationFrame(loop); }; requestAnimationFrame(loop); });
+      await p.forget();
+      await p.add("one");
+      await p.locator('main [data-live-row]:has-text("Check one")').waitFor();
+      await p.waitForTimeout(600);
+      const slow = await p.evaluate(() => { const from = window.moves[0]?.at ?? 0; return window.gaps.filter(([at]) => at > from + 20 && at < from + 500).map(([, gap]) => Math.round(gap)).sort((a, b) => b - a).slice(0, 3); });
+      say("live: the movement is smooth with a CPU 4 times slower", slow[0] <= 50, `slowest ${slow.join(" ")} ms`);
+    },
+  ];
 }
 
 const dir = realpathSync(mkdtempSync(join(tmpdir(), "logmem-motion-")));
