@@ -1,5 +1,7 @@
 import { Suspense } from 'react';
+import { LiveHold } from '../../../../components/ui/live-list';
 import { LiveRefresh } from './components/live-refresh';
+import { NewItems } from './components/new-items';
 import { PageChange, PageStage } from './components/page-change';
 import { PageFallback } from './components/page-fallback';
 import { NavRail, type SwitcherSpace } from './components/nav-rail';
@@ -38,25 +40,28 @@ export default async function WorkspaceSpaceLayout({
   );
 
   return (
-    <PageChange>
-      <NavRail
-        space={space}
-        spaceName={spaceName}
-        spaces={switcherSpaces}
-        canCreateSpace={Boolean(viewer.permissions?.canCreateSpace)}
-        canImport={Boolean(viewer.permissions?.canImport)}
-      />
-      <div className="flex min-w-0 flex-1 flex-col overflow-x-clip">
-        <main className="mx-auto w-full max-w-[var(--content-max)] flex-1 p-4 pb-20 md:px-9 md:pb-10">
-          <LiveRefresh key={space} space={space} rev={rev} />
-          {/* On a click, PageStage hides the old page and shows the outline of the new one. The boundary
-              shows the same outline on the first load of a space. A loading.tsx would also replace the
-              page on a filter change, and it needs a request before the click. */}
-          <PageStage>
-            <Suspense fallback={<PageFallback />}>{children}</Suspense>
-          </PageStage>
-        </main>
-      </div>
-    </PageChange>
+    <LiveHold>
+      <PageChange>
+        <NavRail
+          space={space}
+          spaceName={spaceName}
+          spaces={switcherSpaces}
+          canCreateSpace={Boolean(viewer.permissions?.canCreateSpace)}
+          canImport={Boolean(viewer.permissions?.canImport)}
+        />
+        <div className="flex min-w-0 flex-1 flex-col overflow-x-clip">
+          <NewItems />
+          <main className="mx-auto w-full max-w-[var(--content-max)] flex-1 p-4 pb-20 md:px-9 md:pb-10">
+            <LiveRefresh key={space} space={space} rev={rev} />
+            {/* On a click, PageStage hides the old page and shows the outline of the new one. The boundary
+                shows the same outline on the first load of a space. A loading.tsx would also replace the
+                page on a filter change, and it needs a request before the click. */}
+            <PageStage>
+              <Suspense fallback={<PageFallback />}>{children}</Suspense>
+            </PageStage>
+          </main>
+        </div>
+      </PageChange>
+    </LiveHold>
   );
 }

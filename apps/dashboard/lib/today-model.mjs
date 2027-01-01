@@ -65,9 +65,19 @@ export function blockedRows(view, limit = 8) {
 }
 
 export function recentRows(view, limit = 12) {
-  const rows = Array.isArray(view?.recent) ? view.recent : [];
-  return rows.slice(0, limit).map((e, n) => ({
-    key: `${e.trail || "entry"}:${e.ts}:${n}`,
+  const rows = (Array.isArray(view?.recent) ? view.recent : []).slice(0, limit);
+  // A key never holds the position, or one new entry would replace every row. Copies count from the oldest.
+  const copies = new Map();
+  const keys = rows.map(() => "");
+  for (let i = rows.length - 1; i >= 0; i -= 1) {
+    const e = rows[i];
+    const key = [e.trail || "entry", e.ts, text(e.kind), text(e.where)].join(":");
+    const n = copies.get(key) ?? 0;
+    copies.set(key, n + 1);
+    keys[i] = n ? `${key}:${n}` : key;
+  }
+  return rows.map((e, i) => ({
+    key: keys[i],
     summary: text(e.summary) || "No summary recorded.",
     by: text(e.by) || null,
     where: text(e.where) || null,

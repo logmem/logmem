@@ -1,5 +1,6 @@
 // Moves the real elements of a page when it opens. No overlay, so a click works at any time. The new page is
 // on screen before a movement starts, and nothing waits for the end of one.
+import { canMove, curve } from '../../../../../components/ui/live-motion';
 import { MOVE_MS, ROW_MS, rowDelay, travelOf } from '../../../../../lib/motion-model.mjs';
 
 export type Move = 'across' | 'deeper' | 'back';
@@ -18,14 +19,6 @@ const CARDS = '.lm-job, .lm-agent-card, .lm-need, .lm-stat-tile';
 const ROWS = `${CARDS}, .lm-item, .lm-log-row, tbody > tr`;
 
 const running = new Set<Animation>();
-
-export const canMove = () =>
-  !document.hidden && 'animate' in Element.prototype && !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-
-function curve(name: string) {
-  const value = getComputedStyle(document.documentElement).getPropertyValue(name).trim();
-  return CSS.supports('transition-timing-function', value) ? value : 'ease-out';
-}
 
 /** Without `to`, the element ends where the page puts it. */
 function run(el: Element, from: Keyframe, options: KeyframeAnimationOptions, elapsed = 0, to: Keyframe = {}) {

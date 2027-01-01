@@ -51,7 +51,7 @@ export default async function ChannelPage({
 
       <section aria-labelledby="channel-log" className="space-y-3 pt-3">
         <h2 id="channel-log" className="scroll-mt-16 font-heading text-[var(--text)]">{older ? 'Older entries' : 'Log'}</h2>
-        <LogLine label={`Log of ${channel.isBoard ? 'Fleet truth' : `#${channel.id}`}`} now={now} entries={channel.entries} />
+        <LogLine label={`Log of ${channel.isBoard ? 'Fleet truth' : `#${channel.id}`}`} now={now} view={older ? before : ''} entries={channel.entries} />
         <div className="flex flex-wrap gap-2">
           {older && <Link href={`${href}#channel-log`} className={ACTION_BUTTON}>Newest entries</Link>}
           {channel.nextCursor && <Link href={`${href}?before=${channel.nextCursor}#channel-log`} className={ACTION_BUTTON}>Older entries</Link>}

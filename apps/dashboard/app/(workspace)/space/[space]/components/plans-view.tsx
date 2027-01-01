@@ -3,7 +3,7 @@
 import Link from 'next/link';
 import { useState } from 'react';
 import { Search } from 'lucide-react';
-import { AgeBucketChips, StatTile, StatePanel } from '../../../../../components/ui';
+import { AgeBucketChips, LiveList, StatTile, StatePanel } from '../../../../../components/ui';
 import { PRIORITIES, priorityLabel } from '../../../../../lib/plans-model.mjs';
 import type { PlanRow } from '../../../../../lib/server/plans';
 import { donePercent } from '../../../../../lib/work-model.mjs';
@@ -25,7 +25,7 @@ export function PlanProgress({ title, done, total }: { title: string; done: numb
   );
 }
 
-export function PlansView({ space, plans, canWrite }: { space: string; plans: PlanRow[]; canWrite: boolean }) {
+export function PlansView({ space, plans, canWrite, now }: { space: string; plans: PlanRow[]; canWrite: boolean; now: number }) {
   const priority = usePlanPriority(space);
   const [status, setStatus] = useState('all');
   const [query, setQuery] = useState('');
@@ -43,7 +43,7 @@ export function PlansView({ space, plans, canWrite }: { space: string; plans: Pl
   return (
     <>
       <WorkBar space={space} current="plans" parts={{ done: sum('done'), blocked: sum('blocked'), all: sum('total') }}>
-        <AgeBucketChips options={options} value={status} onChange={setStatus} ariaLabel="Filter plans by priority" />
+        <AgeBucketChips options={options} value={status} onChange={setStatus} ariaLabel="Filter plans by priority" at={now} />
         <label className="lm-bar-search">
           <Search aria-hidden="true" className="size-4 shrink-0" />
           <span className="sr-only">Search plans</span>
@@ -61,7 +61,7 @@ export function PlansView({ space, plans, canWrite }: { space: string; plans: Pl
       {shown.length === 0 ? (
         <StatePanel variant="empty" title="No plans match." detail="Clear the search or pick All." />
       ) : (
-        <ul className="lm-soft lm-brief-panel lm-list">
+        <LiveList ids={shown.map((p) => p.id)} at={now} view={`${status}|${q}`} className="lm-soft lm-brief-panel lm-list">
           {shown.map((p) => (
             <li key={p.id} className="lm-item items-center lg:gap-x-8">
               <div className="lm-item-main">
@@ -84,7 +84,7 @@ export function PlansView({ space, plans, canWrite }: { space: string; plans: Pl
               {canWrite && (p.general ? <span className="hidden w-[270px] lg:block" /> : <PlanPriority plan={p} priority={priority} />)}
             </li>
           ))}
-        </ul>
+        </LiveList>
       )}
       <p className="px-2 pb-4 text-[13px] text-[var(--text-muted)]">Every job belongs to one plan. Only one plan can be Top priority.</p>
       {priority.overlays}

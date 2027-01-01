@@ -12,7 +12,7 @@ export const maxDuration = 60;
 export default async function PlansPage({ params }: { params: Promise<{ space: string }> }) {
   const { space } = await params;
   const viewer = await requireSpace(space, 'read');
-  const { plans, canWrite, unavailable } = await getPlans(space);
+  const { plans, canWrite, unavailable, now } = await getPlans(space);
 
   return (
     <div className="space-y-3.5 font-sans">
@@ -29,7 +29,7 @@ export default async function PlansPage({ params }: { params: Promise<{ space: s
           {canWrite && <SeedCard project={viewer.space.name} />}
         </>
       ) : (
-        <PlansView space={space} plans={plans} canWrite={canWrite} />
+        <PlansView space={space} plans={plans} canWrite={canWrite} now={now} />
       )}
     </div>
   );

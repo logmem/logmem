@@ -3,7 +3,7 @@
 import { useState } from 'react';
 import Link from 'next/link';
 import { Search } from 'lucide-react';
-import { AgeBucketChips, AgentLogo, CopyId, ROW_BUTTON, StatePanel } from '../../../../../components/ui';
+import { AgeBucketChips, AgentLogo, CopyId, LiveList, ROW_BUTTON, StatePanel } from '../../../../../components/ui';
 import { AGENT_FILTERS, agentStatus, filterAgents } from '../../../../../lib/agents-model.mjs';
 import { relativeTime, shortName } from '../../../../../lib/inbox-model.mjs';
 import type { AgentRow } from '../../../../../lib/server/agents';
@@ -35,12 +35,13 @@ export function AgentsTableView({ space, agents, now }: { space: string; agents:
     count: filterAgents(agents, { filter: String(id) }).length,
     alwaysEnabled: id === 'all',
   }));
+  const list = { ids: shown.map((a) => a.id), at: now, view: `${filter}|${query}` };
   const about = (a: AgentRow) => (a.surface ? `via ${a.surface}` : a.role || `agent:${a.id}`);
 
   return (
     <>
       <div className="lm-bar">
-        <AgeBucketChips options={options} value={filter} onChange={setFilter} ariaLabel="Filter agents" />
+        <AgeBucketChips options={options} value={filter} onChange={setFilter} ariaLabel="Filter agents" at={now} />
         <label className="lm-bar-search">
           <Search aria-hidden="true" className="size-4 shrink-0" />
           <span className="sr-only">Search agents</span>
@@ -55,7 +56,7 @@ export function AgentsTableView({ space, agents, now }: { space: string; agents:
       {shown.length === 0 ? (
         <StatePanel variant="empty" title="No agents match." detail="Clear the search or pick All." />
       ) : view === 'cards' ? (
-        <ul aria-label="Agent roster" className="lm-agent-grid">
+        <LiveList {...list} at={now} aria-label="Agent roster" className="lm-agent-grid">
           {shown.map((a) => {
             const status = agentStatus(a);
             return (
@@ -78,7 +79,7 @@ export function AgentsTableView({ space, agents, now }: { space: string; agents:
               </li>
             );
           })}
-        </ul>
+        </LiveList>
       ) : (
         <section aria-label="Agent table" className="lm-soft overflow-hidden">
           <div className="overflow-x-auto">
@@ -88,7 +89,7 @@ export function AgentsTableView({ space, agents, now }: { space: string; agents:
                   {['Agent', 'Status', 'Current work', 'Last recap', 'Updated', 'Actions'].map((h) => <th key={h} scope="col" className="px-4 pb-2 pt-4 font-medium">{h}</th>)}
                 </tr>
               </thead>
-              <tbody>
+              <LiveList as="tbody" {...list} at={now}>
                 {shown.map((a) => {
                   const status = agentStatus(a);
                   return (
@@ -115,7 +116,7 @@ export function AgentsTableView({ space, agents, now }: { space: string; agents:
                     </tr>
                   );
                 })}
-              </tbody>
+              </LiveList>
             </table>
           </div>
         </section>

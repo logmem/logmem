@@ -1,10 +1,12 @@
 'use client';
 
 import * as React from 'react';
-import { useId, useMemo, useRef, useState } from 'react';
+import { useId, useMemo, useState } from 'react';
 import { ChevronDown } from 'lucide-react';
 import { cn } from '../../lib/utils';
 import { AgentLogo } from './agent-logo';
+import { Count } from './count';
+import { LiveMotion, useLiveRows } from './live-list';
 
 export interface ActivityTimelineEvent {
   id: string;
@@ -24,8 +26,11 @@ export interface ActivityTimelineEvent {
 
 export interface ActivityTimelineProps {
   events: ActivityTimelineEvent[];
+  /** The server time of the events. */
   now: number;
   label: string;
+  /** The filters and the page of the log. */
+  view?: string;
   timeZone?: string;
   locale?: string;
   defaultExpanded?: string[];
@@ -94,7 +99,7 @@ function ActivityRow({
   );
 
   return (
-    <li data-slot="activity-timeline-item">
+    <li data-slot="activity-timeline-item" data-live-row={row.id}>
       <AgentLogo id={row.by ?? row.actor} size="lg" />
       <div className="min-w-0 flex-1">
         {row.detail ? (
@@ -120,6 +125,7 @@ export function ActivityTimeline({
   events,
   now,
   label,
+  view,
   timeZone = 'UTC',
   locale = 'en-US',
   defaultExpanded = [],
@@ -128,7 +134,9 @@ export function ActivityTimeline({
 }: ActivityTimelineProps) {
   const id = useId();
   const Heading = `h${headingLevel}` as const;
-  const scrollerRef = useRef<HTMLDivElement>(null);
+  // One list for all days, because a new entry can start a new day.
+  const { rows: drawn, motion } = useLiveRows(events, (event) => event.id, { at: now, view, capped: true });
+  const scrollerRef = motion.root;
   const [expanded, setExpanded] = useState<Set<string>>(() => new Set(defaultExpanded));
 
   const groups = useMemo<Group[]>(() => {
@@ -141,7 +149,7 @@ export function ActivityTimeline({
       timeZone,
     });
     const byDay = new Map<string, Row[]>();
-    [...events]
+    [...drawn]
       .map((event) => ({ ...event, time: new Date(event.at).getTime() }))
       .filter((event) => Number.isFinite(event.time) && event.time > 0)
       .sort((a, b) => b.time - a.time)
@@ -161,7 +169,7 @@ export function ActivityTimeline({
             ? 'Yesterday'
             : heading.format(new Date(rows[0].time)),
     }));
-  }, [events, now, timeZone, locale]);
+  }, [drawn, now, timeZone, locale]);
 
   const formats = useMemo(
     () => ({
@@ -209,12 +217,13 @@ export function ActivityTimeline({
   }
 
   return (
-    <div ref={scrollerRef} data-slot="activity-timeline" role="region" aria-label={label} onKeyDown={onKeyDown} className={cn('space-y-3.5', className)}>
+    <LiveMotion motion={motion}>
+    <div ref={scrollerRef as React.RefObject<HTMLDivElement | null>} data-slot="activity-timeline" role="region" aria-label={label} onKeyDown={onKeyDown} className={cn('space-y-3.5', className)}>
       {groups.map((group) => (
         <section key={group.day} aria-labelledby={`${id}-${group.day}`} className="lm-soft lm-brief-panel">
           <div className="lm-brief-head">
             <Heading id={`${id}-${group.day}`} className="font-heading text-[var(--text)]">{group.label}</Heading>
-            <span className="text-[13px] tabular-nums text-[var(--text-muted)]">{group.rows.length} {group.rows.length === 1 ? 'update' : 'updates'}</span>
+            <span className="text-[13px] text-[var(--text-muted)]"><Count value={group.rows.length} at={now} /> {group.rows.length === 1 ? 'update' : 'updates'}</span>
           </div>
           <ol className="lm-log">
             {group.rows.map((row) => {
@@ -241,6 +250,7 @@ export function ActivityTimeline({
         </section>
       ))}
     </div>
+    </LiveMotion>
   );
 }
 

@@ -5,6 +5,8 @@ import { AnimatePresence, LayoutGroup, motion, useMotionValue, useReducedMotion 
 import Link from 'next/link';
 import { CalendarDays, GripVertical, Plus } from 'lucide-react';
 import { AgentLogo } from './agent-logo';
+import { Count } from './count';
+import { LiveMotion, useLiveRows } from './live-list';
 import { ROW_QUIET } from './row-button';
 
 function cn(...classes: Array<string | false | null | undefined>) {
@@ -62,6 +64,10 @@ export interface KanbanBoardProps extends React.HTMLAttributes<HTMLDivElement> {
   /** Shows "Add task" in the column a new task lands in. */
   addTask?: { columnId: string; onAdd: () => void };
   label?: string;
+  /** The server time of the columns. */
+  at?: number;
+  /** The filters of the board. */
+  view?: string;
 }
 
 type Drag = { task: KanbanTask; from: string; to: string; width: number };
@@ -78,9 +84,17 @@ function swallowClick() {
 
 export const KanbanBoard = React.forwardRef<HTMLDivElement, KanbanBoardProps>(
   function KanbanBoard(
-    { columns, onMove, renderActions, addTask, label = "Project board", className, ...props },
+    { columns: given, onMove, renderActions, addTask, label = "Project board", at = 0, view, className, ...props },
     ref,
   ) {
+    // The cards move with the library of this board, so a live update only holds new cards back and tints them.
+    // While a person uses the board, each card keeps its column. A move of the person ends that.
+    const { rows, motion: live } = useLiveRows(
+      given.flatMap((col) => col.tasks.map((task) => ({ task, col: col.id }))),
+      (row) => row.task.id,
+      { at, view, freeze: true, moves: false, mark: (row) => `${row.task.id}@${row.col}` },
+    );
+    const columns = given.map((col) => ({ ...col, tasks: rows.filter((row) => row.col === col.id).map((row) => row.task) }));
     // With no place to save a move, or with one column, a card has no grip.
     const movable = Boolean(onMove) && columns.length > 1;
     /** The card under the pointer. */
@@ -227,7 +241,8 @@ export const KanbanBoard = React.forwardRef<HTMLDivElement, KanbanBoardProps>(
     const going = drag ?? held;
     return (
       <div ref={ref} className={cn("w-full text-[var(--text)]", drag && "select-none", className)} {...props}>
-        <div role="group" aria-label={label} className="lm-board" data-one={columns.length === 1 || undefined}>
+        <LiveMotion motion={live}>
+        <div ref={live.root as React.RefObject<HTMLDivElement | null>} role="group" aria-label={label} className="lm-board" data-one={columns.length === 1 || undefined}>
           <LayoutGroup>
             {columns.map((col) => {
               return (
@@ -244,7 +259,7 @@ export const KanbanBoard = React.forwardRef<HTMLDivElement, KanbanBoardProps>(
                 >
                   <h2 id={`${uid}-${col.id}`} className="lm-board-head">
                     <i aria-hidden="true" data-stage={col.id} />
-                    {col.name} <span className="tabular-nums">{col.tasks.length}</span>
+                    {col.name} <span><Count value={given.find((c) => c.id === col.id)!.tasks.length} at={at} /></span>
                   </h2>
 
                   <div className="lm-board-cards">
@@ -254,6 +269,7 @@ export const KanbanBoard = React.forwardRef<HTMLDivElement, KanbanBoardProps>(
                         key={task.id}
                         layout
                         data-kanban-card={task.id}
+                        data-live-row={task.id}
                         data-lifted={drag?.task.id === task.id || undefined}
                         aria-busy={task.busy || undefined}
                         onPointerDown={movable ? (e) => startDrag(e, task, col.id) : undefined}
@@ -294,6 +310,7 @@ export const KanbanBoard = React.forwardRef<HTMLDivElement, KanbanBoardProps>(
             })}
           </LayoutGroup>
         </div>
+        </LiveMotion>
 
         <AnimatePresence>
           {drag && (

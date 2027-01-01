@@ -14,7 +14,7 @@ import { MoveDialog, MoveMenu, STAGES, useJobMoves, type MoveNotice } from './mo
 import { StageChip } from './stage-chip';
 import { useSpaceAction } from './use-space-action';
 import { WorkBar } from './work-bar';
-import { ActionDialog, AgeBucketChips, AgentLogo, CopyId, InboxUndoToast, PageHeader, StatePanel, StatusStrip } from '../../../../../components/ui';
+import { ActionDialog, AgeBucketChips, AgentLogo, CopyId, InboxUndoToast, LiveList, PageHeader, StatePanel, StatusStrip } from '../../../../../components/ui';
 import KanbanBoard, { type KanbanColumn, type KanbanTask } from '@/components/ui/kanban-board';
 
 type Show = 'all' | 'attention' | 'late' | 'blocked' | 'active' | 'open' | 'done';
@@ -96,6 +96,8 @@ export function WorkView({
   const chips = useMemo(() => showCounts(matching, today) as Record<Show, number>, [matching, today]);
   const choices = useMemo(() => workChoices(jobs, filters) as { plans: string[]; tracks: [string, string][]; owners: string[] }, [jobs, filters]);
   const narrowed = Boolean(filters.plan || filters.track || filters.owner || filters.q);
+  /** Another filter is another list. */
+  const view = workQuery(filters) as string;
   const ownerName = (j: WorkJob) => whoLabel(ownerRef(j), person);
 
   const columns: KanbanColumn[] = useMemo(() => {
@@ -195,7 +197,7 @@ export function WorkView({
       >
         {jobs.length > 0 ? (
           <>
-            <AgeBucketChips options={options} value={show} onChange={(next) => set({ show: next })} ariaLabel="Filter jobs by state" />
+            <AgeBucketChips options={options} value={show} onChange={(next) => set({ show: next })} ariaLabel="Filter jobs by state" at={now} />
             <div role="group" aria-label="Narrow the jobs" className="lm-bar-fields">
               <label className="lm-bar-search">
                 <Search aria-hidden="true" className="size-4 shrink-0" />
@@ -238,12 +240,14 @@ export function WorkView({
         <KanbanBoard
           columns={columns}
           label="Space Work Board"
+          at={now}
+          view={view}
           onMove={canWrite ? move : undefined}
           renderActions={(task) => jobAction(jobs.find((j) => j.id === task.id))}
           addTask={canWrite ? { columnId: 'open', onAdd: newTask } : undefined}
         />
       ) : (
-        <ul className="lm-soft lm-brief-panel lm-list">
+        <LiveList ids={shown.map((j) => j.id)} at={now} view={view} className="lm-soft lm-brief-panel lm-list">
           {shown.map((j) => (
             <li key={j.id} className="lm-item">
               <AgentLogo id={ownerRef(j)} size="lg" />
@@ -270,7 +274,7 @@ export function WorkView({
               </div>
             </li>
           ))}
-        </ul>
+        </LiveList>
       )}
       {overlays}
     </div>

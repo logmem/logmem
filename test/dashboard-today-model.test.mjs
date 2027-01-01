@@ -69,3 +69,16 @@ test("today screen reads the home view and has no fixed sample rows", () => {
     assert.equal(page.includes(word), false, `today page contains ${word}`);
   }
 });
+
+test("a new entry does not rename the rows below it", () => {
+  const a = { trail: "t1", ts: 1, kind: "done" }, b = { trail: "t2", ts: 2, kind: "done" };
+  const key = (rows, ts) => recentRows({ recent: rows }).find((r) => r.ts === ts).key;
+  assert.equal(key([a], 1), key([b, a], 1));
+});
+
+test("two entries with the same trail and time have different keys, counted from the oldest", () => {
+  const e = { trail: "t1", ts: 1, kind: "done" };
+  const keys = (rows) => recentRows({ recent: rows }).map((r) => r.key);
+  assert.equal(new Set(keys([e, { ...e }])).size, 2);
+  assert.equal(keys([e, { ...e }])[1], keys([e])[0]);
+});

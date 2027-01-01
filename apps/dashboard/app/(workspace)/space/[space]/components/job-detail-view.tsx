@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { useState } from 'react';
-import { AgentLogo, CopyId, InboxUndoToast, PageHeader, ROW_BUTTON } from '../../../../../components/ui';
+import { AgentLogo, CopyId, InboxUndoToast, LiveList, PageHeader, ROW_BUTTON } from '../../../../../components/ui';
 import { relativeTime, whoLabel } from '../../../../../lib/inbox-model.mjs';
 import type { Comments } from '../../../../../lib/server/discussion';
 import type { JobDetail } from '../../../../../lib/server/job-detail';
@@ -88,7 +88,7 @@ export function JobDetailView({ space, job, comments, older, person, canWrite, c
       {job.decisions.length > 0 && (
         <section aria-labelledby="job-decisions" className={CARD}>
           <h2 id="job-decisions" className="font-heading text-[var(--text)]">Decisions waiting</h2>
-          <ul className="lm-list mt-3">
+          <LiveList ids={job.decisions.map((d) => d.trail)} at={now} className="lm-list mt-3">
             {job.decisions.map((d) => (
               <li key={d.trail} className="lm-item items-center">
                 <div className="lm-item-main">
@@ -98,14 +98,14 @@ export function JobDetailView({ space, job, comments, older, person, canWrite, c
                 <Link href={`/space/${space}/inbox`} className={ROW_BUTTON}>Answer in Inbox</Link>
               </li>
             ))}
-          </ul>
+          </LiveList>
         </section>
       )}
 
       {job.tasks.length > 0 && (
         <section aria-labelledby="job-tasks" className={CARD}>
           <h2 id="job-tasks" className="font-heading text-[var(--text)]">Tasks for people</h2>
-          <ul className="lm-list mt-3">
+          <LiveList ids={job.tasks.map((t) => t.trail)} at={now} className="lm-list mt-3">
             {job.tasks.map((t) => (
               <li key={t.trail} className="lm-item items-center">
                 <div className="lm-item-main">
@@ -125,7 +125,7 @@ export function JobDetailView({ space, job, comments, older, person, canWrite, c
                 </div>
               </li>
             ))}
-          </ul>
+          </LiveList>
         </section>
       )}
 
@@ -143,6 +143,7 @@ export function JobDetailView({ space, job, comments, older, person, canWrite, c
         <LogLine
           label={`Log of ${job.title}`}
           now={now}
+          view={older ? log.log[0]?.key ?? 'older' : ''}
           entries={log.log.map((e) => ({ ...e, by: e.byRef, actor: whoLabel(e.byRef, person) ?? 'unknown' }))}
         />
         <div className="flex flex-wrap gap-2">

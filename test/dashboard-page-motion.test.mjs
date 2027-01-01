@@ -40,8 +40,8 @@ test("only a link to the top of a record has a title that travels", () => {
 
 test("one file moves the pages, and it obeys reduced motion and a hidden tab", () => {
   const src = read(`${S}/components/page-motion.ts`);
-  assert.match(src, /prefers-reduced-motion: reduce/);
-  assert.match(src, /document\.hidden/);
+  // canMove() is shared with the live changes, and test/dashboard-live-list.test.mjs checks it.
+  assert.ok((src.match(/canMove\(\)/g) || []).length >= 4);
   assert.match(src, /currentTime/);
   assert.doesNotMatch(read(`${S}/components/page-change.tsx`), /\.animate\(|lm-arrive/);
 });

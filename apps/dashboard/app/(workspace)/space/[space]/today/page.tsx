@@ -6,7 +6,7 @@ import type { RecentRow } from '../../../../../lib/server/today';
 import { placeOf, relativeTime } from '../../../../../lib/inbox-model.mjs';
 import { gauge, needCards, oldestRequest, presence, teamWaits, tiles, updatedLabel, whoLabel } from '../../../../../lib/brief-model.mjs';
 import { blockedReason, coverageNotice, recentRows } from '../../../../../lib/today-model.mjs';
-import { AgentLogo, KindChip, kindGroup, PageHeader, StatTile, StatePanel, RetryButton, StatusStrip } from '../../../../../components/ui';
+import { AgentLogo, Count, KindChip, kindGroup, LiveList, PageHeader, StatTile, StatePanel, RetryButton, StatusStrip } from '../../../../../components/ui';
 import { ACTION_BUTTON, MAIN_BUTTON } from '../components/action-button';
 import { BriefCharts } from '../components/brief-charts';
 import { BriefHero, NeedChip, type NeedCard } from '../components/brief-hero';
@@ -89,13 +89,13 @@ export default async function TodayPage({ params }: { params: Promise<{ space: s
         <>
           <section aria-labelledby="needs-h" className="space-y-3">
             <div className="flex flex-wrap items-center justify-between gap-3">
-              <h2 id="needs-h" className="font-heading text-[var(--text)]">Needs your attention <b className="font-normal text-[var(--text-muted)]">{needs.length}</b></h2>
+              <h2 id="needs-h" className="font-heading text-[var(--text)]">Needs your attention <b className="font-normal text-[var(--text-muted)]"><Count value={needs.length} /></b></h2>
               <Link href={`${base}/inbox`} className={LINK}>Open Inbox</Link>
             </div>
             {cards.length === 0 ? (
               <StatePanel variant="empty" title="Nothing in this space needs you now." detail="Decisions, tasks for a person and finished work to confirm appear here as soon as agents raise them." />
             ) : (
-              <ul className="grid gap-3.5 lg:grid-cols-2">
+              <LiveList ids={cards.map((c) => c.key)} at={now} className="grid gap-3.5 lg:grid-cols-2">
                 {cards.map((c, i) => (
                   <li key={c.key} className="lm-soft lm-need">
                     <NeedChip kind={c.kind}>{c.chip}</NeedChip>
@@ -110,7 +110,7 @@ export default async function TodayPage({ params }: { params: Promise<{ space: s
                     </div>
                   </li>
                 ))}
-              </ul>
+              </LiveList>
             )}
           </section>
 
@@ -119,7 +119,7 @@ export default async function TodayPage({ params }: { params: Promise<{ space: s
               <section aria-labelledby="agents-h" className="lm-soft lm-brief-panel">
                 <div className="lm-brief-head"><h2 id="agents-h" className="font-heading text-[var(--text)]">Agents</h2><Link href={`${base}/agents`} className={LINK}>View agents</Link></div>
                 {agents.length === 0 ? <p className="text-sm text-[var(--text-muted)]">No agents yet. Connect an agent and it appears here.</p> : (
-                  <ul className="divide-y divide-[var(--border)] border-t border-[var(--border)]">
+                  <LiveList ids={agents.slice(0, AGENTS_SHOWN).map((a) => String(a.id))} at={now} capped className="divide-y divide-[var(--border)] border-t border-[var(--border)]">
                     {agents.slice(0, AGENTS_SHOWN).map((a) => {
                       const p = presence(a);
                       return (
@@ -132,7 +132,7 @@ export default async function TodayPage({ params }: { params: Promise<{ space: s
                         </li>
                       );
                     })}
-                  </ul>
+                  </LiveList>
                 )}
                 {agents.length > AGENTS_SHOWN ? <p className="pt-2 text-xs text-[var(--text-muted)]">{agents.length - AGENTS_SHOWN} more on the Agents page.</p> : null}
               </section>
@@ -143,7 +143,7 @@ export default async function TodayPage({ params }: { params: Promise<{ space: s
             <section aria-labelledby="recent-h" className="lm-soft lm-brief-panel">
               <div className="lm-brief-head"><h2 id="recent-h" className="font-heading text-[var(--text)]">Recent</h2><span className="lm-live-now">Live</span></div>
               {recent.length === 0 ? <p className="text-sm text-[var(--text-muted)]">No job in this space has an update yet.</p> : (
-                <ol className="lm-feed">
+                <LiveList as="ol" ids={recent.map((e) => e.key)} at={now} capped className="lm-feed">
                   {recent.map((e) => {
                     const place = placeOf(e.where, base);
                     return (
@@ -153,7 +153,7 @@ export default async function TodayPage({ params }: { params: Promise<{ space: s
                       </li>
                     );
                   })}
-                </ol>
+                </LiveList>
               )}
               <Link href={`${base}/activity`} className={LINK}>View all activity →</Link>
             </section>
@@ -165,11 +165,11 @@ export default async function TodayPage({ params }: { params: Promise<{ space: s
           {blocked > 0 ? (
             <section aria-labelledby="waiting-h" className="space-y-3">
               <div className="flex flex-wrap items-center justify-between gap-3">
-                <h2 id="waiting-h" className="font-heading text-[var(--text)]">Waiting on your team <b className="font-normal text-[var(--text-muted)]">{waits.length}</b></h2>
+                <h2 id="waiting-h" className="font-heading text-[var(--text)]">Waiting on your team <b className="font-normal text-[var(--text-muted)]"><Count value={waits.length} /></b></h2>
                 <Link href={`${base}/work`} className={LINK}>{blocked === 1 ? 'See the blocked job in Work' : `See all ${blocked} blocked jobs in Work`}</Link>
               </div>
               {waits.length === 0 ? <p className="text-sm text-[var(--text-muted)]">Each blocked job waits on a task or a decision of a person.</p> : (
-                <ul className="grid gap-3.5 lg:grid-cols-2">
+                <LiveList ids={waits.slice(0, WAITS_SHOWN).map((j) => String(j.id))} at={now} capped className="grid gap-3.5 lg:grid-cols-2">
                   {waits.slice(0, WAITS_SHOWN).map((j) => (
                     <li key={j.id} className="lm-soft flex flex-wrap items-center gap-4 px-5 py-4">
                       <div className="min-w-0 flex-1 basis-56 space-y-1">
@@ -180,7 +180,7 @@ export default async function TodayPage({ params }: { params: Promise<{ space: s
                       <Link href={`${base}/work/${encodeURIComponent(j.id)}`} aria-label={`Review blocker: ${j.title || j.id}`} className={ACTION_BUTTON}>Review blocker</Link>
                     </li>
                   ))}
-                </ul>
+                </LiveList>
               )}
               {waits.length > WAITS_SHOWN ? <p className="text-sm text-[var(--text-muted)]">{waits.length - WAITS_SHOWN} more in Work.</p> : null}
             </section>

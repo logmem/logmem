@@ -8,9 +8,11 @@ import { placeOf, relativeTime, whoLabel } from '../../../../../lib/inbox-model.
 import type { ActivityEntry } from '../../../../../lib/server/activity';
 import {
   ActivityTimeline,
+  Count,
   CopyId,
   EntryRow,
   KindChip,
+  LiveList,
   StatePanel,
   type ActivityTimelineEvent,
 } from '../../../../../components/ui';
@@ -121,7 +123,7 @@ export function ActivityView({ space, by, agents, entries, nextCursor, coverageN
         <div role="group" aria-label="Filter activity by kind group" className="flex basis-full flex-wrap gap-1.5">
           {options.map(([id, label]) => (
             <button key={id} type="button" aria-pressed={group === id} disabled={id !== 'all' && group !== id && counts[id] === 0} onClick={() => setGroup(id)} className="lm-choice">
-              {label} <span className="font-normal tabular-nums">{counts[id]}</span>
+              {label} <span className="font-normal"><Count value={counts[id]} at={now} /></span>
             </button>
           ))}
           <select aria-label="Filter by agent" value={author ?? ''} onChange={(e) => pickAuthor(e.target.value)} className="lm-form-field max-md:basis-full md:ml-auto md:w-[180px]!">
@@ -143,9 +145,9 @@ export function ActivityView({ space, by, agents, entries, nextCursor, coverageN
       ) : shown.length === 0 ? (
         <StatePanel variant="empty" title="No entries in this filter." detail="Switch back to All to see every recorded event in this space." />
       ) : mode === 'timeline' ? (
-        <ActivityTimeline events={timelineEvents} now={now} timeZone="America/New_York" label="Space activity timeline" />
+        <ActivityTimeline events={timelineEvents} now={now} view={`${group}|${by ?? ''}`} timeZone="America/New_York" label="Space activity timeline" />
       ) : (
-        <ul className="overflow-hidden lm-soft">
+        <LiveList ids={shown.map((e) => e.key)} at={now} view={`${group}|${by ?? ''}`} capped className="overflow-hidden lm-soft">
           {shown.map((e) => (
             <EntryRow
               key={e.key}
@@ -161,7 +163,7 @@ export function ActivityView({ space, by, agents, entries, nextCursor, coverageN
               unverified={e.unverified}
             />
           ))}
-        </ul>
+        </LiveList>
       )}
 
       {cursor || note || error ? (
