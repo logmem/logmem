@@ -5,6 +5,9 @@ import { clerkMiddleware } from '@clerk/nextjs/server';
 import { NextResponse, type NextFetchEvent, type NextRequest } from 'next/server';
 import { INVITE_COOKIE, INVITE_PATH, inviteHandoff, PATH_HEADER, upgradeHandoff } from './lib/server/routes.mjs';
 
+// The marketing homepage (app/home/route.ts). logmem.si/ rewrites to it.
+const HOME_PATH = '/home';
+
 const withClerk = clerkMiddleware((_auth, req) => {
   const headers = new Headers(req.headers);
   // The settings address also holds the chosen plan. safeRenewTarget keeps only that.
@@ -14,6 +17,8 @@ const withClerk = clerkMiddleware((_auth, req) => {
 });
 
 export default function proxy(req: NextRequest, event: NextFetchEvent) {
+  // The public homepage needs no session, so it never waits on a Clerk handshake.
+  if (req.nextUrl.pathname === HOME_PATH) return NextResponse.next();
   // First, so that a Clerk handshake never carries the invitation token in its return address.
   const invite = inviteHandoff(req.nextUrl.pathname, req.nextUrl.searchParams);
   if (!invite) {
