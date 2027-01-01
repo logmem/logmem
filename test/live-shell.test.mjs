@@ -11,7 +11,7 @@ const appJs = () => fs.readdirSync(new URL("../public/app/", import.meta.url)).f
 test("app page: loads app.css and the manifest, and the root is not a live region", () => {
   const html = read("app.html");
   assert.match(html, /<link rel="stylesheet" href="\/app.css">/);
-  assert.match(html, /<script type="module" src="\/app\/main.js"><\/script>/);
+  assert.match(html, /<script type="module" src="\/app\/forward.js"><\/script>/);
   assert.match(html, /<link rel="manifest" href="\/manifest.webmanifest">/);
   assert.match(html, /viewport-fit=cover/);
   assert.doesNotMatch(html, /id="root"[^>]*aria-live/, "live re-renders must not make a screen reader read the whole page");
