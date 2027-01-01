@@ -1,6 +1,4 @@
-// Step 1 of moving the homepage to the Next.js app: src/site/home renders the page
-// and the dashboard serves it at /home. public/index.html still serves logmem.si
-// until step 2, so this test keeps the two identical until then.
+// The homepage renders from src/site/home, and the dashboard serves it at /home.
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { existsSync, readFileSync } from "node:fs";
@@ -9,11 +7,6 @@ import { html, raw, escape } from "../src/site/home/html.mjs";
 
 const url = (p) => new URL("../" + p, import.meta.url);
 const read = (p) => readFileSync(url(p), "utf8");
-const squash = (s) => s.replace(/\s+/g, " ").replace(/> </g, "><");
-
-test("home render: the rendered page equals public/index.html, whitespace aside", { skip: !existsSync(url("public/index.html")) }, () => {
-  assert.equal(squash(renderHomePage()), squash(read("public/index.html")));
-});
 
 test("home render: the dashboard serves it statically, outside Clerk", () => {
   const route = read("apps/dashboard/app/home/route.ts");

@@ -3,9 +3,10 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
+import { isHome, renderHomePage } from "./helpers/site-page.mjs";
 
 const root = fileURLToPath(new URL("..", import.meta.url));
-const read = (rel) => readFileSync(join(root, rel), "utf8");
+const read = (rel) => isHome(rel) ? renderHomePage() : readFileSync(join(root, rel), "utf8");
 
 test("homepage carries M1 objections, verified signals, and dev-fleet meta description", () => {
   const html = read("public/index.html");

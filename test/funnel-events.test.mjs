@@ -1,8 +1,9 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
+import { isHome, renderHomePage } from "./helpers/site-page.mjs";
 
-const read = (p) => readFileSync(new URL("../" + p, import.meta.url), "utf8");
+const read = (p) => isHome(p) ? renderHomePage() : readFileSync(new URL("../" + p, import.meta.url), "utf8");
 
 test("funnel: analytics.js exposes lmTrack and key pages load it", () => {
   const js = read("public/analytics.js");

@@ -1,9 +1,10 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync, statSync } from "node:fs";
+import { isHome, renderHomePage } from "./helpers/site-page.mjs";
 
 const origin = "https://logmem.si";
-const read = (path) => readFileSync(new URL(`../public/${path}`, import.meta.url), "utf8");
+const read = (path) => isHome(path) ? renderHomePage() : readFileSync(new URL(`../public/${path}`, import.meta.url), "utf8");
 
 // Static checks deliberately cover the existing HTML site without requiring a
 // framework or network. Deployment redirects and crawler behavior need separate

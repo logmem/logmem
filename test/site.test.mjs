@@ -5,6 +5,7 @@ import { createMemoryRedis } from "../src/lib/memory-redis.mjs";
 import { issueCookie, isAdmin, checkPassword, mayRead } from "../src/http/admin-auth.mjs";
 import { buildView, seen, decisionsFrom } from "../src/http/view.mjs";
 import { runDay } from "../scripts/fieldnotes-day.mjs";
+import { isHome, renderHomePage } from "./helpers/site-page.mjs";
 
 // Test-only HMAC key for human decisions (writeDecision fails closed without one).
 process.env.LOGMEM_DECIDE_SECRET ||= "test-only-decide-key-0123456789abcdef";
@@ -163,7 +164,7 @@ test("site: /onboarding has every step, /probe.sh is served, and the probe pairs
 
 test("homepage: shared-space examples, honest access, safe prompts and self-contained assets", async () => {
   const { readFileSync, existsSync } = await import("node:fs");
-  const html = readFileSync(new URL("../public/index.html", import.meta.url), "utf8").replace(/\s+/g, " ");
+  const html = renderHomePage().replace(/\s+/g, " ");
   const js = readFileSync(new URL("../public/home.js", import.meta.url), "utf8");
   const css = readFileSync(new URL("../public/home.css", import.meta.url), "utf8");
   assert.match(html, /<title>LogMem:/);
@@ -240,7 +241,7 @@ test("pricing: hosted plans are open in live beta via Square and customer pages 
   const { join } = await import("node:path");
   const { fileURLToPath } = await import("node:url");
   const root = fileURLToPath(new URL("..", import.meta.url));
-  const read = (rel) => readFileSync(join(root, rel), "utf8");
+  const read = (rel) => isHome(rel) ? renderHomePage() : readFileSync(join(root, rel), "utf8");
   const dated = /November 16|Nov\.? 16/;
   const pricing = read("public/pricing.html");
   assert.match(pricing, /Annual billing: about 17% off Dev, Pro, Team, and Scale\. Hosted plans are open in live beta via Square\./);
@@ -277,7 +278,7 @@ test("pricing: hosted plans are open in live beta via Square and customer pages 
 
 test("homepage: visible text does not name ACMI", async () => {
   const { readFileSync } = await import("node:fs");
-  const html = readFileSync(new URL("../public/index.html", import.meta.url), "utf8");
+  const html = renderHomePage();
   assert.doesNotMatch(visibleText(html), /ACMI/);
 });
 
@@ -323,7 +324,7 @@ test("site: both pages load /attrib.js in the head, and onboarding.js sends attr
   const { fileURLToPath } = await import("node:url");
   const root = fileURLToPath(new URL("..", import.meta.url));
   for (const page of ["public/index.html", "public/onboarding.html"]) {
-    const html = readFileSync(join(root, page), "utf8");
+    const html = isHome(page) ? renderHomePage() : readFileSync(join(root, page), "utf8");
     const head = html.slice(html.indexOf("<head>"), html.indexOf("</head>"));
     assert.ok(head.includes('<script src="/attrib.js" defer></script>'), `${page} loads attrib.js in <head>`);
     assert.ok(html.includes('src="/consent.js"') && html.includes('href="/consent.css"'), `${page} loads the cookie banner`);
@@ -347,7 +348,7 @@ test("site: privacy and terms carry the owner's Nov 9 answers", async () => {
   const { join } = await import("node:path");
   const { fileURLToPath } = await import("node:url");
   const root = fileURLToPath(new URL("..", import.meta.url));
-  const read = (page) => readFileSync(join(root, page), "utf8");
+  const read = (page) => isHome(page) ? renderHomePage() : readFileSync(join(root, page), "utf8");
   for (const page of ["public/privacy.html", "public/terms.html"]) {
     const html = read(page);
     assert.ok(html.includes('src="/consent.js"') && html.includes('src="/gtm.js"'), `${page} loads the cookie banner and the gated Google tag loader`);

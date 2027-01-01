@@ -9,6 +9,7 @@ import { extname, join, normalize } from "node:path";
 import { fileURLToPath } from "node:url";
 import { randomBytes } from "node:crypto";
 import { issueCookie } from "../src/http/admin-auth.mjs";
+import { renderHomePage } from "../src/site/home/index.mjs";
 
 const here = fileURLToPath(new URL("..", import.meta.url));
 const argv = process.argv.slice(2);
@@ -133,7 +134,12 @@ http.createServer(async (req, res) => {
       try { req.body = raw ? JSON.parse(raw) : {}; } catch { req.body = {}; }
       return await mod.default(req, res);
     }
-    let p = url.pathname === "/" ? "/index.html" : url.pathname;
+    if (url.pathname === "/") {
+      // No index.html: the homepage is rendered from src/site/home, as the Next.js app does on logmem.si.
+      res.setHeader("Content-Type", TYPES[".html"]);
+      return res.end(renderHomePage());
+    }
+    let p = url.pathname;
     if (!extname(p)) p += ".html";
     const file = normalize(join(here, "public", p));
     if (!file.startsWith(join(here, "public"))) return res.status(403).end();

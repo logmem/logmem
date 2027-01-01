@@ -1,9 +1,10 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { existsSync, readFileSync, statSync } from "node:fs";
+import { isHome, renderHomePage } from "./helpers/site-page.mjs";
 
 const url = (p) => new URL("../" + p, import.meta.url);
-const read = (p) => readFileSync(url(p), "utf8");
+const read = (p) => isHome(p) ? renderHomePage() : readFileSync(url(p), "utf8");
 const html = read("public/index.html");
 const film = html.match(/<section class="ls-film"[\s\S]*?<\/section>/)?.[0] || "";
 

@@ -3,7 +3,8 @@ import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { CLIENTS, MCP_URL, humanPrompt, agentPrompt, musePrompt } from '../public/connect-prompt.js';
 import { AGENT_CLIENTS } from '../public/agent-clients.js';
-const read = p => readFile(new URL('../' + p, import.meta.url), 'utf8');
+import { isHome, renderHomePage } from "./helpers/site-page.mjs";
+const read = async p => isHome(p) ? renderHomePage() : readFile(new URL('../' + p, import.meta.url), 'utf8');
 const decode = s => s.replaceAll('&amp;', '&').replaceAll('&lt;', '<').replaceAll('&gt;', '>');
 
 function clientPanel(html, name) {

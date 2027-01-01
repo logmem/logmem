@@ -1,8 +1,8 @@
 // The logmem.si homepage, rendered on the server as one HTML string.
 //
-// The Next.js app serves it at /home (apps/dashboard/app/home/route.ts). Step 2 of
-// the move rewrites logmem.si/ to that route (vercel.json), removes public/index.html,
-// and has the self-host server, scripts/dev-site.mjs and the tests render this string.
+// The Next.js app serves it at /home (apps/dashboard/app/home/route.ts), and the
+// logmem.si project rewrites / to that route (vercel.json). The self-host server
+// and scripts/dev-site.mjs render the same string, and the tests read it.
 //
 // The page ships no React: the shared vanilla scripts (home.js, landscape.js,
 // site-nav.js and the rest) still run it in the browser. A section moves to a

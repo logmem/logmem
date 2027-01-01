@@ -20,6 +20,7 @@ import http from "node:http";
 import { readFileSync, readdirSync, statSync } from "node:fs";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { dirname, join, normalize, extname } from "node:path";
+import { renderHomePage } from "../src/site/home/index.mjs";
 
 const SELF_DIR = dirname(fileURLToPath(import.meta.url)); // .../selfhost
 const ROOT = dirname(SELF_DIR);                            // repo root
@@ -179,8 +180,16 @@ function serveStatic(pathname, res, headerRules) {
   if (rel.split(/[\\/]/).includes("..")) return false;
   const abs = join(PUBLIC_DIR, rel);
   if (!abs.startsWith(PUBLIC_DIR)) return false;
-  const candidates = rel === "" || rel === "." ? [join(PUBLIC_DIR, "index.html")] :
-    [abs, `${abs}.html`, join(abs, "index.html")];
+  if (rel === "" || rel === ".") {
+    // The homepage has no file: on logmem.si the Next.js app serves it. Render the same markup here.
+    const body = renderHomePage();
+    applyHeaders(res, headersFor(pathname, headerRules));
+    res.setHeader("Content-Type", "text/html; charset=utf-8");
+    res.setHeader("Content-Length", Buffer.byteLength(body));
+    res.end(res.req?.method === "HEAD" ? undefined : body);
+    return true;
+  }
+  const candidates = [abs, `${abs}.html`, join(abs, "index.html")];
   for (const file of candidates) {
     let st;
     try { st = statSync(file); } catch { continue; }
