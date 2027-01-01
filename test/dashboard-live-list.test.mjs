@@ -3,7 +3,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { CLOSE_MS, ENTER_MS, EXIT_MS, first, isHeld, keepIn, newLabel, next, release } from "../apps/dashboard/lib/live-list-model.mjs";
+import { activeIds, CLOSE_MS, ENTER_MS, EXIT_MS, first, isHeld, keepIn, newLabel, next, release } from "../apps/dashboard/lib/live-list-model.mjs";
 
 const S = "apps/dashboard/app/(workspace)/space/[space]";
 const U = "apps/dashboard/components/ui";
@@ -105,6 +105,16 @@ test("a list of fixed length stays full", () => {
   assert.deepEqual([r.state.order, r.state.waiting, r.state.gone], [["a", "b"], ["n"], ["b"]]);
 });
 
+test("an action on all rows never takes one that waits or is gone", () => {
+  assert.deepEqual(activeIds(live(f, ["n", "a", "b"], READING).state), ["a", "b"]);
+  assert.deepEqual(activeIds(live(f, ["n", "b"], AIMING).state), ["b"]);
+  // The buttons for several answers use these rows, and not all rows that the server sent.
+  const tray = read(`${U}/decision-approval-card.tsx`);
+  assert.match(tray, /const batchable = onBatch \? active\.filter/);
+  const inbox = read(`${S}/components/inbox-view.tsx`);
+  assert.doesNotMatch(inbox, /startAcknowledge\([^)]*visibleReviews|setSelectedReviews\([^)]*visibleReviews/);
+});
+
 test("release shows all in the order of the server", () => {
   const two = live(live(f, ["n", "a", "b"], READING).state, ["m", "n", "b", "a"], READING).state;
   const r = release(two);
@@ -159,7 +169,7 @@ test("the button is a real button, and a number is plain text that ticks", () =>
 
 test("every list of records shows live changes", () => {
   const C = `${S}/components`;
-  for (const [f, lists] of [[`${S}/today/page.tsx`, 4], [`${C}/inbox-view.tsx`, 4], [`${C}/work-view.tsx`, 1], [`${C}/activity-view.tsx`, 1], [`${C}/plans-view.tsx`, 1], [`${C}/plan-detail-view.tsx`, 2], [`${C}/agents-table-view.tsx`, 2], [`${C}/agent-detail-view.tsx`, 2], [`${C}/decisions-view.tsx`, 1], [`${C}/job-detail-view.tsx`, 2], [`${C}/comments-section.tsx`, 1]]) {
+  for (const [f, lists] of [[`${S}/today/page.tsx`, 4], [`${C}/inbox-view.tsx`, 3], [`${C}/work-view.tsx`, 1], [`${C}/activity-view.tsx`, 1], [`${C}/plans-view.tsx`, 1], [`${C}/plan-detail-view.tsx`, 2], [`${C}/agents-table-view.tsx`, 2], [`${C}/agent-detail-view.tsx`, 2], [`${C}/decisions-view.tsx`, 1], [`${C}/job-detail-view.tsx`, 2], [`${C}/comments-section.tsx`, 1]]) {
     const src = read(f);
     const found = src.match(/<LiveList\b.*/g) || [];
     assert.equal(found.length, lists, f);

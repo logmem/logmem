@@ -24,6 +24,15 @@ export const first = (ids, at, view) => ({ ids, at, view, order: ids, waiting: [
 /** True while the list does not show what the server sent last. */
 export const isHeld = (state) => !sameIds(state.order, state.ids);
 
+/**
+ * The rows that the person sees and that still exist. An action on all rows takes only these.
+ * @param {ListState} state
+ */
+export function activeIds(state) {
+  const listed = new Set(state.ids);
+  return state.order.filter((id) => listed.has(id));
+}
+
 /** Puts rows back into a list, each one behind the row that it followed before. */
 export function keepIn(order, before, rows) {
   if (!rows.length) return order;

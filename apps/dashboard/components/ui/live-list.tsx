@@ -2,9 +2,9 @@
 
 // A list that shows what changed while a person looks at it. The rules are in lib/live-list-model.mjs and the
 // movement is in live-motion.ts. LiveHold knows what the person does, so new rows can wait.
-import { Component, createContext, Fragment, useContext, useEffect, useId, useLayoutEffect, useRef, useState, useSyncExternalStore, useTransition } from 'react';
+import { Component, createContext, Fragment, useContext, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, useTransition } from 'react';
 import type React from 'react';
-import { AIM_MS, CALM_MS, EXIT_MS, SCROLLED_PX, first, isHeld, keepIn, next, release, sameIds } from '../../lib/live-list-model.mjs';
+import { activeIds, AIM_MS, CALM_MS, EXIT_MS, SCROLLED_PX, first, isHeld, keepIn, next, release, sameIds } from '../../lib/live-list-model.mjs';
 import { after, before, canMove, rowId, rowsIn, type Before, type Change } from './live-motion';
 
 type Who = 'live' | 'person';
@@ -204,8 +204,7 @@ export function useLiveRows<T>(items: T[], idOf: (item: T) => string, { at, view
   const root = useRef<HTMLElement | null>(null);
   /** The rows of the last render, for a row that the server no longer sends. */
   const last = useRef(new Map<string, T>());
-  const current = new Map(items.map((item) => [idOf(item), item]));
-  const ids = [...current.keys()];
+  const ids = [...new Set(items.map(idOf))];
   const sig = mark ? items.map(mark).join('\n') : '';
   const [saved, setLive] = useState<Live>(() => ({ state: first(ids, at, view), sig, drawn: ids, change: STILL, n: 0, frozen: false }));
 
@@ -225,15 +224,21 @@ export function useLiveRows<T>(items: T[], idOf: (item: T) => string, { at, view
   if (at !== live.state.at || view !== live.state.view || sig !== live.sig || !sameIds(ids, live.state.ids)) {
     const fresh = at !== live.state.at && view === live.state.view;
     const by: Who = store?.person ? 'person' : 'live';
-    const hold = store ? store.now(root.current) : { reading: false, aiming: false, focused: null };
+    // A list that is not on the page yet has nothing to hold still.
+    const hold = store && root.current ? store.now(root.current) : { reading: false, aiming: false, focused: null };
     live = settle(live, next(live.state, { ids, at, view, capped }, by, hold), { sig, keep: fresh, frozen: freeze && fresh && by === 'live' && hold.aiming });
     setLive(live);
   }
 
-  const rows = live.drawn.flatMap((id) => {
-    const item = (live.frozen ? last.current.get(id) : undefined) ?? current.get(id) ?? last.current.get(id);
-    return item === undefined ? [] : [item];
-  });
+  const [rows, active] = useMemo(() => {
+    const current = new Map(items.map((item) => [idOf(item), item]));
+    const pick = (ids: string[]) => ids.flatMap((id) => {
+      const item = (live.frozen ? last.current.get(id) : undefined) ?? current.get(id) ?? last.current.get(id);
+      return item === undefined ? [] : [item];
+    });
+    return [pick(live.drawn), pick(activeIds(live.state))];
+    // `idOf` is the same rule in each render.
+  }, [items, live]);
 
   useLayoutEffect(() => {
     last.current = new Map(rows.map((item) => [idOf(item), item]));
@@ -270,6 +275,8 @@ export function useLiveRows<T>(items: T[], idOf: (item: T) => string, { at, view
 
   return {
     rows,
+    /** The rows without the ones that are gone. Use these for an action on all rows. */
+    active,
     /** For LiveMotion. */
     motion: { root, n, change: live.change, moves, ended: [...live.change.leaving, ...(capped || freeze ? [] : live.state.gone)] },
   };

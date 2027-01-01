@@ -112,9 +112,9 @@ export function DecisionApprovalTray({
   const [batch, setBatch] = React.useState<{ verdict: 'approve' | 'reject'; items: DecisionTrayItem[] } | null>(null);
 
   // The rows are drawn from the items, so a note that a person types in a row that is gone stays.
-  const { rows, motion } = useLiveRows(items, (i) => i.trail, { at, view });
+  const { rows, active, motion } = useLiveRows(items, (i) => i.trail, { at, view });
 
-  const batchable = onBatch ? items.filter((i) => canBatch(i) && !resolved[i.trail] && !saving.has(i.trail)) : [];
+  const batchable = onBatch ? active.filter((i) => canBatch(i) && !resolved[i.trail] && !saving.has(i.trail)) : [];
   const showBatch = batchable.length > 1;
   const chosen = batchable.filter((i) => picked.has(pickKey(i)));
 

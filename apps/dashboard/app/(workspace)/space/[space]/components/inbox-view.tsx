@@ -49,6 +49,8 @@ import { useSpaceAction } from './use-space-action';
 import {
   Count,
   LiveList,
+  LiveMotion,
+  useLiveRows,
   AgeBucketChips,
   AgentCombobox,
   AgentLogo,
@@ -560,9 +562,12 @@ export function InboxView({
       return n;
     });
 
+  // These buttons answer for many reviews at once, so they take only the ones on screen.
+  const reviewList = useLiveRows(visibleReviews, (r) => r.job, { at: now, view: `${agentFilter}|${view}` });
+  const shownReviews = reviewList.active;
   const allReviewsSelected =
-    visibleReviews.length > 0 && visibleReviews.every((r) => selectedReviews.has(r.job));
-  const selectedReviewBatch = visibleReviews.filter((r) => selectedReviews.has(r.job));
+    shownReviews.length > 0 && shownReviews.every((r) => selectedReviews.has(r.job));
+  const selectedReviewBatch = shownReviews.filter((r) => selectedReviews.has(r.job));
 
   const shows = (section: 'decisions' | 'tasks' | 'reviews' | 'agents' | 'archive') =>
     view === 'all' || view === section || (view === 'overdue' && (section === 'agents' || (section === 'tasks' && shownHumanQueue.length > 0)));
@@ -841,26 +846,26 @@ export function InboxView({
               <h2 id="inbox-reviews-h" className="font-heading text-[var(--text)]">
                 Reviews to confirm {sectionErrors.fleet ? null : <b className="font-normal text-[var(--text-muted)]"><Count value={visibleReviews.length} at={now} /></b>}
               </h2>
-              {canWrite && visibleReviews.length > 0 && (
+              {canWrite && shownReviews.length > 0 && (
                 <div className="flex flex-wrap items-center gap-2">
                   <label className="inline-flex min-h-[44px] cursor-pointer items-center gap-2 px-1 text-[13px] text-[var(--text-muted)] md:min-h-[38px]">
                     <input
                       type="checkbox"
                       checked={allReviewsSelected}
-                      onChange={(e) => setSelectedReviews(e.target.checked ? new Set(visibleReviews.map((r) => r.job)) : new Set())}
+                      onChange={(e) => setSelectedReviews(e.target.checked ? new Set(shownReviews.map((r) => r.job)) : new Set())}
                       className="h-4 w-4 accent-[var(--brand)]"
                     />
                     Select all
                   </label>
                   <button
                     type="button"
-                    onClick={() => startAcknowledge(selectedReviewBatch.length > 0 ? selectedReviewBatch : visibleReviews)}
+                    onClick={() => startAcknowledge(selectedReviewBatch.length > 0 ? selectedReviewBatch : shownReviews)}
                     className={ROW_BUTTON}
                   >
                     <CheckCheck className="h-3.5 w-3.5" aria-hidden="true" />
                     {selectedReviewBatch.length > 0
                       ? `Confirm selected done (${selectedReviewBatch.length})`
-                      : `Confirm all done (${visibleReviews.length})`}
+                      : `Confirm all done (${shownReviews.length})`}
                   </button>
                 </div>
               )}
@@ -870,62 +875,64 @@ export function InboxView({
             ) : visibleReviews.length === 0 ? (
               <p className="text-sm text-[var(--text-muted)]">{none('No finished work waits for a review.')}</p>
             ) : (
-              <LiveList ids={visibleReviews.map((r) => r.job)} at={now} view={`${agentFilter}|${view}`}>
-                {visibleReviews.map((item, i) => (
-                  <li key={item.job} data-cockpit-item="true" className="lm-item">
-                    {canWrite && (
-                      <label className="lm-item-check">
-                        <input
-                          type="checkbox"
-                          checked={selectedReviews.has(item.job)}
-                          onChange={(e) => {
-                            setSelectedReviews((prev) => {
-                              const next = new Set(prev);
-                              e.target.checked ? next.add(item.job) : next.delete(item.job);
-                              return next;
-                            });
-                          }}
-                          aria-label={`Select review for ${item.summary}`}
-                        />
-                      </label>
-                    )}
-                    <AgentLogo id={item.owner} size="lg" />
-                    <div className="lm-item-main">
-                      <h3 className="lm-item-title">{item.summary}</h3>
-                      {renderExpandable(`rev:${item.job}`, item.evidence, 150)}
-                      <p className="lm-item-meta">
-                        {meta(item.owner && who(item.owner), item.plan, !!item.created_at && `checked ${relativeTime(item.created_at, now)}`)}
-                      </p>
-                    </div>
-                    <div className="lm-item-actions">
+              <LiveMotion motion={reviewList.motion}>
+                <ul ref={reviewList.motion.root as React.RefObject<HTMLUListElement | null>}>
+                  {reviewList.rows.map((item, i) => (
+                    <li key={item.job} data-live-row={item.job} data-cockpit-item="true" className="lm-item">
                       {canWrite && (
-                        <>
-                          <button
-                            type="button"
-                            data-kb-primary="true"
-                            disabled={savingJobs.has(item.job)}
-                            onClick={() => startAcknowledge([item])}
-                            className={lead === 'reviews' && i === 0 ? ROW_MAIN : ROW_BUTTON}
-                          >
-                            Confirm done
-                          </button>
-                          <button type="button" disabled={savingJobs.has(item.job)} onClick={() => keepOpen(item)} className={ROW_BUTTON}>
-                            {savingJobs.has(item.job) ? 'Saving…' : 'Keep open'}
-                          </button>
-                        </>
+                        <label className="lm-item-check">
+                          <input
+                            type="checkbox"
+                            checked={selectedReviews.has(item.job)}
+                            onChange={(e) => {
+                              setSelectedReviews((prev) => {
+                                const next = new Set(prev);
+                                e.target.checked ? next.add(item.job) : next.delete(item.job);
+                                return next;
+                              });
+                            }}
+                            aria-label={`Select review for ${item.summary}`}
+                          />
+                        </label>
                       )}
-                      <Link
-                        data-kb-comment="true"
-                        prefetch={false}
-                        href={`/space/${space}/work/${encodeURIComponent(item.job)}#comments`}
-                        className={ROW_QUIET}
-                      >
-                        Open
-                      </Link>
-                    </div>
-                  </li>
-                ))}
-              </LiveList>
+                      <AgentLogo id={item.owner} size="lg" />
+                      <div className="lm-item-main">
+                        <h3 className="lm-item-title">{item.summary}</h3>
+                        {renderExpandable(`rev:${item.job}`, item.evidence, 150)}
+                        <p className="lm-item-meta">
+                          {meta(item.owner && who(item.owner), item.plan, !!item.created_at && `checked ${relativeTime(item.created_at, now)}`)}
+                        </p>
+                      </div>
+                      <div className="lm-item-actions">
+                        {canWrite && (
+                          <>
+                            <button
+                              type="button"
+                              data-kb-primary="true"
+                              disabled={savingJobs.has(item.job)}
+                              onClick={() => startAcknowledge([item])}
+                              className={lead === 'reviews' && i === 0 ? ROW_MAIN : ROW_BUTTON}
+                            >
+                              Confirm done
+                            </button>
+                            <button type="button" disabled={savingJobs.has(item.job)} onClick={() => keepOpen(item)} className={ROW_BUTTON}>
+                              {savingJobs.has(item.job) ? 'Saving…' : 'Keep open'}
+                            </button>
+                          </>
+                        )}
+                        <Link
+                          data-kb-comment="true"
+                          prefetch={false}
+                          href={`/space/${space}/work/${encodeURIComponent(item.job)}#comments`}
+                          className={ROW_QUIET}
+                        >
+                          Open
+                        </Link>
+                      </div>
+                    </li>
+                  ))}
+                </ul>
+              </LiveMotion>
             )}
           </section>
 
