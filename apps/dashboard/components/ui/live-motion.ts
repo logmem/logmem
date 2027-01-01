@@ -8,6 +8,7 @@ const TICK_MS = 200;
 /** A card bounces a little when it arrives. A row of text does not. */
 const CARDS = '.lm-job, .lm-agent-card, .lm-need';
 const ROW = '[data-live-row]';
+export const LIST = '[data-live-list]';
 
 export const canMove = () =>
   !document.hidden && 'animate' in Element.prototype && !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -17,7 +18,20 @@ export function curve(name: string) {
   return CSS.supports('transition-timing-function', value) ? value : 'ease-out';
 }
 
-export const rowsIn = (root: Element) => [...root.querySelectorAll<HTMLElement>(ROW)];
+/** The list that a row belongs to. A row can hold a list of its own, such as the jobs of a milestone. */
+const listOf = (row: Element) => row.parentElement?.closest(LIST) ?? null;
+const owns = (root: Element, row: Element) => {
+  const list = listOf(row);
+  return !list || list === root || !root.contains(list);
+};
+/** The rows of this list, without the rows of a list inside it. */
+export const rowsIn = (root: Element) => [...root.querySelectorAll<HTMLElement>(ROW)].filter((el) => owns(root, el));
+/** The row of this list that holds the element. */
+export function rowWith(root: Element, el: Element | null) {
+  let row = el?.closest<HTMLElement>(ROW) ?? null;
+  while (row && root.contains(row) && !owns(root, row)) row = row.parentElement?.closest<HTMLElement>(ROW) ?? null;
+  return row && root.contains(row) ? row : null;
+}
 export const rowId = (el: HTMLElement) => el.dataset.liveRow!;
 
 const shown = (el: Element) => el.getClientRects().length > 0;

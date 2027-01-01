@@ -105,6 +105,17 @@ export const requireSpace = cache(async (space: string, _a: any = 'read'): Promi
   const route = readFileSync(actions, "utf8");
   if (!route.includes("customerRedis(process.env)")) throw new Error("The actions route changed: the store was not found.");
   writeFileSync(actions, route.replace("customerRedis(process.env)", "viewer.redis"));
+  // Saves that only an agent can do, such as a new milestone.
+  mkdirSync(join(app, "app/api/space/[space]/check-agent"));
+  writeFileSync(join(app, "app/api/space/[space]/check-agent/route.ts"), `import { requireSpace } from '@/lib/server/auth';
+export async function POST(req: Request, { params }: { params: Promise<{ space: string }> }) {
+  const { redis } = await requireSpace((await params).space);
+  const { createLogmem }: any = await import(/* turbopackIgnore: true */ ${JSON.stringify(join(dir, "src/server.mjs"))});
+  const { tool, ...fields } = await req.json();
+  await createLogmem({ redis, space: 'fieldnotes', sessionId: 'check', surface: 'dev', defaultAgent: 'quill' }).callTool(tool, { ...fields, targetSpace: 'fieldnotes' });
+  return Response.json({ ok: true });
+}
+`);
   // The store and the routes load this file apart from each other, so its list of scripts is shared.
   const lua = join(dir, "src/lib/lua-scripts.mjs");
   const list = "const scripts = new Map();";
@@ -469,6 +480,7 @@ function liveCases(open, say) {
     spaces += 1;
     const space = `live-${spaces}`;
     const p = await open(page, { ...options, space });
+    p.space = space;
     // The first page of a space waits for its sample data.
     await p.waitForSelector("[data-page] h1:visible");
     await p.waitForTimeout(500);
@@ -560,6 +572,7 @@ function liveCases(open, say) {
       await p.waitForTimeout(300);
       say(`${name}: the line that a person reads stays`, near(await p.moved(), line) && (await p.y()) > 200, `${line} to ${await p.moved()}`);
       say(`${name}: the button says 1 new`, label === "1 new" && !(await p.locator('main [data-live-row]:has-text("Check one")').count()), label);
+      if (process.env.SHOTS && chrome) await p.screenshot({ path: join(process.env.SHOTS, `${page}-${size.width}.png`) });
       await p.button().click();
       await p.waitForTimeout(500);
       const seen = await p.evaluate(() => { const b = document.activeElement.getBoundingClientRect(); return { text: document.activeElement.textContent, inside: b.top >= 0 && b.bottom <= innerHeight }; });
@@ -658,6 +671,16 @@ function liveCases(open, say) {
       await p.click('button:has-text("Add comment")');
       await p.locator('#comments li:has-text("My own comment")').waitFor({ timeout: 4000 });
       say("live: the person's own comment never waits", sent > 200 && !(await p.button().count()), `scrolled ${sent} px`);
+    },
+    async () => {
+      const p = await start("plans/issue-15", { size: { width: 390, height: 2400 } });
+      await p.row("i15-photos").waitFor();
+      await p.forget();
+      // The first milestone pushes the others down, with the jobs in them.
+      await p.evaluate((url) => fetch(url, { method: "POST", body: JSON.stringify({ tool: "logmem_assign", job: "i15-start", title: "Work starts", details: { plan: "issue-15", milestone: true, date: "2026-10-20" } }) }), `/api/space/${p.space}/check-agent`);
+      await p.row("i15-start").waitFor();
+      const moves = await p.moves();
+      say("live plan: a job moves with its milestone, and not two times", moves.some((m) => m.row === "i15-draft-done") && !moves.some((m) => m.row === "i15-photos"), moves.map((m) => m.row).join(" "));
     },
     async () => {
       const p = await start("work", { reduced: true });

@@ -5,7 +5,7 @@
 import { Component, createContext, Fragment, useContext, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, useTransition } from 'react';
 import type React from 'react';
 import { activeIds, AIM_MS, CALM_MS, EXIT_MS, SCROLLED_PX, first, isHeld, keepIn, next, release, sameIds } from '../../lib/live-list-model.mjs';
-import { after, before, canMove, rowId, rowsIn, type Before, type Change } from './live-motion';
+import { after, before, canMove, LIST, rowId, rowsIn, rowWith, type Before, type Change } from './live-motion';
 
 type Who = 'live' | 'person';
 interface Held { root: () => Element | null; waiting: string[]; held: boolean; release: (focused: string | null) => void }
@@ -13,7 +13,6 @@ interface Held { root: () => Element | null; waiting: string[]; held: boolean; r
 /** A field that holds text. A checkbox or a button does not. */
 const FIELD = 'input:not([type="checkbox"], [type="radio"], [type="button"], [type="submit"], [type="reset"], [type="file"], [type="range"]), textarea, select, [contenteditable="true"]';
 const OVER = 'dialog[open], [aria-modal="true"], [role="menu"]';
-const LIST = '[data-live-list]';
 const TICK_MS = 250;
 
 /** What the person does now. Nothing here renders, except the number of rows that wait. */
@@ -37,8 +36,8 @@ class HoldStore {
   }
 
   focused(root: Element | null) {
-    const row = document.activeElement?.closest<HTMLElement>('[data-live-row]');
-    return row && root?.contains(row) ? rowId(row) : null;
+    const row = root && rowWith(root, document.activeElement);
+    return row ? rowId(row) : null;
   }
 
   now(root: Element | null) {
@@ -106,8 +105,8 @@ class HoldStore {
 
   listen() {
     const use = (target: EventTarget | null) => {
-      const list = target instanceof Element ? target.closest(LIST) : null;
-      if (list) this.used.set(list, Date.now());
+      // The lists around it stay still too, or the row would move with them.
+      for (let list = target instanceof Element ? target.closest(LIST) : null; list; list = list.parentElement?.closest(LIST) ?? null) this.used.set(list, Date.now());
     };
     const point = (e: PointerEvent) => {
       // The browser repeats the last place when the page moves under a pointer that rests.
